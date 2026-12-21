@@ -48,6 +48,7 @@ def build_context(
             kokoro_voices=str(config.get("kokoro_voices") or ""),
             piper_binary=str(config.get("piper_binary") or ""),
             piper_model=str(config.get("piper_model") or ""),
+            coqui_model=str(config.get("coqui_model") or ""),
         )
     context = Context(
         config=config,

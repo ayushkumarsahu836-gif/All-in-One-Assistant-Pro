@@ -135,6 +135,17 @@ def cmd_aimodel(ctx, args):
 
 
 @registry.command(
+    "keys",
+    "Lists, for each provider, the page a key comes from, what it costs, and whether the model runs remotely or here.",
+    "keys",
+    category="ai",
+    aliases=("keypages", "wherekeys"),
+)
+def cmd_keys(ctx, args):
+    return ok(catalog.keys_report(), speak="The key pages are on the screen.")
+
+
+@registry.command(
     "model",
     "Says which provider and model would answer, and whether that name was confirmed live or only read in the docs.",
     "model",

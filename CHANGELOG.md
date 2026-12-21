@@ -4,6 +4,26 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 2.3.0 - 2026-12-21
+
+### Added
+
+- `keys`: for each provider, the exact page a key comes from, what it costs and
+  whether the model runs remotely or on this machine. The README has the same
+  as a table.
+- Every model in `models` carries a `[remote]` or `[local]` label and a note on
+  what it needs to run here. A model that cannot run on a small laptop says
+  "cannot run on a small laptop" with the memory it would need, everywhere it
+  appears.
+- Five more local voice engines, all optional and none downloaded by the
+  assistant: Coqui TTS (the open source Python library), Piper, pico2wave,
+  flite, festival and mimic3, beside the ones already there. Each says "not
+  installed" with the reason and the fallback chain is unchanged.
+- The settings help and the `models` view now say what has to be installed for
+  each local option, with memory and disk sizes, and say plainly that you
+  install it yourself.
+- 8 more tests. 425 in total.
+
 ## 2.2.0 - 2026-12-21
 
 ### Added

@@ -47,7 +47,7 @@ def format_one(command: Command) -> str:
     "Lists the keyboard shortcuts that work in the prompt, and reads them aloud.",
     "shortcuts",
     category="help",
-    aliases=("keys", "hotkeys"),
+    aliases=("hotkeys",),
 )
 def cmd_shortcuts(ctx, args):
     from .. import shortcuts
@@ -109,10 +109,11 @@ SETTING_HELP = {
     "speech_voice": "The name of the voice to use. Empty means the Windows default.",
     "speech_rate": "Voice speed from minus 10 to 10. Restart to apply.",
     "speech_volume": "Voice volume from 0 to 100. Restart to apply.",
-    "speech_backend": "Which voice engine to use: windows-sapi, windows-powershell, pyttsx3, kokoro, piper, espeak-ng, espeak, spd-say or say. Empty means automatic.",
+    "speech_backend": "Which voice engine to use: windows-sapi, windows-powershell, pyttsx3, kokoro, coqui, piper, pico2wave, espeak-ng, espeak, spd-say, say, flite, festival or mimic3. Empty means automatic.",
     "kokoro_model": "Path to the Kokoro model file, if you installed Kokoro. Empty until then.",
     "kokoro_voices": "Path to the Kokoro voices file, if you installed Kokoro. Empty until then.",
     "piper_binary": "The Piper program, if you installed Piper. Empty until then.",
+    "coqui_model": "The Coqui TTS model name, if you installed that package. Empty until then.",
     "piper_model": "The Piper voice file, if you installed Piper. Empty until then.",
     "ai_endpoint": "The address of the local model server. Ollama uses http://localhost:11434.",
     "ai_model": "Which local model answers the ask command. Empty means ask the server.",

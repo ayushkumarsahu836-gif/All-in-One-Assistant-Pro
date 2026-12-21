@@ -29,6 +29,7 @@ DEFAULTS: Dict[str, Any] = {
     "kokoro_voices": "",
     "piper_binary": "",
     "piper_model": "",
+    "coqui_model": "",
     "allow_power_actions": False,
     "allow_file_delete": False,
     "allow_typing": False,

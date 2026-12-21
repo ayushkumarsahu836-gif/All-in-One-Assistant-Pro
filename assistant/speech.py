@@ -272,6 +272,83 @@ class PiperBackend(Backend):
                 pass
 
 
+class CoquiBackend(Backend):
+    """Coqui TTS, the open source text-to-speech library, if it is installed.
+
+    The package and its model files are not part of this project and are never
+    downloaded by the assistant. Without both, this engine says why and the
+    assistant falls back to another voice.
+    """
+
+    name = "coqui"
+
+    def __init__(self, rate: int = 0, volume: int = 100, model: str = "") -> None:
+        self.rate = int(rate)
+        self.volume = int(volume)
+        self.model = (model or "").strip()
+        self._engine = None
+        self.available = False
+        self.problem = ""
+        if not self.model:
+            self.problem = "no Coqui model is set (coqui_model)"
+            return
+        try:
+            from TTS.api import TTS  # type: ignore
+
+            self._engine = TTS(self.model)
+            self.available = True
+        except Exception as exc:
+            self.problem = "the TTS package is not installed, or the model would not load: " + str(exc)
+
+    def speak(self, text: str) -> None:
+        if self._engine is None:
+            raise RuntimeError(self.problem or "Coqui is not ready")
+        handle, path = tempfile.mkstemp(suffix=".wav", prefix="assistant-coqui-")
+        os.close(handle)
+        try:
+            speed = max(0.5, min(2.0, 1.0 + self.rate * 0.05))
+            self._engine.tts_to_file(text=text, file_path=path, speed=speed)
+            play_wav(path, self.volume)
+        finally:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+
+
+class PicoBackend(Backend):
+    """pico2wave writes a WAV file from text, and this plays it."""
+
+    name = "pico2wave"
+
+    def __init__(self, rate: int = 0, volume: int = 100, voice: str = "") -> None:
+        self.rate = int(rate)
+        self.volume = int(volume)
+        self.voice = voice or "en-US"
+        self.path = shutil.which("pico2wave") or ""
+        self.available = bool(self.path)
+        self.problem = "" if self.available else "no pico2wave program was found on this machine"
+
+    def speak(self, text: str) -> None:
+        if not self.available:
+            raise RuntimeError(self.problem)
+        handle, path = tempfile.mkstemp(suffix=".wav", prefix="assistant-pico-")
+        os.close(handle)
+        try:
+            done = subprocess.run(
+                [self.path, "-l", self.voice, "-w", path, text],
+                capture_output=True, text=True, timeout=600,
+            )
+            if done.returncode != 0:
+                raise RuntimeError("pico2wave exited with " + str(done.returncode))
+            play_wav(path, self.volume)
+        finally:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+
+
 def play_wav(path: str, volume: int = 100) -> None:
     """Play a WAV file on this machine and wait for it to finish."""
     if winutil.is_windows():
@@ -317,19 +394,37 @@ BACKENDS = (
     "windows-powershell",
     "pyttsx3",
     "kokoro",
-    "piper",
     "espeak-ng",
     "espeak",
     "spd-say",
     "say",
+    "coqui",
+    "piper",
+    "pico2wave",
+    "flite",
+    "festival",
+    "mimic3",
 )
 
 
 def _build_backend(name: str, rate: int, volume: int, voice: str,
                    kokoro_model: str, kokoro_voices: str,
-                   piper_binary: str = "", piper_model: str = "") -> Optional[Backend]:
+                   piper_binary: str = "", piper_model: str = "",
+                   coqui_model: str = "") -> Optional[Backend]:
     if name == "piper":
         return piper_backend(piper_binary, piper_model, rate, volume)
+    if name == "coqui":
+        return CoquiBackend(rate, volume, coqui_model)
+    if name == "pico2wave":
+        return PicoBackend(rate, volume, voice)
+    if name == "flite":
+        return CommandBackend(name, "flite", ["-t"], rate=rate, volume=volume, voice=voice)
+    if name == "festival":
+        return CommandBackend(name, "festival", ["--tts"], use_stdin=True,
+                              rate=rate, volume=volume, voice=voice)
+    if name == "mimic3":
+        args = ["--voice", voice] if voice else []
+        return CommandBackend(name, "mimic3", args, rate=rate, volume=volume, voice=voice)
     if name == "espeak-ng":
         return espeak_backend(name, "espeak-ng", rate, volume, voice)
     if name == "espeak":
@@ -359,7 +454,7 @@ def _build_backend(name: str, rate: int, volume: int, voice: str,
 def detect_backend(rate: int = 0, volume: int = 100, voice: str = "",
                    preferred: str = "", kokoro_model: str = "",
                    kokoro_voices: str = "", piper_binary: str = "",
-                   piper_model: str = "") -> Backend:
+                   piper_model: str = "", coqui_model: str = "") -> Backend:
     """Pick the voice to use, trying the chosen one first."""
     order = list(BACKENDS)
     if preferred in order:
@@ -367,7 +462,7 @@ def detect_backend(rate: int = 0, volume: int = 100, voice: str = "",
         order.insert(0, preferred)
     for name in order:
         backend = _build_backend(name, rate, volume, voice, kokoro_model,
-                                 kokoro_voices, piper_binary, piper_model)
+                                 kokoro_voices, piper_binary, piper_model, coqui_model)
         if backend is not None and backend.available:
             return backend
     return NullBackend()
@@ -390,12 +485,13 @@ def list_voices() -> List[str]:
 
 def describe_backends(rate: int = 0, volume: int = 100, voice: str = "",
                       kokoro_model: str = "", kokoro_voices: str = "",
-                      piper_binary: str = "", piper_model: str = "") -> List[Tuple[str, bool, str]]:
+                      piper_binary: str = "", piper_model: str = "",
+                      coqui_model: str = "") -> List[Tuple[str, bool, str]]:
     """(name, available, reason) for every voice engine, for the settings screen."""
     rows: List[Tuple[str, bool, str]] = []
     for name in BACKENDS:
         backend = _build_backend(name, rate, volume, voice, kokoro_model,
-                                 kokoro_voices, piper_binary, piper_model)
+                                 kokoro_voices, piper_binary, piper_model, coqui_model)
         if backend is None:
             rows.append((name, False, "unknown engine"))
             continue
@@ -449,10 +545,10 @@ class Speaker:
                  rate: int = 0, volume: int = 100, voice: str = "",
                  preferred: str = "", kokoro_model: str = "",
                  kokoro_voices: str = "", piper_binary: str = "",
-                 piper_model: str = "") -> None:
+                 piper_model: str = "", coqui_model: str = "") -> None:
         self.backend = backend if backend is not None else detect_backend(
             rate, volume, voice, preferred, kokoro_model, kokoro_voices,
-            piper_binary, piper_model,
+            piper_binary, piper_model, coqui_model,
         )
         self.enabled = bool(enabled) and self.backend.available
         self._queue: "queue.Queue[Optional[str]]" = queue.Queue()

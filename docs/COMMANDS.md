@@ -16,6 +16,10 @@ Generated from the code with `python tools/make_command_list.py`.
   Talks with the model, remembering the conversation: chat how do I ...
   Also: `talk`, `baat`
 
+- `keys`
+  Lists, for each provider, the page a key comes from, what it costs, and whether the model runs remotely or here.
+  Also: `keypages`, `wherekeys`
+
 - `model`
   Says which provider and model would answer, and whether that name was confirmed live or only read in the docs.
   Also: `whichmodel`, `currentmodel`
@@ -121,7 +125,7 @@ Generated from the code with `python tools/make_command_list.py`.
 
 - `shortcuts`
   Lists the keyboard shortcuts that work in the prompt, and reads them aloud.
-  Also: `keys`, `hotkeys`
+  Also: `hotkeys`
 
 - `version`
   Shows the version, the voice in use and where the settings live.
@@ -262,4 +266,4 @@ Generated from the code with `python tools/make_command_list.py`.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 60 commands.
+Total: 61 commands.

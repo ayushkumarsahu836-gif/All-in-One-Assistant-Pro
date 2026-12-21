@@ -540,6 +540,93 @@ class SetupCommandTests(unittest.TestCase):
         self.assertEqual(context.config.get("ai_key"), "ghp_second")
 
 
+class KeysAndLocalityTests(unittest.TestCase):
+    """Where a key comes from, and whether the model runs here or away."""
+
+    def test_every_provider_has_a_key_page_and_a_cost(self):
+        from assistant import catalog
+
+        for name in ai.PROVIDERS:
+            self.assertIn(name, catalog.KEY_PAGES)
+            page, cost, where = catalog.KEY_PAGES[name]
+            self.assertTrue(page)
+            self.assertTrue(cost)
+            self.assertTrue(where)
+        self.assertEqual(catalog.KEY_PAGES["github"][0], "https://github.com/settings/tokens")
+        self.assertEqual(catalog.KEY_PAGES["openrouter"][0], "https://openrouter.ai/keys")
+        self.assertEqual(catalog.KEY_PAGES["gemini"][0], "https://aistudio.google.com/apikey")
+        self.assertEqual(catalog.KEY_PAGES["ollama"][0], "https://ollama.com/download")
+
+    def test_only_ollama_runs_on_this_machine(self):
+        from assistant import catalog
+
+        self.assertEqual(catalog.WHERE["ollama"], "local")
+        for name in ("github", "openrouter", "gemini", "openai"):
+            self.assertEqual(catalog.WHERE[name], "remote")
+
+    def test_the_keys_command_says_page_cost_and_where(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            result = dispatch("keys", [], context)
+        self.assertTrue(result.ok)
+        for page in ("https://github.com/settings/tokens", "https://openrouter.ai/keys",
+                     "https://aistudio.google.com/apikey", "https://ollama.com/download"):
+            self.assertIn(page, result.text)
+        self.assertIn("runs remotely", result.text)
+        self.assertIn("runs on this computer", result.text)
+        self.assertIn("never written to the log", result.text)
+
+    def test_every_model_line_says_remote_or_local(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            context.config.set("ai_provider", "openrouter")
+            context.config.set("ai_base_url", "http://127.0.0.1:9/v1")
+            source, rows = catalog.generation_rows(context.config, timeout=0.5)
+        self.assertEqual(source, "documented")
+        for name, line in rows:
+            self.assertTrue(line.startswith("[remote] "), line)
+
+    def test_a_model_that_cannot_run_on_a_small_laptop_says_so(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            context.config.set("ai_provider", "openrouter")
+            context.config.set("ai_base_url", "http://127.0.0.1:9/v1")
+            _source, rows = catalog.generation_rows(context.config, timeout=0.5)
+        lines = dict(rows)
+        big = lines["meta-llama/llama-3.1-70b-instruct"]
+        self.assertIn("cannot run on a small laptop", big)
+        small = lines["google/gemma-2-9b-it"]
+        self.assertIn("cannot run on a small laptop", small)
+
+    def test_a_local_model_that_fits_says_what_it_needs(self):
+        from assistant import catalog
+
+        self.assertIn("runs on this machine only with about 2 GB",
+                      catalog.size_note("llama3.2"))
+        self.assertIn("cannot run on a small laptop", catalog.size_note("llama-3.1-70b"))
+
+    def test_every_local_option_says_what_to_install_and_how_big(self):
+        from assistant import catalog, speech
+
+        for engine in speech.BACKENDS:
+            if engine in ("windows-sapi", "windows-powershell", "say"):
+                continue
+            self.assertIn(engine, catalog.DEPENDENCIES)
+            what, memory, disk = catalog.DEPENDENCIES[engine]
+            self.assertTrue(what)
+            self.assertTrue(memory)
+            self.assertTrue(disk)
+
+    def test_the_models_view_names_the_dependency_and_says_we_never_install(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            result = dispatch("models", [], context)
+        self.assertIn("Local options, and what each one needs", result.text)
+        self.assertIn("You install these yourself", result.text)
+        self.assertIn("never installs or downloads them", result.text)
+        self.assertIn("ollama", result.text.lower())
+
+
 class CatalogTests(ServerTestCase):
     def test_a_provider_that_answers_gives_the_real_list(self):
         FakeProvider.models = []

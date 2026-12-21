@@ -65,7 +65,7 @@ Read this part before you trust the assistant with anything.
 
 ### Tested, and passing
 
-417 automated tests, run with Python 3.10.12 on Linux:
+425 automated tests, run with Python 3.10.12 on Linux:
 
 - the command registry: adding, aliases, duplicate protection, suggestions
 - the line parser, including Windows paths with backslashes and quoted words
@@ -74,7 +74,7 @@ Read this part before you trust the assistant with anything.
 - timers: reading "10", "90s", "1h30m", counting down, cancelling
 - speech: the queue, the text fallback when no voice exists, and a voice that
   fails halfway
-- every one of the 60 commands answers with words and does not crash when run
+- every one of the 61 commands answers with words and does not crash when run
   with no arguments
 - the sentence layer: plain questions, timers in words, opening programs and
   folders, volume and voice, and a check that nothing destructive is ever
@@ -296,7 +296,10 @@ starts again.
 
 ## Voice engines
 
-Nine engines can speak. The assistant uses the first one that is ready on your
+Fourteen engines can speak, and every extra one is optional: nothing is
+downloaded by the assistant, and an engine that is not installed says so and the
+assistant falls back to the next one. Coqui TTS (the open source Python
+library), Piper, pico2wave, flite, festival and mimic3 join the ones below. The assistant uses the first one that is ready on your
 machine, and falls back instead of going quiet:
 
 1. `windows-sapi`, the Windows voice through pywin32. The fastest.
@@ -368,6 +371,10 @@ always printed.
 - `chat <message> | chat clear`
   Talks with the model, remembering the conversation: chat how do I ...
   Also: `talk`, `baat`
+
+- `keys`
+  Lists, for each provider, the page a key comes from, what it costs, and whether the model runs remotely or here.
+  Also: `keypages`, `wherekeys`
 
 - `model`
   Says which provider and model would answer, and whether that name was confirmed live or only read in the docs.
@@ -474,7 +481,7 @@ always printed.
 
 - `shortcuts`
   Lists the keyboard shortcuts that work in the prompt, and reads them aloud.
-  Also: `keys`, `hotkeys`
+  Also: `hotkeys`
 
 - `version`
   Shows the version, the voice in use and where the settings live.
@@ -615,55 +622,45 @@ always printed.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 60 commands.
+Total: 61 commands.
 
-## Which model answers, and what a model is allowed to do
+## Where a key comes from, and what runs where
 
-`model` is the one-line answer: the provider, the model name, and whether that
-name was confirmed live or only read in the documentation.
+`keys` lists it in the assistant itself; this is the same thing on paper. Only
+one provider runs on your machine; the rest send the question away and bring
+back the answer, which is why they work on a laptop with 2 GB of memory.
 
-    Provider: github
-    Model: openai/gpt-4o-mini
-    State: live: the provider listed it just now.
+| Provider | Key page | Cost | Where the model runs |
+| --- | --- | --- | --- |
+| `github` (default) | https://github.com/settings/tokens | free with a GitHub account, within its rate limits | remotely, at GitHub Models |
+| `openrouter` | https://openrouter.ai/keys | pay as you go, some models have a free tier | remotely, at OpenRouter |
+| `gemini` | https://aistudio.google.com/apikey | a free tier, then pay as you go | remotely, at Google |
+| `openai` | whoever runs your gateway | depends on that gateway | wherever that gateway is |
+| `ollama` | https://ollama.com/download | free, no key | on this computer, and it needs enough memory |
 
-The state is one of three. "live" means the provider listed that exact name a
-moment ago. "unconfirmed" means the provider answered but did not list that
-name. "documented" means the provider did not answer, so the name comes from the
-documentation and nothing has confirmed it. With nothing chosen, it says that
-plainly instead of guessing.
+Every model in `models` carries a `[remote]` or `[local]` label, and says what it
+needs to run here. Where a model cannot run on a small laptop, the line says
+"cannot run on a small laptop" with the memory it would need, in every place the
+model appears - `models`, `model`, the README and the help.
 
-`models` also lists what the assistant can ask a model to do, one line each,
-saying whether that thing acts on the machine:
+The local options each need something installed, and you install it yourself:
+the assistant never installs or downloads any of it.
 
-- answer a question, and hold a conversation: changes nothing
-- call a read command (time, battery, disk, find a file): reads only, and the
-  answer says what it read
-- call an add command (save a note, start a timer): adds only
-- open a program or folder, write a skill file, hand work to OpenClaw: these
-  act, so they need his permission - the allowlist, the single yes, or his own
-  OpenClaw gateway
-
-## Keyboard shortcuts
-
-In the prompt, these keys work while you type. They are unmodified function
-keys on purpose: NVDA owns its modifier plus a key, JAWS owns Insert plus a key,
-and Windows owns Alt and Control with the function keys, so none of these are
-taken by a screen reader or the system.
-
-| Key | What it does |
-| --- | --- |
-| F1 | help |
-| F2 | say the last answer again |
-| F3 | stop the voice at once |
-| F5 | clear the screen |
-| F7 | open the settings screen |
-| F9 | read the version and where the settings live |
-| F10 | quit |
-
-`shortcuts` prints and speaks the same list. Every shortcut has a command that
-does the same thing, so none of them is the only way to do anything. If the keys
-cannot be read (a pipe, a redirected file, a terminal that does not answer), the
-assistant falls back to the ordinary line prompt and nothing breaks.
+| Local option | What to install | Memory | Disk |
+| --- | --- | --- | --- |
+| `ollama` | Ollama, from https://ollama.com/download | 2 to 40 GB depending on the model | 2 to 40 GB |
+| `kokoro` | the kokoro-onnx package plus its model files | about 1 GB | about 350 MB |
+| `piper` | the Piper program plus one voice file | about 300 MB | about 60 MB per voice |
+| `coqui` | the TTS package from Coqui | about 2 GB | about 1 GB per model |
+| `pyttsx3` | the pyttsx3 package | under 100 MB | under 10 MB |
+| `espeak-ng` | the espeak-ng package from your system | under 100 MB | about 20 MB |
+| `espeak` | the espeak package from your system | under 100 MB | about 15 MB |
+| `festival` | the festival package from your system | about 200 MB | about 100 MB |
+| `flite` | the flite package from your system | under 100 MB | about 30 MB |
+| `mimic3` | mimic3, from Mycroft | about 500 MB | about 200 MB per voice |
+| `pico2wave` | the libttspico-utils package | under 50 MB | about 10 MB |
+| `spd-say` | speech-dispatcher, usually already there | under 100 MB | under 50 MB |
+| `say` | nothing, it is part of macOS | none | none |
 
 ## Safety: what is off by default
 

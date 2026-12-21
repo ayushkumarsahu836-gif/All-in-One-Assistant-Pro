@@ -10,7 +10,7 @@ packages needed.
 
     python -m unittest discover -s tests -t . -v
 
-Result: 417 tests, all passing. One test is skipped when the send2trash
+Result: 425 tests, all passing. One test is skipped when the send2trash
 package happens to be installed, because that test checks the message shown
 when the package is missing.
 
@@ -51,6 +51,11 @@ when the package is missing.
 - Repeating, in `tests/test_repeat.py`: nothing to repeat, repeating the last
   answer, repeating twice without losing the original, and every sentence in
   the `phrases` list being understood.
+- Key pages and locality, in `tests/test_ai.py`: every provider has a page, a
+  cost and a where, only Ollama is local, every model line starts with
+  `[remote]` or `[local]`, a model that cannot run on a small laptop says so,
+  a local model that fits says what it needs, and every local option names what
+  to install and how much memory and disk it takes.
 - Shortcuts and the model line, in `tests/test_shortcuts.py`: the keys are the
   documented ones, they are unmodified function keys only, the list says why,
   F2 repeats, F3 stops, F5 clears, F10 quits, a key with no command is ignored,
@@ -123,7 +128,7 @@ when the package is missing.
 - The loop, in `tests/test_cli.py`: blank lines, unknown commands, exceptions,
   exit, one-command mode, and Control C pressed once and twice.
 
-The commands test is the important one. It runs all 60 commands with no
+The commands test is the important one. It runs all 61 commands with no
 arguments and fails if any of them raises an exception or answers with
 nothing. That is how "no silent failures" is enforced.
 

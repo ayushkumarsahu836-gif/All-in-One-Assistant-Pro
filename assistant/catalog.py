@@ -16,6 +16,58 @@ from typing import List, Tuple
 
 from . import ai, speech
 
+#: provider -> "remote" or "local". Nothing else runs on this machine.
+WHERE = {
+    "github": "remote",
+    "openrouter": "remote",
+    "gemini": "remote",
+    "openai": "remote",
+    "ollama": "local",
+}
+
+#: provider -> (the page a key comes from, what it costs, what runs where)
+KEY_PAGES = {
+    "github": ("https://github.com/settings/tokens", "free with a GitHub account, within its rate limits",
+               "the model runs remotely, at GitHub Models"),
+    "openrouter": ("https://openrouter.ai/keys", "pay as you go; some models have a free tier",
+                   "the model runs remotely, at OpenRouter"),
+    "gemini": ("https://aistudio.google.com/apikey", "a free tier, then pay as you go",
+               "the model runs remotely, at Google"),
+    "openai": ("whoever runs your gateway", "depends on that gateway",
+               "the model runs wherever that gateway is"),
+    "ollama": ("https://ollama.com/download", "free, and no key at all",
+               "the model runs on this computer, and needs enough memory for it"),
+}
+
+#: model family -> what it needs to run on this machine, and whether it can.
+LOCAL_NEEDS = {
+    "llama3.2": ("about 2 GB of memory and 2 GB of disk", True),
+    "gemma3": ("about 4 GB of memory and 3 GB of disk", True),
+    "gemma-2-9b": ("about 8 GB of memory", False),
+    "llama-3.1-70b": ("about 40 GB of memory", False),
+    "YOUR_MODEL": ("whatever that gateway needs", True),
+}
+
+#: local option -> (what to install, memory, disk)
+DEPENDENCIES = {
+    "ollama": ("Ollama, from https://ollama.com/download", "2 to 40 GB depending on the model",
+               "2 to 40 GB depending on the model"),
+    "kokoro": ("the kokoro-onnx package plus its model files", "about 1 GB", "about 350 MB"),
+    "piper": ("the Piper program plus one voice file", "about 300 MB", "about 60 MB per voice"),
+    "coqui": ("the TTS package from Coqui", "about 2 GB", "about 1 GB per model"),
+    "pyttsx3": ("the pyttsx3 package", "under 100 MB", "under 10 MB"),
+    "espeak-ng": ("the espeak-ng package from your system", "under 100 MB", "about 20 MB"),
+    "espeak": ("the espeak package from your system", "under 100 MB", "about 15 MB"),
+    "festival": ("the festival package from your system", "about 200 MB", "about 100 MB"),
+    "flite": ("the flite package from your system", "under 100 MB", "about 30 MB"),
+    "mimic3": ("mimic3, from Mycroft", "about 500 MB", "about 200 MB per voice"),
+    "pico2wave": ("the libttspico-utils package from your system", "under 50 MB", "about 10 MB"),
+    "spd-say": ("speech-dispatcher, usually already there on a Linux desktop", "under 100 MB", "under 50 MB"),
+    "say": ("nothing: it is part of macOS", "none", "none"),
+    "windows-sapi": ("nothing beyond Windows and pywin32 for the fastest path", "none", "none"),
+    "windows-powershell": ("nothing: it is part of Windows", "none", "none"),
+}
+
 #: provider -> the names its documentation gives, with one line about each.
 DOCUMENTED: dict = {
     "github": [
@@ -53,6 +105,11 @@ SPEECH_LINES = {
     "espeak": "the older small Linux voice",
     "spd-say": "the speech-dispatcher voice on Linux desktops",
     "say": "the voice built into macOS",
+    "coqui": "Coqui TTS, the open source Python text-to-speech library, from a model you name",
+    "pico2wave": "pico2wave, the small SVOX voice from the Raspberry Pi world",
+    "flite": "flite, the small fast C voice from Carnegie Mellon",
+    "festival": "festival, the older speech synthesis system on Linux",
+    "mimic3": "Mycroft's mimic3, a neural voice that runs locally",
 }
 
 
@@ -88,6 +145,22 @@ COMPUTER_WORK = {
 }
 
 
+def where_of(config) -> str:
+    """Whether the chosen provider runs remotely or on this machine."""
+    return WHERE.get(ai.provider_of(config), "remote")
+
+
+def size_note(name: str) -> str:
+    """What a model needs to run here, and whether it can."""
+    lowered = (name or "").lower()
+    for key, (needs, fits) in LOCAL_NEEDS.items():
+        if key.lower() in lowered:
+            if fits:
+                return "runs on this machine only with " + needs
+            return "cannot run on a small laptop: " + needs
+    return "no local size is listed for it"
+
+
 def work_line(name: str) -> str:
     """One line about what kind of computer work this model suits."""
     lowered = (name or "").lower()
@@ -111,21 +184,24 @@ def generation_rows(config, timeout: float = ai.MODELS_TIMEOUT) -> Tuple[str, Li
     if source == "provider" and names:
         known = dict(DOCUMENTED.get(provider, []))
         return "provider", [
-            (name, known.get(name, "a model this provider offers") + " - " + work_line(name))
+            (name, "[remote] " + known.get(name, "a model this provider offers")
+             + " - " + work_line(name) + " - " + size_note(name))
             for name in names
         ]
+    label = "[remote]" if WHERE.get(provider, "remote") == "remote" else "[local]"
     return "documented", [
-        (name, purpose + " - " + work_line(name))
+        (name, label + " " + purpose + " - " + work_line(name) + " - " + size_note(name))
         for name, purpose in DOCUMENTED.get(provider, [])
     ]
 
 
 def speech_rows(rate: int = 0, volume: int = 100, voice: str = "",
                 kokoro_model: str = "", kokoro_voices: str = "",
-                piper_binary: str = "", piper_model: str = "") -> List[Tuple[str, bool, str, str]]:
+                piper_binary: str = "", piper_model: str = "",
+                coqui_model: str = "") -> List[Tuple[str, bool, str, str]]:
     """(engine, ready, what it is for, why not) for every voice engine here."""
     rows = speech.describe_backends(rate, volume, voice, kokoro_model,
-                                    kokoro_voices, piper_binary, piper_model)
+                                    kokoro_voices, piper_binary, piper_model, coqui_model)
     return [(name, bool(ready), SPEECH_LINES.get(name, "a voice engine"),
              "" if ready else reason) for name, ready, reason in rows]
 
@@ -151,12 +227,31 @@ def capabilities() -> list:
     return lines
 
 
+def keys_report() -> str:
+    """For each provider: the page, what it costs, and where the model runs."""
+    lines = ["Where each key comes from, what it costs, and where the model runs:"]
+    for name, (page, cost, where) in KEY_PAGES.items():
+        lines.append("")
+        lines.append(name + ":")
+        lines.append("  Key page: " + page)
+        lines.append("  Cost: " + cost)
+        lines.append("  " + where + ".")
+    lines.append("")
+    lines.append("Only ollama runs on this computer. Every other provider sends the question "
+                 "away and brings back the answer, so a small laptop can use them. Keys are "
+                 "kept in your settings file, shown only masked, and never written to the log "
+                 "or the report.")
+    return "\n".join(lines)
+
+
 def report(config, timeout: float = ai.MODELS_TIMEOUT) -> str:
     """The whole thing as words on the screen."""
     provider = ai.provider_of(config)
     chosen = str(config.get("ai_model") or "").strip()
     source, rows = generation_rows(config, timeout)
-    lines = ["Generation models, for questions and answers. Provider: " + provider + "."]
+    lines = ["Generation models, for questions and answers. Provider: " + provider
+             + ", which runs " + ("remotely" if WHERE.get(provider, "remote") == "remote"
+                                  else "on this computer") + "."]
     if chosen:
         lines.append("  Chosen: " + chosen)
     for name, purpose in rows:
@@ -178,11 +273,17 @@ def report(config, timeout: float = ai.MODELS_TIMEOUT) -> str:
         kokoro_voices=str(config.get("kokoro_voices") or ""),
         piper_binary=str(config.get("piper_binary") or ""),
         piper_model=str(config.get("piper_model") or ""),
+        coqui_model=str(config.get("coqui_model") or ""),
     ):
         if ready:
             lines.append("  " + name + " - " + note + " Ready on this machine.")
         else:
             lines.append("  " + name + " - " + note + " Not ready: " + (reason or "not on this machine") + ".")
+    lines.append("")
+    lines.append("Local options, and what each one needs. You install these yourself; "
+                 "the assistant never installs or downloads them.")
+    for name, (what, memory, disk) in DEPENDENCIES.items():
+        lines.append("  " + name + ": " + what + ". Memory " + memory + ", disk " + disk + ".")
     lines.append("")
     lines.append("What the assistant can ask a model to do, one line each:")
     for line in capabilities():

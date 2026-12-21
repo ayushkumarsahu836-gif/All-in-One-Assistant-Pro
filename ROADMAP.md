@@ -38,7 +38,10 @@ not when it has been written.
 - A one-line `model` command that says which model answers and whether that
   name is live or only documented.
 - A documented set of function-key shortcuts that no screen reader claims.
-- 417 automated tests, run on Linux and on Windows.
+- A `keys` view naming the page, the cost and the locality for every
+  provider, and a remote-or-local label on every model.
+- Five more optional local voices, none of them downloaded by the assistant.
+- 425 automated tests, run on Linux and on Windows.
 
 ## Next
 
