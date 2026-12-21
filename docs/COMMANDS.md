@@ -159,6 +159,16 @@ Generated from the code with `python tools/make_command_list.py`.
   Lists the voices this machine offers, and which voice engines are ready.
   Also: `voicelist`
 
+### Skills
+
+- `propose <what you want it to do>`
+  Asks the model to write a new skill, and shows it without running it.
+  Also: `newskill`, `writeskill`
+
+- `skills [install <name> | remove <name>]`
+  Lists the skills on this computer, and any waiting to be installed.
+  Also: `extensions`, `addons`
+
 ### System
 
 - `battery`
@@ -232,4 +242,4 @@ Generated from the code with `python tools/make_command_list.py`.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 53 commands.
+Total: 55 commands.

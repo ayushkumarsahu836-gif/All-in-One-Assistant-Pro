@@ -4,6 +4,29 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 1.5.0 - 2026-12-21
+
+### Added
+
+- Skills: a folder of small command files in the user's own folder, loaded at
+  start and listed with `skills`.
+- `propose`, which asks the model to write a candidate skill into a staging
+  folder. It is never loaded, imported or run from there, and it is described
+  in plain words first: what it does, what it imports, how big it is, and
+  whether it can start another program.
+- `skills install <name>`, which shows the same summary again and needs an
+  explicit yes before the file moves into the skills folder.
+- `skills remove <name>`. A broken skill file is skipped at start instead of
+  stopping the assistant.
+- 26 more automated tests: reviewing a candidate, staging, installing,
+  removing, a broken file being skipped, the plain description, and a skill
+  never being allowed to shadow a real command. 301 in total.
+
+### Not added, on purpose
+
+- No rewriting of the assistant's own source, no editing of existing commands,
+  and no running of model output before the person installs that exact file.
+
 ## 1.4.0 - 2026-12-21
 
 ### Changed

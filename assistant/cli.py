@@ -14,6 +14,7 @@ from .config import Config
 from .context import Context
 from .notes import NoteStore
 from .registry import ParseError, parse_line, registry
+from .skills import load_skills
 from .result import Result, fail, ok
 from .speech import Speaker
 from .timers import TimerManager
@@ -191,6 +192,27 @@ def run_loop(context: Context, prompt: str = PROMPT) -> int:
     return 0
 
 
+def load_user_skills(config: Config) -> int:
+    """Add the person's own skills to the command list, without shadowing any."""
+    added = 0
+    for skill in load_skills(config.path):
+        if skill.name in registry:
+            continue
+
+        def handler(context, args, _run=skill.run):
+            return _run(context, args)
+
+        registry.command(
+            skill.name,
+            skill.summary or "A skill of your own.",
+            skill.usage or skill.name,
+            category="skills",
+            example=skill.example,
+        )(handler)
+        added += 1
+    return added
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="assistant",
@@ -214,6 +236,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     if arguments.no_speech:
         config.set("speech_enabled", False)
     load_all()
+    load_user_skills(config)
     context = build_context(config, debug=arguments.debug)
 
     words = [word for word in arguments.command if word]

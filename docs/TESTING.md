@@ -10,7 +10,7 @@ packages needed.
 
     python -m unittest discover -s tests -t . -v
 
-Result: 275 tests, all passing. One test is skipped when the send2trash
+Result: 301 tests, all passing. One test is skipped when the send2trash
 package happens to be installed, because that test checks the message shown
 when the package is missing.
 
@@ -66,10 +66,15 @@ when the package is missing.
 - The settings screen additions, in `tests/test_menu.py`: the engine list, an
   engine that is not ready, choosing an engine, the model list from the
   server, no model list, and the server address check.
+- Skills, in `tests/test_skills.py`: reading a candidate's header without
+  running it, a bad name, an enormous file, a risky import being pointed out,
+  code being taken out of a fenced answer, staging that never lands in the live
+  folder, installing, removing, a broken file being skipped, the plain
+  description, and a skill never being allowed to take over a real command.
 - The loop, in `tests/test_cli.py`: blank lines, unknown commands, exceptions,
   exit, one-command mode, and Control C pressed once and twice.
 
-The commands test is the important one. It runs all 53 commands with no
+The commands test is the important one. It runs all 55 commands with no
 arguments and fails if any of them raises an exception or answers with
 nothing. That is how "no silent failures" is enforced.
 

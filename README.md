@@ -47,6 +47,9 @@ to see the screen.
   report can start with one command.
 - `phrases` reads out the sentences that work, so the plain-language layer can
   be found without reading this file.
+- Skills: `propose` asks the model to write a new command into a staging folder,
+  `skills` lists them, and `skills install` puts one in place after you have
+  seen what it does. Nothing written by a model runs before that.
 - `help` is built from the code, so it cannot drift out of date with the
   commands.
 - When something is missing, the command says what is missing instead of
@@ -62,7 +65,7 @@ Read this part before you trust the assistant with anything.
 
 ### Tested, and passing
 
-275 automated tests, run with Python 3.10.12 on Linux:
+301 automated tests, run with Python 3.10.12 on Linux:
 
 - the command registry: adding, aliases, duplicate protection, suggestions
 - the line parser, including Windows paths with backslashes and quoted words
@@ -71,7 +74,7 @@ Read this part before you trust the assistant with anything.
 - timers: reading "10", "90s", "1h30m", counting down, cancelling
 - speech: the queue, the text fallback when no voice exists, and a voice that
   fails halfway
-- every one of the 53 commands answers with words and does not crash when run
+- every one of the 55 commands answers with words and does not crash when run
   with no arguments
 - the sentence layer: plain questions, timers in words, opening programs and
   folders, volume and voice, and a check that nothing destructive is ever
@@ -473,6 +476,16 @@ always printed.
   Lists the voices this machine offers, and which voice engines are ready.
   Also: `voicelist`
 
+### Skills
+
+- `propose <what you want it to do>`
+  Asks the model to write a new skill, and shows it without running it.
+  Also: `newskill`, `writeskill`
+
+- `skills [install <name> | remove <name>]`
+  Lists the skills on this computer, and any waiting to be installed.
+  Also: `extensions`, `addons`
+
 ### System
 
 - `battery`
@@ -546,7 +559,7 @@ always printed.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 53 commands.
+Total: 55 commands.
 
 ## Safety: what is off by default
 
@@ -712,7 +725,7 @@ Notes:
 
     python -m unittest discover -s tests -t . -v
 
-275 tests. They need no Windows, no internet and no extra packages. The AI
+301 tests. They need no Windows, no internet and no extra packages. The AI
 tests start a small server of their own on this machine. One test is
 skipped when send2trash is already installed, because it checks the message
 shown when that package is missing.
@@ -750,6 +763,9 @@ shown when that package is missing.
 - `assistant/commands/menu_cmd.py` is the settings screen.
 - `assistant/commands/doctor_cmd.py` is the self-check.
 - `assistant/commands/report_cmd.py` builds the problem report.
+- `assistant/skills.py` loads the skills you install, and stages what a model
+  writes.
+- `assistant/commands/skills_cmd.py` is `skills` and `propose`.
 - `assistant/cli.py` is the prompt, the loop and the error handling.
 - `assistant/registry.py` is where commands are declared.
 - `assistant/speech.py` is the voice and its fallbacks.
@@ -760,6 +776,31 @@ shown when that package is missing.
 - `build_exe.bat` makes a Windows exe.
 - `installer/` holds the Inno Setup script.
 - `.github/workflows/` holds the build that makes the installer on GitHub.
+
+## Skills: new commands, added on purpose
+
+A skill is one small Python file in your own folder, with a name, a
+description, an example, and a function that does the work. The assistant loads
+them at start and lists them with `skills`.
+
+    propose a command that counts the vowels in a word
+    skills
+    skills install vowels
+
+`propose` asks the model you configured to write the file. It is written to a
+staging folder, never to the live one, and it is shown to you in plain words
+before anything else happens: what it says it does, how it is used, how big it
+is, what it imports, and whether it uses anything that can start another
+program. Nothing generated runs at that point. `skills install <name>` shows the
+same summary again and asks for a yes; only then does it move into the skills
+folder and start working, from the next start of the assistant.
+
+`skills remove <name>` takes one away. A skill file that is broken is skipped at
+start instead of stopping the assistant.
+
+What this is not: the assistant does not rewrite its own source, does not edit
+existing commands, and does not run anything a model wrote until you have said
+yes to that exact file. You decide; it proposes.
 
 ## Where things are
 
