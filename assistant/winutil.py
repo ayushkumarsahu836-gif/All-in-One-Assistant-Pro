@@ -48,7 +48,7 @@ def run_powershell(script: str, timeout: int = 30) -> Tuple[int, str, str]:
     return done.returncode, done.stdout.strip(), done.stderr.strip()
 
 
-def speak_with_powershell(text: str, rate: int = 0, volume: int = 100) -> bool:
+def speak_with_powershell(text: str, rate: int = 0, volume: int = 100, voice: str = "") -> bool:
     """Speak with the built-in Windows voice. No extra package needed.
 
     The text is written to a temporary file and PowerShell reads that file,
@@ -61,11 +61,13 @@ def speak_with_powershell(text: str, rate: int = 0, volume: int = 100) -> bool:
         with os.fdopen(handle, "w", encoding="utf-8") as stream:
             stream.write(text)
         safe_path = path.replace("'", "''")
+        safe_voice = (voice or "").replace("'", "''")
         script = (
             "Add-Type -AssemblyName System.Speech;"
             "$text = Get-Content -Raw -LiteralPath '" + safe_path + "';"
             "$voice = New-Object System.Speech.Synthesis.SpeechSynthesizer;"
-            "$voice.Rate = " + str(int(rate)) + ";"
+            + ("try { $voice.SelectVoice('" + safe_voice + "') } catch { };" if safe_voice else "")
+            + "$voice.Rate = " + str(int(rate)) + ";"
             "$voice.Volume = " + str(int(volume)) + ";"
             "$voice.Speak($text);"
         )

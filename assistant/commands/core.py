@@ -1,7 +1,7 @@
 """Help, settings and leaving."""
 from __future__ import annotations
 
-from .. import __version__
+from .. import __version__, updates
 from ..registry import Command, registry
 from ..result import fail, leave, ok
 
@@ -84,12 +84,15 @@ def cmd_version(ctx, args):
         "Voice: " + ctx.speaker.voice_name,
         "Settings file: " + str(ctx.config.path),
         "Notes file: " + str(ctx.notes.path),
+        "Project page: " + updates.PROJECT_URL,
+        "Type update to check whether a newer version exists.",
     ]
     return ok("\n".join(lines))
 
 
 SETTING_HELP = {
     "speech_enabled": "Speak answers out loud. yes or no. The speak command changes it at once.",
+    "speech_voice": "The name of the voice to use. Empty means the Windows default.",
     "speech_rate": "Voice speed from minus 10 to 10. Restart to apply.",
     "speech_volume": "Voice volume from 0 to 100. Restart to apply.",
     "allow_power_actions": "Allow shutdown, restart and lock. Off by default.",
@@ -108,7 +111,11 @@ SETTING_HELP = {
 )
 def cmd_settings(ctx, args):
     if not args:
-        lines = ["Current settings. Change one with: settings set name value.", ""]
+        lines = [
+            "Current settings. Change one with: settings set name value,",
+            "or type menu for the settings screen with numbered choices.",
+            "",
+        ]
         for key in ctx.config.keys():
             lines.append("  " + key + " = " + str(ctx.config.get(key)))
             lines.append("      " + SETTING_HELP.get(key, ""))
@@ -190,13 +197,13 @@ def cmd_mic(ctx, args):
 
 @registry.command(
     "update",
-    "Explains why automatic updates are off.",
+    "Checks GitHub for a newer version and gives you the link. Installs nothing.",
     "update",
-    category="not-yet",
-    aliases=("upgrade",),
+    category="settings",
+    aliases=("upgrade", "updatecheck"),
+    example="update",
 )
 def cmd_update(ctx, args):
-    return ok(
-        "Automatic updates are not enabled. This version never downloads or replaces anything by itself. "
-        "To get a newer version, download it from the project page on GitHub and unpack it yourself."
-    )
+    """Read the project's releases or tags and compare them with this copy."""
+    reader = getattr(ctx, "fetch", None) or updates.fetch_json
+    return ok(updates.check(reader))

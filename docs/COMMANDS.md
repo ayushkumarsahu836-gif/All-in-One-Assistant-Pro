@@ -71,10 +71,6 @@ Generated from the code with `python tools/make_command_list.py`.
   Explains why the microphone is not on yet.
   Also: `microphone`, `voiceinput`
 
-- `update`
-  Explains why automatic updates are off.
-  Also: `upgrade`
-
 ### Notes
 
 - `note add <text> | note list | note show <n> | note delete <n> | note clear`
@@ -97,6 +93,10 @@ Generated from the code with `python tools/make_command_list.py`.
 
 ### Settings
 
+- `menu`
+  Opens the settings screen: numbered choices, spoken prompts, keyboard only.
+  Also: `setup`, `configure`
+
 - `settings [set <name> <value>]`
   Shows the settings, or changes one: settings set allow_file_delete yes
   Also: `config`
@@ -104,6 +104,14 @@ Generated from the code with `python tools/make_command_list.py`.
 - `speak [on | off]`
   Turns the voice on or off, or shows whether it is on.
   Also: `voice`
+
+- `update`
+  Checks GitHub for a newer version and gives you the link. Installs nothing.
+  Also: `upgrade`, `updatecheck`
+
+- `voices`
+  Lists the voices this machine offers.
+  Also: `voicelist`
 
 ### System
 
@@ -156,4 +164,4 @@ Generated from the code with `python tools/make_command_list.py`.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 35 commands.
+Total: 37 commands.

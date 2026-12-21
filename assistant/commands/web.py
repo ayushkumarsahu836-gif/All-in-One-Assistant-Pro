@@ -20,6 +20,8 @@ SEARCH_URL = "https://duckduckgo.com/?q="
 )
 def cmd_search(ctx, args):
     query = " ".join(args).strip()
+    if query.lower().startswith("for "):
+        query = query[4:].strip()
     if not query:
         return fail("What should I search for? For example: search weather today.")
     url = SEARCH_URL + quote_plus(query)

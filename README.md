@@ -19,9 +19,16 @@ to see the screen.
 
 - Answers out loud through the Windows voice, and prints the same words so
   NVDA or JAWS can read them.
-- 35 commands: help, notes, timers, opening programs, listing folders,
-  searching the web, battery, disk space, network address, volume, and
-  carefully guarded power actions.
+- Understands ordinary sentences as well as command words: "what is the
+  time", "set a timer for ten minutes", "open notepad", "how much disk space
+  is free".
+- 37 commands: help, notes, timers, opening programs, listing folders,
+  searching the web, battery, disk space, network address, volume, the
+  settings screen, the update check, and carefully guarded power actions.
+- A settings screen driven by numbers: voice on or off, which voice, speaking
+  speed, and a spoken summary of everything. No mouse, no menus.
+- `update` asks GitHub whether a newer version exists and gives you the link.
+  It never downloads or installs anything by itself.
 - `help` is built from the code, so it cannot drift out of date with the
   commands.
 - When something is missing, the command says what is missing instead of
@@ -37,7 +44,7 @@ Read this part before you trust the assistant with anything.
 
 ### Tested, and passing
 
-112 automated tests, run with Python 3.10.12 on Linux:
+167 automated tests, run with Python 3.10.12 on Linux:
 
 - the command registry: adding, aliases, duplicate protection, suggestions
 - the line parser, including Windows paths with backslashes and quoted words
@@ -46,8 +53,15 @@ Read this part before you trust the assistant with anything.
 - timers: reading "10", "90s", "1h30m", counting down, cancelling
 - speech: the queue, the text fallback when no voice exists, and a voice that
   fails halfway
-- every one of the 35 commands answers with words and does not crash when run
+- every one of the 37 commands answers with words and does not crash when run
   with no arguments
+- the sentence layer: plain questions, timers in words, opening programs and
+  folders, volume and voice, and a check that nothing destructive is ever
+  understood from a sentence
+- the settings screen: every numbered choice, saving, and a refusal of values
+  that are out of range
+- the update check: newer, newest, no release yet, offline, and an answer that
+  cannot be read
 - every safety gate: delete, shutdown, restart, lock and typing are refused by
   default, and each one asks for its typed word before it acts
 - the command loop: a blank line, an unknown command, an unreadable quotation
@@ -69,6 +83,11 @@ run on Windows:
 - typing into another window
 - deleting a file to the Recycle Bin
 - the .exe that build_exe.bat produces
+- the installer that installer/All-in-One-Assistant-Pro.iss builds
+- choosing a voice by name on Windows: the list comes from PowerShell, and the
+  chosen voice is passed to the Windows voice
+- the update check on Windows. The reading of GitHub's answer is tested here;
+  the request itself has only been made from this Linux machine
 
 If one of these does not work, open an issue. Say the command you typed and
 the words you got back. That is enough to start.
@@ -133,6 +152,26 @@ Type a command, press Enter. For example:
 - `note add call the trainer on Monday`
 - `help` lists every command
 - `exit` closes the assistant
+
+### Ask in your own words
+
+You do not have to remember the command words. These all work:
+
+- "what is the time" and "what time is it"
+- "what's the battery" and "how much battery is left"
+- "how much disk space is free"
+- "open notepad", "launch calculator", "open the downloads folder"
+- "set a timer for ten minutes", "remind me in half an hour"
+- "search for train times"
+- "make a note that the exam is on Monday", "list my notes"
+- "turn the volume up", "stop talking"
+- "check for updates", "what can you do"
+
+If a sentence is not understood, the assistant says so and suggests the
+command it thinks you meant. It never guesses at anything that changes or
+deletes something: shutting down, restarting, locking, deleting a file and
+typing into another window still need their own command, and their own
+confirmation.
 
 One command at a time, without the prompt:
 
@@ -229,10 +268,6 @@ always printed.
   Explains why the microphone is not on yet.
   Also: `microphone`, `voiceinput`
 
-- `update`
-  Explains why automatic updates are off.
-  Also: `upgrade`
-
 ### Notes
 
 - `note add <text> | note list | note show <n> | note delete <n> | note clear`
@@ -255,6 +290,10 @@ always printed.
 
 ### Settings
 
+- `menu`
+  Opens the settings screen: numbered choices, spoken prompts, keyboard only.
+  Also: `setup`, `configure`
+
 - `settings [set <name> <value>]`
   Shows the settings, or changes one: settings set allow_file_delete yes
   Also: `config`
@@ -262,6 +301,14 @@ always printed.
 - `speak [on | off]`
   Turns the voice on or off, or shows whether it is on.
   Also: `voice`
+
+- `update`
+  Checks GitHub for a newer version and gives you the link. Installs nothing.
+  Also: `upgrade`, `updatecheck`
+
+- `voices`
+  Lists the voices this machine offers.
+  Also: `voicelist`
 
 ### System
 
@@ -314,7 +361,7 @@ always printed.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 35 commands.
+Total: 37 commands.
 
 ## Safety: what is off by default
 
@@ -335,11 +382,59 @@ Never enabled in this version:
 - The microphone. The command `mic` explains why: an always-listening
   microphone can mishear one word and run the wrong command, and that is not
   safe to ship before the command list has been tested on Windows.
-- Automatic updates. The command `update` explains why: this version never
-  downloads or replaces anything by itself.
+- Automatic updates. The command `update` only looks: it reads the project's
+  public releases and tells you a newer version exists. It never downloads,
+  never replaces a file and never installs anything.
 
 Settings live in `%APPDATA%\AllInOneAssistantPro\config.json`. Notes live
 beside them in `notes.json`. Nothing is sent anywhere.
+
+## The settings screen
+
+Type `menu` and press Enter. The screen is a short list of numbers, read out
+as well as printed:
+
+1. Voice: on or off
+2. Voice to use: which of the voices on this machine
+3. Speaking speed: minus 10 to 10, zero is normal
+4. Read out every setting, with what each one does
+5. Close the settings screen
+
+Type a number, press Enter. Every choice is confirmed out loud, and an empty
+answer closes the screen without changing anything. `voices` lists the voices
+by name. The same values are in the settings file, and `settings set name
+value` still works for everything the screen does not show.
+
+## Checking for a newer version
+
+Type `update`. The assistant reads the project's public releases on GitHub,
+compares the newest one with the version you are running, and answers in one
+of three ways:
+
+- a newer version exists, with its exact link
+- you have the newest version, with the project page
+- it could not check, because there is no network, and it says so
+
+Nothing is downloaded and nothing is replaced. `version` shows the version you
+are on and where the settings live.
+
+## The Windows installer
+
+`installer/All-in-One-Assistant-Pro.iss` is an Inno Setup script. It builds a
+normal Windows installer from the exe that `build_exe.bat` produces: a Start
+Menu entry, an optional desktop icon, the licence, and an uninstaller.
+
+The build runs on GitHub, because an installer can only be made on Windows:
+
+- `.github/workflows/build-installer.yml` builds the exe with PyInstaller on a
+  Windows machine, compiles the installer with Inno Setup, and attaches it to
+  the release for that tag. If that file is not in your copy yet, docs/INSTALLER.md
+  gives the same steps for a Windows machine of your own.
+- Push a tag such as `v1.1.0`, or run the workflow by hand from the Actions
+  tab, and the installer appears on the release page a few minutes later.
+
+docs/INSTALLER.md has the steps, including the one manual step and what to do
+if the workflow cannot run.
 
 ## Making a Windows .exe
 
@@ -372,7 +467,7 @@ Notes:
 
     python -m unittest discover -s tests -t . -v
 
-112 tests. They need no Windows, no network and no extra packages. One test is
+167 tests. They need no Windows, no network and no extra packages. One test is
 skipped when send2trash is already installed, because it checks the message
 shown when that package is missing.
 
@@ -387,12 +482,19 @@ shown when that package is missing.
   is running on another system.
 - A command failed. The answer says so, and the details are in
   `%APPDATA%\AllInOneAssistantPro\errors.log`.
+- The update check says it could not check. That is the network, not the
+  assistant: it needs one connection to read the project's releases. Every
+  other command works offline.
 - Nothing happened at all. Every command answers something. If the window
   stays quiet, it may have lost focus: press Alt+Tab.
 
 ## Project layout
 
 - `main.py` starts the assistant.
+- `assistant/nlu.py` understands ordinary sentences and turns them into
+  commands.
+- `assistant/updates.py` reads the project's releases and compares versions.
+- `assistant/commands/menu_cmd.py` is the settings screen.
 - `assistant/cli.py` is the prompt, the loop and the error handling.
 - `assistant/registry.py` is where commands are declared.
 - `assistant/speech.py` is the voice and its fallbacks.
@@ -401,6 +503,8 @@ shown when that package is missing.
 - `tools/make_command_list.py` rebuilds the command list above.
 - `docs/` holds the testing notes and the publishing steps.
 - `build_exe.bat` makes a Windows exe.
+- `installer/` holds the Inno Setup script.
+- `.github/workflows/` holds the build that makes the installer on GitHub.
 
 ## Contributing
 

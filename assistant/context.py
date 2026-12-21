@@ -8,6 +8,7 @@ from .config import Config
 from .notes import NoteStore
 from .speech import Speaker
 from .timers import TimerManager
+from .updates import fetch_json
 
 
 @dataclass
@@ -19,6 +20,8 @@ class Context:
     out: Callable[[str], None] = print
     input_func: Callable[[str], str] = input
     debug: bool = False
+    #: How the update check reaches the network. Tests replace it.
+    fetch: Callable[..., object] = fetch_json
 
     def emit(self, text: str) -> None:
         """Show and speak something that was not the answer to a command."""

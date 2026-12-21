@@ -8,6 +8,7 @@ from datetime import datetime
 from typing import Callable, List, Optional, Sequence
 
 from . import __version__
+from . import nlu
 from .commands import load_all
 from .config import Config
 from .context import Context
@@ -31,6 +32,7 @@ def build_context(
     out: Callable[[str], None] = print,
     input_func: Callable[[str], str] = input,
     debug: bool = False,
+    fetch: Optional[Callable[..., object]] = None,
 ) -> Context:
     """Build the object every command receives."""
     if speaker is None:
@@ -48,6 +50,8 @@ def build_context(
         input_func=input_func,
         debug=debug,
     )
+    if fetch is not None:
+        context.fetch = fetch
     context.timers = TimerManager(context.emit)
     return context
 
@@ -109,12 +113,29 @@ def spoken_text(result: Result) -> str:
 def run_line(line: str, context: Context) -> Result:
     """Run whatever the user typed on one line."""
     try:
-        name, args, _raw = parse_line(line)
+        name, args, raw = parse_line(line)
     except ParseError as exc:
         return fail("I could not read that line: " + str(exc) + ". Check the quotation marks.")
     if not name:
         return Result(text="", speak="")
+    name, args = resolve(name, list(args), raw, context)
     return dispatch(name, args, context)
+
+
+def resolve(name: str, args: List[str], raw: str, context: Context):
+    """Ask the sentence layer when the command word is unknown or ambiguous.
+
+    "open notepad" is a sentence, not a file called notepad, so the words that
+    are both a command and the start of a sentence are looked at by the
+    sentence layer first. Everything else goes straight to the registry.
+    """
+    if registry.get(name) is None or name.lower() in nlu.OPENERS:
+        understood = nlu.interpret(raw, registry)
+        if understood is not None:
+            if context.debug:
+                context.out("Understood as: " + understood.command + " " + " ".join(understood.args))
+            return understood.command, list(understood.args)
+    return name, list(args)
 
 
 def run_loop(context: Context, prompt: str = PROMPT) -> int:
@@ -181,7 +202,8 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     words = [word for word in arguments.command if word]
     if words:
-        result = dispatch(words[0], words[1:], context)
+        name, args = resolve(words[0], words[1:], " ".join(words), context)
+        result = dispatch(name, args, context)
         if result.text:
             print(result.text)
         speech = spoken_text(result)

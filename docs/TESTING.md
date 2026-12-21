@@ -10,7 +10,7 @@ packages needed.
 
     python -m unittest discover -s tests -t . -v
 
-Result: 112 tests, all passing. One test is skipped when the send2trash
+Result: 167 tests, all passing. One test is skipped when the send2trash
 package happens to be installed, because that test checks the message shown
 when the package is missing.
 
@@ -29,10 +29,22 @@ when the package is missing.
   cancelling.
 - Commands, in `tests/test_commands.py`: every command answers, help lists
   everything, and every safety gate refuses by default.
+- The sentence layer, in `tests/test_nlu.py`: plain questions, timers in
+  words ("ten minutes", "half an hour", "an hour and a half"), opening
+  programs and folders, search, notes, volume and voice, unknown sentences
+  left alone, and a check that no destructive command can be reached from a
+  sentence.
+- The settings screen, in `tests/test_menu.py`: every numbered choice, saving
+  to the file, an out-of-range speed, an empty answer, a machine with no voice
+  list, and choosing a voice from a list.
+- The update check, in `tests/test_updates.py`: newer, newest, no release yet,
+  offline, an unreadable answer, a 404 and a 500 from GitHub, and version
+  comparison. The network is replaced in every test, so the suite still runs
+  with no connection.
 - The loop, in `tests/test_cli.py`: blank lines, unknown commands, exceptions,
   exit, one-command mode, and Control C pressed once and twice.
 
-The commands test is the important one. It runs all 35 commands with no
+The commands test is the important one. It runs all 37 commands with no
 arguments and fails if any of them raises an exception or answers with
 nothing. That is how "no silent failures" is enforced.
 
@@ -51,6 +63,12 @@ Everything below needs Windows. None of it has been executed:
 6. `delete` with send2trash, moving a real file to the Recycle Bin.
 7. `type` with pyautogui.
 8. The exe from `build_exe.bat`.
+9. The installer from `installer/All-in-One-Assistant-Pro.iss`, and the
+   installed program starting.
+10. Choosing a voice by name: `voices`, then `menu`, then 2. The list comes
+    from PowerShell, and the chosen name is passed to the Windows voice.
+11. `update` on Windows. The reading of GitHub's answer is tested here with a
+    replaced network, but the request itself has only been made from Linux.
 
 The code paths are written to fail with words rather than exceptions, and the
 tests prove that on Linux. They do not prove that Windows does what the code
@@ -76,8 +94,14 @@ Do these in order, because each one tells you whether the next will work.
    sure you can sign back in before testing `shutdown` and `restart`.
 9. `pip install send2trash`, `settings set allow_file_delete yes`, then
    `delete` a throwaway file and confirm it is in the Recycle Bin.
-10. `build_exe.bat`, then run `dist\All-In-One-Assistant-Pro.exe` and repeat
+10. `build_exe.bat`, then run `dist\All-in-One-Assistant-Pro.exe` and repeat
     steps 1 to 4 on the exe.
+11. `voices`, then `menu`, then 2, and choose a different voice. Say something
+    with `bolo` and listen for the change.
+12. `update`. With a connection it should answer in one sentence. With the
+    network off it should say it could not check, without a long pause.
+13. The installer: download it from the releases page, install it, and start
+    it from the Start Menu. Then uninstall it.
 
 Write down the command, the words you heard, and what happened. That is a
 complete bug report.

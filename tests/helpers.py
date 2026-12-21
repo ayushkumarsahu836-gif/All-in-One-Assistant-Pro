@@ -9,6 +9,7 @@ from assistant.commands import load_all
 from assistant.config import Config
 from assistant.registry import registry
 from assistant.speech import Backend, Speaker
+from assistant.updates import UpdateError
 
 load_all()
 
@@ -44,11 +45,22 @@ class ScriptedInput:
         return self.answers.pop(0)
 
 
-def make_context(tmpdir, answers=None, speech=True):
+def offline(url: str, timeout: float = 1.0):
+    """Stand-in for the update check: there is never a network in the tests."""
+    raise UpdateError("the network could not be reached")
+
+
+def make_context(tmpdir, answers=None, speech=True, fetch=None):
     """A context that writes to a list instead of the screen."""
     config = Config.load(str(Path(tmpdir) / "config.json"))
     speaker = Speaker(backend=RecordingBackend(), enabled=speech)
     output: List[str] = []
     scripted = ScriptedInput(answers)
-    context = build_context(config, speaker=speaker, out=output.append, input_func=scripted)
+    context = build_context(
+        config,
+        speaker=speaker,
+        out=output.append,
+        input_func=scripted,
+        fetch=fetch or offline,
+    )
     return context, output, scripted

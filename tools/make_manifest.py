@@ -57,6 +57,15 @@ PURPOSES = {
     "docs/COMMANDS.md": "Every command with its usage line, generated from the code.",
     "docs/TESTING.md": "What has been tested, what has not, and how to check the Windows parts.",
     "docs/PUSH-TO-GITHUB.md": "How to publish the project on GitHub, with the keyboard.",
+    "docs/INSTALLER.md": "How the Windows installer is built, and the one manual step.",
+    "assistant/nlu.py": "Understanding ordinary sentences and turning them into commands.",
+    "assistant/updates.py": "Reading the project's releases and comparing versions.",
+    "assistant/commands/menu_cmd.py": "The settings screen, and the list of voices.",
+    "installer/All-in-One-Assistant-Pro.iss": "The Inno Setup script that builds the Windows installer.",
+    ".github/workflows/build-installer.yml": "Builds the exe and the installer on Windows, and attaches it to a release.",
+    "tests/test_nlu.py": "Tests for the sentence layer.",
+    "tests/test_menu.py": "Tests for the settings screen and the voice list.",
+    "tests/test_updates.py": "Tests for the update check, with no network.",
 }
 
 

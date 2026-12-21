@@ -13,6 +13,7 @@ APP_DIR_NAME = "AllInOneAssistantPro"
 #: Every setting, with the value used when the file is missing or broken.
 DEFAULTS: Dict[str, Any] = {
     "speech_enabled": True,
+    "speech_voice": "",
     "speech_rate": 0,
     "speech_volume": 100,
     "allow_power_actions": False,
@@ -74,6 +75,8 @@ class Config:
         default = DEFAULTS[key]
         if isinstance(default, bool):
             return parse_bool(value)
+        if isinstance(default, str):
+            return str(value).strip()
         if isinstance(default, int):
             try:
                 number = int(str(value).strip())

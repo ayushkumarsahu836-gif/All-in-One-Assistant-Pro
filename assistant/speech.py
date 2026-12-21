@@ -31,6 +31,11 @@ class Backend:
     def stop(self) -> None:
         return None
 
+    def apply(self, rate: Optional[int] = None, volume: Optional[int] = None,
+              voice: Optional[str] = None) -> bool:
+        """Change a setting on a voice that is already running."""
+        return False
+
 
 class NullBackend(Backend):
     name = "none"
@@ -42,14 +47,25 @@ class PowerShellBackend(Backend):
 
     name = "windows-powershell"
 
-    def __init__(self, rate: int = 0, volume: int = 100) -> None:
+    def __init__(self, rate: int = 0, volume: int = 100, voice: str = "") -> None:
         self.rate = rate
         self.volume = volume
+        self.voice = voice
         self.available = winutil.is_windows()
 
     def speak(self, text: str) -> None:
-        if not winutil.speak_with_powershell(text, self.rate, self.volume):
+        if not winutil.speak_with_powershell(text, self.rate, self.volume, self.voice):
             raise RuntimeError("the Windows voice did not finish")
+
+    def apply(self, rate: Optional[int] = None, volume: Optional[int] = None,
+              voice: Optional[str] = None) -> bool:
+        if rate is not None:
+            self.rate = int(rate)
+        if volume is not None:
+            self.volume = int(volume)
+        if voice is not None:
+            self.voice = voice
+        return True
 
 
 class Pyttsx3Backend(Backend):
@@ -57,7 +73,7 @@ class Pyttsx3Backend(Backend):
 
     name = "pyttsx3"
 
-    def __init__(self, rate: int = 0, volume: int = 100) -> None:
+    def __init__(self, rate: int = 0, volume: int = 100, voice: str = "") -> None:
         self._engine = None
         try:
             import pyttsx3  # type: ignore
@@ -65,6 +81,11 @@ class Pyttsx3Backend(Backend):
             engine = pyttsx3.init()
             engine.setProperty("rate", max(80, 175 + rate * 15))
             engine.setProperty("volume", max(0, min(1.0, volume / 100)))
+            if voice:
+                for item in engine.getProperty("voices") or []:
+                    if str(getattr(item, "name", "")) == voice:
+                        engine.setProperty("voice", item.id)
+                        break
             self._engine = engine
             self.available = True
         except Exception:
@@ -84,26 +105,41 @@ class Pyttsx3Backend(Backend):
             pass
 
 
-def detect_backend(rate: int = 0, volume: int = 100) -> Backend:
+def detect_backend(rate: int = 0, volume: int = 100, voice: str = "") -> Backend:
     """Pick the best voice this machine offers."""
     if winutil.have_module("win32com"):
         try:
             import win32com.client  # type: ignore  # noqa: F401
 
-            backend = Pywin32Backend(rate, volume)
+            backend = Pywin32Backend(rate, volume, voice)
             if backend.available:
                 return backend
         except Exception:
             pass
     if winutil.have_module("pyttsx3"):
-        backend = Pyttsx3Backend(rate, volume)
+        backend = Pyttsx3Backend(rate, volume, voice)
         if backend.available:
             return backend
     if winutil.is_windows():
-        backend = PowerShellBackend(rate, volume)
+        backend = PowerShellBackend(rate, volume, voice)
         if backend.available:
             return backend
     return NullBackend()
+
+
+def list_voices() -> list:
+    """The voices this machine offers by name. Empty when it cannot say."""
+    if not winutil.is_windows():
+        return []
+    script = (
+        "Add-Type -AssemblyName System.Speech;"
+        "$voice = New-Object System.Speech.Synthesis.SpeechSynthesizer;"
+        "$voice.GetInstalledVoices() | ForEach-Object { $_.VoiceInfo.Name };"
+    )
+    code, out, _err = winutil.run_powershell(script, timeout=20)
+    if code != 0:
+        return []
+    return [line.strip() for line in out.splitlines() if line.strip()]
 
 
 class Pywin32Backend(Backend):
@@ -111,15 +147,20 @@ class Pywin32Backend(Backend):
 
     name = "windows-sapi"
 
-    def __init__(self, rate: int = 0, volume: int = 100) -> None:
+    def __init__(self, rate: int = 0, volume: int = 100, voice: str = "") -> None:
         self._voice = None
         try:
             import win32com.client  # type: ignore
 
-            voice = win32com.client.Dispatch("SAPI.SpVoice")
-            voice.Rate = int(rate)
-            voice.Volume = int(volume)
-            self._voice = voice
+            voice_object = win32com.client.Dispatch("SAPI.SpVoice")
+            voice_object.Rate = int(rate)
+            voice_object.Volume = int(volume)
+            if voice:
+                for token in voice_object.GetVoices():
+                    if str(token.GetDescription()) == voice:
+                        voice_object.Voice = token
+                        break
+            self._voice = voice_object
             self.available = True
         except Exception:
             self.available = False
@@ -141,8 +182,8 @@ class Speaker:
     """A queue in front of one voice."""
 
     def __init__(self, backend: Optional[Backend] = None, enabled: bool = True,
-                 rate: int = 0, volume: int = 100) -> None:
-        self.backend = backend if backend is not None else detect_backend(rate, volume)
+                 rate: int = 0, volume: int = 100, voice: str = "") -> None:
+        self.backend = backend if backend is not None else detect_backend(rate, volume, voice)
         self.enabled = bool(enabled) and self.backend.available
         self._queue: "queue.Queue[Optional[str]]" = queue.Queue()
         self._idle = threading.Event()
@@ -157,6 +198,14 @@ class Speaker:
         if self.enabled:
             return self.backend.name
         return "none"
+
+    def apply(self, rate: Optional[int] = None, volume: Optional[int] = None,
+              voice: Optional[str] = None) -> bool:
+        """Ask the voice to change now, without restarting the assistant."""
+        try:
+            return bool(self.backend.apply(rate=rate, volume=volume, voice=voice))
+        except Exception:
+            return False
 
     def say(self, text: str) -> None:
         spoken = clean(text)
