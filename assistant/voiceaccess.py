@@ -1,0 +1,228 @@
+"""The words Windows' own Voice Access understands, understood here as well.
+
+This is the phrase layer. It turns what he says into a command the rest of the
+assistant already has, so nothing is duplicated: "switch to notepad" becomes
+the window switch, "volume up" becomes the volume command, "click save"
+becomes a click on the control called save.
+
+Three rules:
+
+* Voice Access's own phrasing comes first, because those are the words he
+  already knows from Windows;
+* his own phrases are added as aliases beside them, never in place of them;
+* anything that changes something - a click, a key that edits, closing a
+  window - goes through the confirmation its command already has, so a
+  misheard word cannot delete a file.
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from typing import List, Optional, Sequence, Tuple
+
+
+@dataclass(frozen=True)
+class Plan:
+    """One spoken phrase, understood as one command."""
+
+    command: str
+    args: Tuple[str, ...] = ()
+    heard_as: str = ""
+
+    def line(self) -> str:
+        """The command line this plan is the same as."""
+        return " ".join((self.command,) + tuple(self.args)).strip()
+
+
+def _number(word: str, default: int = 3) -> int:
+    """A small count said as a word or a number."""
+    words = {
+        "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+        "seven": 7, "eight": 8, "nine": 9, "ten": 10, "a": 1, "an": 1,
+        "once": 1, "twice": 2, "thrice": 3,
+    }
+    text = (word or "").strip().lower()
+    if not text:
+        return default
+    if text.isdigit():
+        return max(1, min(30, int(text)))
+    return words.get(text, default)
+
+
+def _clean(text: str) -> str:
+    return " ".join((text or "").lower().replace(",", " ").split())
+
+
+#: Keys that edit, and the keys they are made of. Voice Access's own names.
+EDIT_PHRASES = {
+    "select all": "control a", "select everything": "control a",
+    "select all text": "control a",
+    "copy": "control c", "copy that": "control c", "copy this": "control c",
+    "paste": "control v", "paste that": "control v", "paste it": "control v",
+    "cut": "control x", "cut that": "control x",
+    "undo": "control z", "undo that": "control z",
+    "redo": "control y", "redo that": "control y",
+    "save": "control s", "save that": "control s", "save this": "control s",
+    "delete that": "delete", "delete this": "delete", "delete it": "delete",
+    "press enter": "enter", "press space": "space", "press tab": "tab",
+    "press escape": "escape", "press backspace": "backspace",
+    "press delete": "delete", "new line": "enter",
+    "show desktop": "win d", "task view": "win tab",
+    "start menu": "win", "open start": "win", "open the start menu": "win",
+    "minimise": "alt space n", "minimize": "alt space n",
+    "minimise the window": "alt space n", "minimize the window": "alt space n",
+    "maximise": "alt space x", "maximize": "alt space x",
+    "maximise the window": "alt space x", "maximize the window": "alt space x",
+    "close this window": "alt f4", "close the window": "alt f4",
+    "switch window": "alt tab", "next window": "alt tab",
+    "previous window": "alt shift tab",
+    "refresh": "f5", "reload": "f5", "find on this page": "control f",
+    "print": "control p", "open a new tab": "control t", "close this tab": "control w",
+}
+
+#: His own words, kept beside Voice Access's rather than replacing them.
+ALIASES = {
+    "kholo": "open", "khol do": "open", "chalu karo": "open",
+    "band karo": "close", "band": "close", "bajao": "volume up",
+    "awaaz badhao": "volume up", "awaaz kam karo": "volume down",
+    "awaaz band karo": "volume mute", "numbers dikhao": "show numbers",
+    "screen ke numbers": "show numbers", "upar karo": "scroll up",
+    "neeche karo": "scroll down", "agla window": "next window",
+    "dhundho": "search the web for", "khojo": "search the web for",
+}
+
+#: What a sentence may say to make the numbers appear, and to take them away.
+NUMBER_WORDS = ("show numbers", "show me the numbers", "show numbers here",
+                "what numbers are here", "numbers on screen", "show the numbers")
+HIDE_NUMBERS = ("hide numbers", "close numbers", "hide the numbers", "numbers off")
+
+
+def _as_plan(command: str, *args: str) -> Plan:
+    return Plan(command=command, args=tuple(args))
+
+
+def resolve(text: str) -> Optional[Plan]:
+    """The command a spoken phrase means, or None when nothing here matches it."""
+    said = _clean(text)
+    if not said:
+        return None
+    for phrase in ALIASES:
+        if said == phrase or said.startswith(phrase + " "):
+            rest = said[len(phrase):].strip()
+            replacement = ALIASES[phrase]
+            said = (replacement + (" " + rest if rest else "")).strip()
+            break
+
+    if said in NUMBER_WORDS or said.startswith("show numbers"):
+        return _as_plan("numbers")
+    if said in HIDE_NUMBERS:
+        return _as_plan("numbers", "hide")
+
+    if said in EDIT_PHRASES:
+        return _as_plan("press", EDIT_PHRASES[said])
+
+    # click a number, then click a name
+    match = re.match(r"^(?:click|tap|press|choose|select) (?:number |on number )?(\d{1,3})$", said)
+    if match:
+        return _as_plan("click", match.group(1))
+    match = re.match(r"^(?:click|tap|choose|select) (?:on )?(?:the )?(.+)$", said)
+    if match:
+        return _as_plan("click", match.group(1).strip())
+
+    match = re.match(r"^scroll (up|down)(?: (?:by )?(\w+)(?: times| lines| pages)?)?$", said)
+    if match:
+        return _as_plan("scroll", match.group(1), str(_number(match.group(2) or "", 3)))
+    match = re.match(r"^scroll (up|down) (\d{1,3})$", said)
+    if match:
+        return _as_plan("scroll", match.group(1), match.group(2))
+
+    match = re.match(r"^(?:press|hit|send) (.+)$", said)
+    if match:
+        keys = match.group(1).strip()
+        if keys in EDIT_PHRASES:
+            return _as_plan("press", EDIT_PHRASES[keys])
+        return _as_plan("press", keys)
+
+    match = re.match(r"^(?:switchto|switch to|switch|go to|activate|focus) "
+                     r"(?:the )?(?:window )?(.+)$", said)
+    if match:
+        return _as_plan("switchto", match.group(1).strip())
+    match = re.match(r"^(?:closewindow|closeapp|close) (?:the )?(?:window )?(.+)$", said)
+    if match:
+        return _as_plan("closewindow", match.group(1).strip())
+
+    match = re.match(r"^(?:open|start|launch|run) (?:the )?(.+)$", said)
+    if match:
+        target = match.group(1).strip()
+        if target in ("settings", "windows settings"):
+            return _as_plan("open", "ms-settings:")
+        return _as_plan("app", target)
+
+    match = re.match(r"^volume (up|down|mute)(?: (\d{1,2}))?$", said)
+    if match:
+        args = [match.group(1)]
+        if match.group(2):
+            args.append(match.group(2))
+        return _as_plan("volume", *args)
+    if said in ("mute", "mute the sound", "sound off"):
+        return _as_plan("volume", "mute")
+    if said in ("unmute", "sound on"):
+        return _as_plan("volume", "mute")
+
+    match = re.match(r"^brightness (up|down)(?: (\w+))?$", said)
+    if match:
+        return _as_plan("brightness", match.group(1),
+                        str(_number(match.group(2) or "", 10)))
+    match = re.match(r"^wi-?fi (on|off)$", said)
+    if match:
+        return _as_plan("wifi", match.group(1))
+    if said in ("turn on wi-fi", "turn on wifi"):
+        return _as_plan("wifi", "on")
+    if said in ("turn off wi-fi", "turn off wifi"):
+        return _as_plan("wifi", "off")
+
+    if said in ("lock", "lock the computer", "lock the screen", "lock computer"):
+        return _as_plan("lock")
+    if said in ("sleep", "sleep the computer", "go to sleep"):
+        return _as_plan("sleep")
+    if said in ("restart", "restart the computer", "reboot"):
+        return _as_plan("restart")
+    if said in ("shut down", "shutdown", "shut down the computer", "power off"):
+        return _as_plan("shutdown")
+    if said in ("settings", "open settings", "windows settings"):
+        return _as_plan("open", "ms-settings:")
+
+    match = re.match(r"^(?:search (?:the web |the internet |online )?for|search|google|look up) (.+)$",
+                     said)
+    if match:
+        return _as_plan("search", match.group(1).strip())
+
+    match = re.match(r"^(?:type|write|dictate) (.+)$", said)
+    if match:
+        return _as_plan("type", match.group(1).strip())
+
+    return None
+
+
+def describe() -> str:
+    """What can be said, grouped the way Voice Access groups it."""
+    groups: List[Tuple[str, Sequence[str]]] = (
+        ("Opening and closing", ("open notepad", "switch to chrome", "close notepad",
+                                 "start menu", "task view", "show desktop")),
+        ("Clicking", ("show numbers", "click 4", "click save", "hide numbers")),
+        ("Keys and editing", ("press control s", "press alt tab", "select all", "copy",
+                              "paste", "undo", "delete that", "press enter")),
+        ("Scrolling", ("scroll up", "scroll down three times")),
+        ("The machine", ("volume up", "volume mute", "brightness up", "wifi off",
+                         "settings", "lock", "sleep", "restart", "shut down")),
+        ("Searching and typing", ("search the web for train times", "type hello there")),
+    )
+    lines = ["The words Windows Voice Access understands, and the same here:"]
+    for title, examples in groups:
+        lines.append("")
+        lines.append(title + ":")
+        lines.append("  " + ", ".join(examples))
+    lines.append("")
+    lines.append("His own phrases work beside these: kholo, band karo, awaaz badhao, "
+                 "awaaz kam karo, numbers dikhao, upar karo, neeche karo.")
+    return "\n".join(lines)

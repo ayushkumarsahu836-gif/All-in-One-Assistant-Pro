@@ -11,7 +11,7 @@ from typing import Callable, List, Optional, Sequence
 
 from . import roles, shortcuts
 from . import __version__
-from . import nlu
+from . import nlu, voiceaccess
 from .commands import load_all
 from .config import Config, default_config_dir
 from .context import Context
@@ -159,6 +159,14 @@ def resolve(name: str, args: List[str], raw: str, context: Context):
             if context.debug:
                 context.out("Understood as: " + understood.command + " " + " ".join(understood.args))
             return understood.command, list(understood.args)
+    if registry.get(name) is None:
+        # The words Windows' own Voice Access understands, so the phrasing he
+        # already knows from Windows works here too.
+        plan = voiceaccess.resolve(raw)
+        if plan is not None and registry.get(plan.command) is not None:
+            if context.debug:
+                context.out("Understood as: " + plan.line())
+            return plan.command, list(plan.args)
     return name, list(args)
 
 

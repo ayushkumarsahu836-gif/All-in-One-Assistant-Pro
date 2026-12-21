@@ -4,6 +4,32 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.3.0 - 2026-12-21
+
+### Added
+
+- The Windows Voice Access words, as the floor rather than a subset: opening
+  and closing programs and windows, switching windows, numbering everything on
+  screen and clicking a control by its number or its name, scrolling, pressing
+  keys and shortcuts, editing keys (select all, copy, paste, cut, undo, redo,
+  save, delete), menus and dialogs through those keys, volume, brightness,
+  Wi-Fi, settings, lock, sleep, restart and shut down, searching the web, and
+  typing.
+- `numbers`, `click`, `press`, `scroll`, `switchto`, `closewindow`,
+  `brightness`, `wifi`, `sleep` and `voiceaccess` as commands, with
+  `voiceaccess` reading the whole list out.
+- His own phrases beside Voice Access's: kholo, band karo, awaaz badhao, awaaz
+  kam karo, numbers dikhao, upar karo, neeche karo, agla window.
+- `assistant/uia.py`: the screen read through Windows UI Automation and driven
+  through the keyboard and mouse, with every value passed to PowerShell through
+  the environment so nothing he says is ever pasted into a script.
+
+### Notes
+
+- Clicking, closing a window, Wi-Fi and sleep ask for a yes first; sleep also
+  needs `allow_power_actions`. On a machine that is not Windows every one of
+  these says so and does nothing.
+
 ## 6.2.0 - 2026-12-21
 
 ### Changed

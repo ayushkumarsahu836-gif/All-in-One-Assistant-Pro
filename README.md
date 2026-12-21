@@ -33,6 +33,11 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **6.3.0** makes Windows' own Voice Access words the floor: numbers on screen
+  and clicking by number or name, keys and shortcuts, editing, scrolling,
+  switching and closing windows, volume, brightness, Wi-Fi, settings, lock,
+  sleep, restart, search and typing, with his own phrases beside them.
+
 - **6.2.0** gives him the flow he asked for: the microphone is a switch he
   turns on and off, what he says lands in the command field and is spoken back,
   Stop stops the microphone and Send ends the capture and runs the words.
@@ -162,7 +167,7 @@ to see the screen.
 - Understands ordinary sentences as well as command words: "what is the
   time", "set a timer for ten minutes", "open notepad", "how much disk space
   is free".
-- 64 commands: notes, a to-do list, timers, arithmetic, counting, opening
+- 83 commands: notes, a to-do list, timers, arithmetic, counting, opening
   programs and folders, searching the web, the battery, disk space, the
   network, running programs, the settings screen, the update check, a
   self-check, and carefully guarded power actions.
@@ -218,7 +223,7 @@ Read this part before you trust the assistant with anything.
 - timers: reading "10", "90s", "1h30m", counting down, cancelling
 - speech: the queue, the text fallback when no voice exists, and a voice that
   fails halfway
-- every one of the 64 commands answers with words and does not crash when run
+- every one of the 83 commands answers with words and does not crash when run
   with no arguments
 - the sentence layer: plain questions, timers in words, opening programs and
   folders, volume and voice, and a check that nothing destructive is ever
@@ -466,6 +471,40 @@ Said plainly: here, the engines are tested with fakes and the window is
 rendered, not spoken into. The microphone level, the accuracy of the small
 model on his voice, and how Hindi and English switch are the parts that need
 his Windows machine to prove.
+
+### Say what Voice Access says
+
+Windows' own Voice Access words work here as well, because those are the words
+he already knows. `voiceaccess` reads the list out, and `help` lists every
+command. What is covered:
+
+- **Opening and closing:** `open notepad`, `switch to chrome`, `close notepad`,
+  `start menu`, `task view`, `show desktop`, `minimise`, `maximise`,
+  `next window`, `close this window`.
+- **Clicking anything:** `show numbers` numbers every control in the window that
+  has focus and reads them out, `click 4` clicks number four, `click save`
+  clicks the control whose name says save, and `hide numbers` takes them away.
+  A click is confirmed first, because a control called delete is still a delete.
+- **Keys and editing:** `press control s`, `press alt tab`, `select all`,
+  `copy`, `paste`, `cut`, `undo`, `redo`, `save`, `delete that`, `press enter`,
+  `press escape`, `find on this page`, `print`, `new tab`.
+- **Scrolling:** `scroll up`, `scroll down three times`.
+- **The machine:** `volume up`, `volume down`, `volume mute`, `brightness up`,
+  `brightness down`, `wifi on`, `wifi off`, `settings`, `lock`, `sleep`,
+  `restart`, `shut down`.
+- **Searching and typing:** `search the web for train times`, `type hello`.
+
+His own phrases sit beside these, not instead of them: `kholo`, `band karo`,
+`awaaz badhao`, `awaaz kam karo`, `numbers dikhao`, `upar karo`, `neeche karo`,
+`agla window`.
+
+How it works, said plainly: the screen is read through Windows' own UI
+Automation, so the numbers and the names are what Windows reports, not a guess
+from a picture. A number always means the control that was read out a moment
+before; asking for the numbers again renumbers what is there now. Clicks,
+closing a window, Wi-Fi and sleep ask for a yes first, and sleep stays off until
+`allow_power_actions` is turned on. On anything but Windows every one of these
+says so in words and does nothing.
 
 ### Ask in your own words
 
@@ -1071,13 +1110,355 @@ always printed.
   Types text into the window that has focus. Off by default.
   Also: `typeinto`
 
+### Ai
+
+- `aimodel`
+  Shows which provider and model the assistant would use, and whether the key is set.
+  Also: `aistatus`, `provider`
+
+- `ask <question>`
+  Asks the model you chose, and speaks the answer.
+  Also: `question`, `poocho`
+
+- `chat <message> | chat clear`
+  Talks with the model, remembering the conversation: chat how do I ...
+  Also: `talk`, `baat`
+
+- `code <what the code should do>`
+  Asks the model for code, shows it, and offers to save it to a file. It is never run.
+  Also: `writecode`, `generate`
+
+- `download [model name]`
+  Downloads a model, sets it up by itself, and says whether it answers.
+  Also: `downloadmodel`, `getmodel`
+
+- `keys`
+  Lists, for each provider, the page a key comes from, what it costs, and whether the model runs remotely or here.
+  Also: `keypages`, `wherekeys`
+
+- `model`
+  Says which provider and model would answer, and whether that name was confirmed live or only read in the docs.
+  Also: `whichmodel`, `currentmodel`
+
+- `models`
+  Lists what each model is for: the generation models from the provider, and the speech models on this machine.
+  Also: `aimodels`, `llms`
+
+- `openclo [connect | ask <task> | channels | send <channel> <who> <text>]`
+  Checks OpenClaw, connects it, hands it a task, lists its channels, or sends a message.
+  Also: `openclaw`, `claw`
+
+- `pull <model name>`
+  Downloads a model onto this computer. Only for the local provider, and it asks first.
+  Also: `pullmodel`
+
+- `setup [again | ollama]`
+  Chooses where the model runs and sets it up: a small one here, or a provider with a key.
+  Also: `firstrun`, `getstarted`
+
+- `use [light | heavy] [model name]`
+  Chooses a light model or a heavy one, and sends it where it can actually run.
+  Also: `weight`, `pick`
+
+### Apps
+
+- `app <name>`
+  Opens a program by name, for example app notepad.
+  Also: `openapp`, `start`
+
+- `apps`
+  Lists the programs this assistant can open.
+  Also: `programs`
+
+- `browser`
+  Opens the web browser.
+
+- `calculator`
+  Opens Calculator.
+
+- `excel`
+  Opens Microsoft Excel.
+
+- `install <path to the installer>`
+  Runs an installer file you name, after showing exactly what it will run and asking each time.
+  Also: `installer`
+
+- `notepad`
+  Opens Notepad.
+
+- `open <path or web address>`
+  Opens a folder, a file or a web address in the usual program.
+  Also: `kholo`
+
+- `powerpoint`
+  Opens Microsoft PowerPoint.
+
+- `taskmanager`
+  Opens Task Manager.
+
+- `word`
+  Opens Microsoft Word.
+
+### Files
+
+- `delete <path to one file>`
+  Moves one file to the Recycle Bin. Off by default.
+  Also: `remove`
+
+- `files [folder]`
+  Lists what is in a folder, or in your home folder.
+  Also: `dir`, `ls`
+
+- `find <part of the name> [folder]`
+  Finds files by part of their name.
+  Also: `khojo`
+
+- `folder <name>`
+  Opens a folder you name, or says which folders are there.
+  Also: `opendir`
+
+### Help
+
+- `doctor`
+  Checks what works on this machine, and what to install.
+  Also: `checkup`, `selftest`
+
+- `exit`
+  Closes the assistant.
+  Also: `quit`, `bye`, `band`
+
+- `feedback`
+  How to report a problem or ask for something, with the address and the link.
+  Also: `contact`
+
+- `help [command | all]`
+  Lists every command, or explains one command.
+  Also: `commands`, `?`
+
+- `licence`
+  Shows the licence this program is released under, and where the full text is.
+  Also: `license`
+
+- `phrases`
+  Lists the sentences you can say instead of commands.
+  Also: `sentences`, `whatcanisay`
+
+- `privacy`
+  Shows the privacy policy: what stays on this computer and what is sent away.
+  Also: `privacypolicy`
+
+- `repeat`
+  Says the last answer again.
+  Also: `again`, `saythatagain`
+
+- `report`
+  Builds a short report about a problem, ready to paste into a GitHub issue.
+  Also: `problem`, `bug`, `bugreport`
+
+- `shortcuts`
+  Lists the keyboard shortcuts that work in the prompt, and reads them aloud.
+  Also: `hotkeys`
+
+- `version`
+  Shows the version, the voice in use and where the settings live.
+  Also: `about`
+
+### Notes
+
+- `note add <text> | note list | note show <n> | note delete <n> | note clear`
+  Adds a note, lists notes, shows or deletes one: note add milk
+  Also: `notes`, `yaad`
+
+- `todo add <task> | todo list | todo done <n> | todo clear`
+  Adds to your to-do list, lists it, or marks one done: todo add call the trainer
+  Also: `task`, `tasks`, `kaam`
+
+### Power
+
+- `lock`
+  Locks the screen. Off by default.
+  Also: `lockpc`
+
+- `restart`
+  Restarts the computer, after a typed confirmation. Off by default.
+  Also: `reboot`
+
+- `shutdown`
+  Shuts the computer down, after a typed confirmation. Off by default.
+  Also: `poweroff`
+
+### Settings
+
+- `apikey`
+  Opens the page where the chosen provider makes API keys, and says how to set one.
+  Also: `keypage`, `getkey`
+
+- `menu`
+  Opens the settings screen: numbered choices, spoken prompts, keyboard only.
+  Also: `setup`, `configure`
+
+- `preview [language or voice]`
+  Speaks a short sample in a voice, so it can be heard before it is chosen.
+  Also: `sample`, `hear`
+
+- `role [student | developer | writer | researcher | general]`
+  Shows or changes what the assistant assumes you do, which changes how answers are written.
+  Also: `aboutme`
+
+- `settings [set <name> <value>]`
+  Shows the settings, or changes one: settings set allow_file_delete yes
+  Also: `config`
+
+- `speak [on | off]`
+  Turns the voice on or off, or shows whether it is on.
+  Also: `voice`
+
+- `stop`
+  Stops the voice at once, and leaves the words on the screen.
+  Also: `shutup`, `silence`
+
+- `update [notes]`
+  Checks for a newer version, shows what changed, and installs nothing.
+  Also: `upgrade`, `updatecheck`
+
+- `voices`
+  Lists the voices this machine offers, and which voice engines are ready.
+  Also: `voicelist`
+
+### Skills
+
+- `propose <what you want it to do>`
+  Asks the model to write a new skill, and shows it without running it.
+  Also: `newskill`, `writeskill`
+
+- `skills [install <name> | remove <name>]`
+  Lists the skills on this computer, and any waiting to be installed.
+  Also: `extensions`, `addons`
+
+### System
+
+- `battery`
+  Reads out the battery level.
+  Also: `charge`
+
+- `brightness <up | down> [steps]`
+  Turns the screen brightness up or down.
+
+- `clear`
+  Clears the screen and says so, so the next answer starts at the top.
+  Also: `cls`, `clearscreen`
+
+- `disk`
+  Shows how much space is free on the drive that holds your files.
+  Also: `storage`, `space`
+
+- `ip`
+  Shows this computer's address on the local network.
+  Also: `ipaddress`
+
+- `network`
+  Says whether this computer is on a network, its address, and the Wi-Fi name.
+  Also: `wifi`, `net`
+
+- `processes`
+  Lists the programs using the most memory right now.
+  Also: `procs`, `running`
+
+- `sleep`
+  Puts the computer to sleep.
+  Also: `hibernate`
+
+- `time`
+  Reads out the date and the time.
+  Also: `date`, `samay`
+
+- `today`
+  Reads out today's date and day of the week.
+  Also: `weekday`, `aaj`
+
+- `volume [up | down | mute]`
+  Turns the sound up, down or off, a few steps at a time.
+  Also: `sound`, `awaaz`
+
+- `wifi <on | off>`
+  Turns the wireless adapter on or off.
+  Also: `wireless`
+
+### Timers
+
+- `canceltimer <number>`
+  Cancels one timer by its number.
+  Also: `stoptimer`
+
+- `timer <minutes | 90s | 1h30m> [label]`
+  Starts a countdown that speaks when it ends. Minutes by default.
+  Also: `countdown`
+
+- `timers`
+  Lists the timers that are still running.
+
+### Tools
+
+- `calc <expression>`
+  Works out a sum: calc 12 * 8 + 3
+  Also: `maths`, `calculate`, `sum`
+
+- `count <text>`
+  Counts the words, characters and lines in what you type.
+  Also: `words`, `countwords`
+
+### Voice
+
+- `bolo <text>`
+  Speaks the words you type, so you can test the voice.
+  Also: `say`, `speaktext`
+
+- `click <number or name>`
+  Clicks a control by its number from numbers, or by its name.
+  Also: `tap`, `choose`
+
+- `closewindow <window name>`
+  Closes the window with that name, after a yes.
+  Also: `closeapp`
+
+- `listen`
+  Listens for spoken commands until you stop it. Nothing listens unless you type this.
+  Also: `listening`, `microphone`
+
+- `mic`
+  Says whether spoken commands can work here, and how to start them.
+  Also: `voiceinput`
+
+- `numbers [hide]`
+  Numbers everything on screen, so anything can be chosen by saying its number.
+  Also: `shownumbers`, `shownumbershere`
+
+- `press <keys>`
+  Presses keys in the window that has focus, for example press control s.
+  Also: `hotkey`
+
+- `scroll <up | down> [times]`
+  Scrolls the window that has focus, up or down.
+
+- `switchto <window name>`
+  Brings the window with that name to the front.
+  Also: `switch`, `activate`, `focus`
+
+- `type <text>`
+  Types text into the window that has focus. Off by default.
+  Also: `typeinto`
+
+- `voiceaccess`
+  Lists the Voice Access words this assistant understands.
+  Also: `vacommands`
+
 ### Web
 
 - `search <words>`
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 73 commands.
+Total: 83 commands.
 
 ## The window
 
