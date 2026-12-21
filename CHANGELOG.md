@@ -4,6 +4,23 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 5.3.0 - 2026-12-21
+
+### Added
+
+- The 32-bit Windows build is a window, not a console. PySide6 has no 32-bit
+  package, but PySide2 (Qt5) 5.15.2.1 does, up to Python 3.10. The program now
+  imports PySide6 first and falls back to PySide2, and the 32-bit job uses
+  Python 3.10 x86, installs PySide2, builds with `--windowed` and runs the same
+  PE subsystem check as the 64-bit build, so a console build cannot be published
+  on either architecture.
+
+### Notes
+
+- The Qt5 path is checked on Windows x86 by the build itself, which prints the
+  Qt major version and refuses to build if no window toolkit is found. It has
+  not been opened on a 32-bit Windows machine by a person yet.
+
 ## 5.2.2 - 2026-12-21
 
 Found by a fresh audit of the project, not by a bug report. The audit is now a
