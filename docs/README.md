@@ -10,6 +10,10 @@ Start with the README in the top folder: it is the manual.
   manual step, and how to install it with no mouse.
 - [PUSH-TO-GITHUB.md](PUSH-TO-GITHUB.md) - how the project was first published,
   kept for anyone doing the same thing.
+- [API-SETUP.md](API-SETUP.md) - setting up a model provider, step by step,
+  written for a screen-reader user.
+- [INSTALLER.md](INSTALLER.md) - how the installer is built, including the
+  `--collect-submodules assistant` flag it must carry.
 
 Elsewhere:
 

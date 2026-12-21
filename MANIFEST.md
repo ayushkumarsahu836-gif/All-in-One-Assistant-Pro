@@ -7,12 +7,12 @@ Regenerate this list with `python tools/make_manifest.py`.
 
 - .gitignore (22 lines, 236 bytes): Files Git must never upload: caches, build output, and the settings the assistant writes.
 - All-in-One-Assistant-Pro.spec (42 lines, 811 bytes)
-- CHANGELOG.md (768 lines, 36548 bytes): What changed in each version.
+- CHANGELOG.md (796 lines, 38030 bytes): What changed in each version.
 - CONTRIBUTING.md (99 lines, 3578 bytes): The rules for changes, and how to add a command.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
-- MANIFEST.md (123 lines, 8310 bytes): This file list.
+- MANIFEST.md (124 lines, 8355 bytes): This file list.
 - PRIVACY.md (74 lines, 3222 bytes)
-- README.md (1294 lines, 57164 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
+- README.md (1332 lines, 59108 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
 - ROADMAP.md (114 lines, 6655 bytes)
 - SECURITY.md (45 lines, 1911 bytes)
 - build_exe.bat (53 lines, 1300 bytes): Builds All-in-One-Assistant-Pro.exe with PyInstaller on Windows.
@@ -75,12 +75,12 @@ Regenerate this list with `python tools/make_manifest.py`.
 
 - docs/API-SETUP.md (121 lines, 5963 bytes)
 - docs/COMMANDS.md (279 lines, 6912 bytes): Every command with its usage line, generated from the code.
-- docs/INSTALLER.md (92 lines, 3822 bytes): How the Windows installer is built, and the one manual step.
+- docs/INSTALLER.md (97 lines, 4114 bytes): How the Windows installer is built, and the one manual step.
 - docs/PUSH-TO-GITHUB.md (96 lines, 3553 bytes): How to publish the project on GitHub, with the keyboard.
-- docs/README.md (31 lines, 1348 bytes)
-- docs/TESTING.md (222 lines, 13462 bytes): What has been tested, what has not, and how to check the Windows parts.
+- docs/README.md (35 lines, 1590 bytes)
+- docs/TESTING.md (250 lines, 15506 bytes): What has been tested, what has not, and how to check the Windows parts.
 - docs/google78d04e375c9e4507.html (1 lines, 54 bytes)
-- docs/index.html (57 lines, 3481 bytes)
+- docs/index.html (61 lines, 4360 bytes)
 - docs/social-preview.png (149 lines, 42596 bytes)
 
 ## installer/
@@ -95,6 +95,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/test_cli.py (160 lines, 6218 bytes): Tests for the command loop and the one-command mode.
 - tests/test_commands.py (388 lines, 17779 bytes): Runs every command, and checks every safety gate.
 - tests/test_config.py (141 lines, 5506 bytes): Tests for settings and notes.
+- tests/test_docs.py (116 lines, 4877 bytes)
 - tests/test_doctor.py (97 lines, 3969 bytes): Tests for the self-check.
 - tests/test_install.py (178 lines, 7657 bytes)
 - tests/test_menu.py (226 lines, 11138 bytes): Tests for the settings screen and the voice list.
@@ -120,4 +121,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_command_list.py (39 lines, 1179 bytes): Rebuilds the command list in README.md and docs/COMMANDS.md from the code.
 - tools/make_manifest.py (134 lines, 7682 bytes): Rebuilds this file.
 
-Total: 96 files, 17746 lines.
+Total: 97 files, 17970 lines.

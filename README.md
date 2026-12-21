@@ -24,12 +24,30 @@ fifteen engines and no key ever, a name of your own choosing, one question about
 what you mostly do that changes how answers are written, spoken commands through
 Windows' own speech recognition, a settings screen, an installer that asks before
 it runs, skills you install with one yes, and `ask` with any of five model
-providers - with eight safe commands a model may run and nothing else. It also
+five providers - with eight safe commands a model may run and nothing else. It also
 keeps working when the model does not.
 
 It is written in Python, it is free, and it is meant to be changed by the people
 who use it. If it is useful to you, a star helps other people find it; if it is
 not, the issue tracker is a good place to say why.
+
+## What changed recently
+
+- **4.2.2** swept the documentation: the command count, a shortcut table with
+  the typed command beside each key, this section, the model requirements and
+  both routes, the OpenClaw bridge and connect flow, and 15 tests that check
+  the docs against the code. **4.2.1** fixed a test that asked for the Linux install line on every system.
+  **4.2.0** added `openclo connect`, which installs and starts nothing without
+  a yes, and put both model routes in front of every command that needs one.
+- **4.1.0** added the question about where the model runs, the requirements for
+  every model (memory, disk, GPU or NPU, provider), and OpenClaw channels with
+  `openclo send`.
+- **4.0.2** stopped `listen` from looping when a microphone never answers.
+  **4.0.1** fixed the single-file build that could not start at all, and added
+  the what-is-new notice. **4.0.0** added the name, the first-run role question
+  and `listen`.
+
+The whole history, one version at a time, is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Why it exists
 
@@ -98,7 +116,7 @@ Read this part before you trust the assistant with anything.
 - timers: reading "10", "90s", "1h30m", counting down, cancelling
 - speech: the queue, the text fallback when no voice exists, and a voice that
   fails halfway
-- every one of the 62 commands answers with words and does not crash when run
+- every one of the 64 commands answers with words and does not crash when run
   with no arguments
 - the sentence layer: plain questions, timers in words, opening programs and
   folders, volume and voice, and a check that nothing destructive is ever
@@ -793,6 +811,26 @@ always printed.
   Also: `google`, `dhundo`
 
 Total: 64 commands.
+
+## Keyboard shortcuts
+
+The prompt reads one key at a time. Every shortcut has a typed command that
+does exactly the same thing, so nothing depends on a key working.
+
+| Key | What it does | Type this instead |
+| --- | --- | --- |
+| F1 | lists every command, or explains the one you name | `help` |
+| F2 | says the last answer again | `repeat` |
+| F3 | stops the voice at once | `stop` |
+| F5 | clears the screen and says so | `clear` |
+| F7 | opens the settings screen | `menu` |
+| F9 | reads the version, the voice and where the settings live | `version` |
+| F10 | closes the assistant | `quit` |
+
+These are unmodified function keys on purpose: NVDA owns NVDA plus a letter or
+a function key, JAWS owns Insert plus a key, and Windows owns Alt and Control
+with the function keys. `shortcuts` prints and reads this same list. Where a
+key cannot be read at all, the plain line prompt is used, so nothing breaks.
 
 ## OpenClaw: tasks, channels, and sending a message
 

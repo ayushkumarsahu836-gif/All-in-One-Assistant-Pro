@@ -10,9 +10,10 @@ packages needed.
 
     python -m unittest discover -s tests -t . -v
 
-Result: 455 tests, all passing. One test is skipped when the send2trash
-package happens to be installed, because that test checks the message shown
-when the package is missing.
+Result: the whole suite passes; the run prints the current number, which was
+558 when this was written. One test is skipped when the send2trash package
+happens to be installed, because that test checks the message shown when the
+package is missing.
 
 ### What the tests cover
 
@@ -60,6 +61,32 @@ when the package is missing.
   to retry, code is shown and saved to a path, Enter alone saves nothing, and an
   existing file is not replaced without a yes. `setup ollama` prints the steps
   and installs nothing.
+- The name, the role and the greeting, in `tests/test_roles.py`: the default
+  name, a chosen name in the prompt, the greeting and the window title, the
+  numbered role question, a number or a name choosing the role, an empty answer
+  choosing general, the question not being asked twice, the role line reaching
+  the model, and `help` naming the commands worth starting with for a role.
+- Spoken commands, in `tests/test_roles.py`: `listen` refusing plainly where
+  there is no Windows speech recognition, the microphone announced when it
+  opens, what was heard repeated before anything runs, a phrase that is not a
+  command, an empty phrase, every stop phrase, and a microphone that never
+  answers closing after three tries. No real microphone was opened.
+- Where the model runs, in `tests/test_setup.py`: both routes named with their
+  key pages, a small local model chosen and saved without downloading anything,
+  the provider route asking for a key, an empty answer changing nothing, a small
+  machine never being a dead end, and the remote route appearing in `ask` and
+  `code` when no model is set.
+- The what-is-new notice, in `tests/test_updates.py`: the right changelog
+  section, Markdown turned into words, notes that cannot be read, a release with
+  no entry, the notice not returning in a session once closed, `update notes`
+  showing it again, the three choices, copying, a copy that fails, and the
+  download page opening only when chosen.
+- OpenClaw channels and connecting, in `tests/test_openclo.py`: the documented
+  channel list, the channel list read from OpenClaw's own answer, a send refused
+  for a channel OpenClaw does not list, the exact arguments handed to
+  `openclaw message send` with no shell, a queued delivery not called a failure,
+  nothing sent without a yes, the install line shown and not run without a yes,
+  the installer run once on a yes, and the gateway start needing its own yes.
 - The build matrix, in `tests/test_workflow.py`: every runner is asked for,
   every artifact name carries its architecture, the `.deb` is built, and a cell
   that cannot build is allowed to fail instead of being faked.
@@ -91,8 +118,9 @@ when the package is missing.
   on the path is found and its version read, no token means nothing is sent, a
   task reaches the gateway's `/v1/chat/completions` with the bearer token and
   the answer comes back, a refused token is a plain message, a gateway that is
-  not running says how to start it, and the source never installs, downloads or
-  talks to anything but the loopback address. No real OpenClaw was installed or
+  not running says how to start it, and the source only names OpenClaw's own
+  documented install lines and talks to nothing but the loopback address and
+  openclaw.ai. No real OpenClaw was installed or
   contacted.
 - The model's own commands, in `tests/test_ai.py`: the allowlist contains only
   the eight safe names, nothing destructive is reachable from it, an unknown

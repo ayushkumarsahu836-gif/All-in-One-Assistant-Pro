@@ -4,6 +4,34 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 4.2.2 - 2026-12-21
+
+### Changed
+
+- A documentation sweep, so the repository says what the code does: the
+  command count (64), a keyboard-shortcut table with the typed command beside
+  every key, a "what changed recently" section, the model and voice tables with
+  requirements, the two model routes, the OpenClaw bridge and its connect flow,
+  the installer and platform table, the minimum versions, the privacy and
+  security pages, and the maintainer contact, all in the README.
+- docs/TESTING.md now lists what the new tests cover and the real count;
+  docs/INSTALLER.md says why `--collect-submodules assistant` is required;
+  docs/README.md lists every page; the landing page describes the name, the
+  role, `listen`, the update notice and the OpenClaw bridge.
+- Stale statements removed: "62 commands", the claim that the OpenClaw bridge
+  never installs anything (it can, with a yes, through OpenClaw's own
+  installer), and the F10 row that named a different command than the key runs.
+
+### Added
+
+- 16 tests over the documentation itself: the command count, every shortcut in
+  the table with its typed command, the voice, provider and safe-command
+  counts, every version from 1.0.0 to now in the changelog, both real defects
+  recorded, every docs page present and listed, privacy and security linked,
+  the minimum-version table, the recent-changes section, the model table, the
+  contact address, and that TESTING.md says how to run the suite. 559 tests in
+  all.
+
 ## 4.2.1 - 2026-12-21
 
 ### Fixed

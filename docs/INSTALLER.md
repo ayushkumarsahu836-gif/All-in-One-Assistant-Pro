@@ -30,6 +30,11 @@ There are two ways to start it:
   run page under Artifacts, named
   `All-in-One-Assistant-Pro-<version>-setup`.
 
+The PyInstaller command carries `--collect-submodules assistant`, and it has
+to: the command modules are imported by name at run time, so a single-file
+build made without it starts and then stops with `No module named
+'assistant.commands.core'`. Every installer before 4.0.1 had that fault.
+
 A run takes about five minutes, most of it PyInstaller and Inno Setup
 installing.
 
