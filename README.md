@@ -20,7 +20,7 @@ you do not need Python installed. Then type `help`.
 
 What works today: the time and date, battery, disk space, notes, to-dos, timers
 that speak, files and folders, opening programs, calculations, the voice with
-fifteen engines and no key ever, a name of your own choosing, one question about
+seventeen engines, one of them with a key of your own, and no key for the rest, a name of your own choosing, one question about
 what you mostly do that changes how answers are written, spoken commands through
 Windows' own speech recognition, a settings screen, an installer that asks before
 it runs, skills you install with one yes, and `ask` with any of five model
@@ -32,6 +32,10 @@ who use it. If it is useful to you, a star helps other people find it; if it is
 not, the issue tracker is a good place to say why.
 
 ## What changed recently
+
+- **5.7.0** wires Qwen's voice: `qwen-tts` speaks through Alibaba's service with
+  a key of your own, on any laptop, and CosyVoice speaks locally once its
+  package and model folder are installed.
 
 - **5.6.0** gives every model a plain answer to whether it is downloaded here,
   through an API, or both, printed by `models` under each one and always
@@ -567,7 +571,7 @@ test checks that code which would create a file does not create one.
 
 ## Voice engines
 
-Fifteen engines can speak, and every extra one is optional: nothing is
+Seventeen engines can speak, and every extra one is optional: nothing is
 downloaded by the assistant, and an engine that is not installed says so and the
 assistant falls back to the next one. Coqui TTS (the open source Python
 library), F5-TTS (MIT, from https://github.com/SWivid/F5-TTS), Piper, pico2wave,
@@ -584,6 +588,10 @@ machine, and falls back instead of going quiet:
    systems.
 8. `spd-say`, the speech-dispatcher voice on Linux desktops.
 9. `say`, the voice built into macOS.
+
+The newest two are Qwen TTS, which speaks through Alibaba's service with a key
+of your own and therefore works on a small laptop, and CosyVoice, Alibaba's open
+model, which speaks here once its package and weights are installed.
 
 The last five are programs that are already on the machine: nothing is
 downloaded and nothing is installed. If a program is not there, that engine
@@ -620,8 +628,9 @@ them today. Nothing is downloaded and no weights are in this project.
 | MMS, Meta's multilingual model | over 1,100 languages, Hindi among them | not wired yet |
 | VITS and YourTTS | Hindi, English, many more; voice cloning | not wired yet |
 | IndicTTS | Hindi and the other Indian languages | not wired yet |
-| Qwen-TTS, Qwen2.5-Omni and Qwen3-TTS | Chinese, English and more | not wired yet |
-| CosyVoice and CosyVoice 2 | Chinese, English, Japanese, Korean and more | not wired yet |
+| Qwen-TTS | Chinese, English and more | yes, with a key of your own (qwen_tts_key) |
+| Qwen2.5-Omni and Qwen3-TTS | Chinese, English and more | not wired yet |
+| CosyVoice and CosyVoice 2 | Chinese, English, Japanese, Korean and more | yes, once its package and model folder are installed |
 | ChatTTS | Chinese and English | not wired yet |
 | OpenVoice | English, Spanish, French, Chinese, Japanese, Korean | not wired yet |
 | Fish Speech | a dozen languages including Hindi | not wired yet |

@@ -4,6 +4,27 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 5.7.0 - 2026-12-21
+
+### Added
+
+- Qwen's voice is wired. The `qwen-tts` engine sends the words to Alibaba's
+  Qwen speech service with the person's own key (`qwen_tts_key`) and plays the
+  WAV that comes back, so Qwen can be the assistant's speaking voice in a
+  voice-to-voice exchange on any laptop, with no download. Without a key the
+  engine says exactly what is missing and another voice is used.
+- CosyVoice is wired. The `cosyvoice` engine speaks through Alibaba's open
+  model once its package and model folder are installed (`cosyvoice_model`),
+  and says why when they are not.
+
+### Notes
+
+- Qwen2.5-Omni and Qwen3-TTS, the open weights, remain listed as not wired:
+  they need the Qwen package and a GPU.
+- The Qwen TTS request is tested against a stand-in answer of the documented
+  shape; it has not been sent to Alibaba's live service, since there is no key
+  here.
+
 ## 5.6.0 - 2026-12-21
 
 ### Added
