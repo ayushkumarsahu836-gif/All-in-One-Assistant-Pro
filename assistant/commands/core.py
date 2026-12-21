@@ -92,8 +92,9 @@ def cmd_version(ctx, args):
     import platform
     import sys
 
+    machine = platform.machine() or "unknown"
     lines = [
-        "All-in-One Assistant Pro " + __version__,
+        "All-in-One Assistant Pro " + __version__ + " (" + machine + ")",
         "Python " + sys.version.split()[0] + " on " + platform.platform(),
         "Voice: " + ctx.speaker.voice_name,
         "Settings file: " + str(ctx.config.path),

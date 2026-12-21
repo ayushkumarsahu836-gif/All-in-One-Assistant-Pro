@@ -47,7 +47,9 @@ not when it has been written.
 - A `doctor` check that runs the read-only model tools and reports them.
 - A Windows setup wizard with a licence page, a privacy page and an
   uninstaller that keeps the person's data.
-- 438 automated tests, run on Linux and on Windows.
+- A build matrix for x64, x86 and arm64 on Windows, Linux and macOS, with the
+  architecture in every artifact name.
+- 441 automated tests, run on Linux and on Windows.
 
 ## Next
 

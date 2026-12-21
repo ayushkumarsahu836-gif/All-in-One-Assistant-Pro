@@ -16,6 +16,12 @@
 #ifndef MyAppVersion
   #define MyAppVersion "1.1.0"
 #endif
+
+; The architecture is set from the workflow, so the display name and the file
+; name say which build this is.
+#ifndef MyAppArch
+  #define MyAppArch "x64"
+#endif
 #define MyAppName "All-in-One Assistant Pro"
 #define MyAppPublisher "Ayush Kumar Sahu"
 #define MyAppURL "https://github.com/ayushkumarsahu836-gif/All-in-One-Assistant-Pro"
@@ -25,7 +31,7 @@
 AppId={{7C4F1E52-3B7A-4E5C-9A11-0B6E2F8D4A31}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
-AppVerName={#MyAppName} {#MyAppVersion}
+AppVerName={#MyAppName} {#MyAppVersion} ({#MyAppArch})
 AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}/issues
@@ -48,7 +54,7 @@ LicenseFile=..\LICENSE
 ; install folder page. It is plain text and points at PRIVACY.md in the repo.
 InfoBeforeFile=..\PRIVACY.md
 OutputDir=..\dist\installer
-OutputBaseFilename=All-in-One-Assistant-Pro-{#MyAppVersion}-setup
+OutputBaseFilename=All-in-One-Assistant-Pro-{#MyAppVersion}-{#MyAppArch}-setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -59,7 +65,7 @@ AllowNoIcons=no
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayIcon={app}\{#MyAppExeName}
-UninstallDisplayName={#MyAppName} {#MyAppVersion}
+UninstallDisplayName={#MyAppName} {#MyAppVersion} ({#MyAppArch})
 MinVersion=10.0
 ; No silent install by default: nothing here sets a silent switch, and the
 ; documentation never suggests one.
@@ -105,7 +111,7 @@ Type: files; Name: "{app}\README.md"
 Type: files; Name: "{app}\PRIVACY.md"
 
 [Messages]
-WelcomeLabel1=Welcome to the {#MyAppName} {#MyAppVersion} Setup Wizard
+WelcomeLabel1=Welcome to the {#MyAppName} {#MyAppVersion} ({#MyAppArch}) Setup Wizard
 WelcomeLabel2=This will install {#MyAppName} {#MyAppVersion} on your computer.%n%nIt is a screen-reader-first assistant for Windows: it answers in words, speaks them, and asks before it does anything that changes this computer.%n%nPython is not needed. Everything it needs is inside this installer.%n%nTo continue, press Next.
 FinishedHeadingLabel=Completing the {#MyAppName} {#MyAppVersion} Setup Wizard
 FinishedLabelNoIcons={#MyAppName} {#MyAppVersion} is installed. Type help in the assistant to see what it can do.

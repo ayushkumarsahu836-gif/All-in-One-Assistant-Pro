@@ -1,13 +1,16 @@
 name: Build and test
 
 # Two ways to run it:
-#   * push a tag such as v1.1.0: the Windows installer is attached to that
-#     release, and the Linux and macOS builds are kept with the run
+#   * push a tag such as v1.1.0: the Windows x64 installer is attached to that
+#     release, and every other build is kept with the run
 #   * run it by hand from the Actions tab: everything is kept as an artifact
 #
-# What a green run proves: the tests pass on that system, and that system's
-# build tool produced a file. It does not prove that the program runs there.
-# Nothing in this workflow starts the built program.
+# What a green run proves: the tests pass on that system and architecture, and
+# that cell's build tool produced a file. It does not prove that the program
+# runs there. Nothing in this workflow starts a built program.
+#
+# Every artifact name carries the platform and the architecture, so two files
+# can never be mixed up.
 on:
   push:
     tags:
@@ -18,8 +21,18 @@ permissions:
   contents: write
 
 jobs:
-  installer:
-    name: Build the exe and the installer on Windows
+  windows:
+    name: Windows ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            python-arch: x64
+            artifact: win-x64
+          - arch: x86
+            python-arch: x86
+            artifact: win-x86
     runs-on: windows-latest
     steps:
       - name: Get the code
@@ -29,6 +42,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          architecture: ${{ matrix.python-arch }}
 
       - name: Read the version from the code
         id: version
@@ -53,35 +67,99 @@ jobs:
           python -m PyInstaller --noconfirm --clean --onefile
           --name All-in-One-Assistant-Pro --console main.py
 
+      - name: Keep the exe with this run
+        uses: actions/upload-artifact@v4
+        with:
+          name: All-in-One-Assistant-Pro-${{ steps.version.outputs.version }}-${{ matrix.artifact }}-exe
+          path: dist/All-in-One-Assistant-Pro.exe
+          if-no-files-found: error
+
       - name: Install Inno Setup
+        if: matrix.arch == 'x64'
         shell: pwsh
         run: choco install innosetup --no-progress -y
 
       - name: Build the installer
+        if: matrix.arch == 'x64'
         shell: pwsh
         run: |
           $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { throw "Inno Setup was not found at $iscc" }
-          & $iscc "/DMyAppVersion=${{ steps.version.outputs.version }}" installer\All-in-One-Assistant-Pro.iss
+          & $iscc "/DMyAppVersion=${{ steps.version.outputs.version }}" "/DMyAppArch=${{ matrix.arch }}" installer\All-in-One-Assistant-Pro.iss
           if ($LASTEXITCODE -ne 0) { throw "The installer did not build" }
 
       - name: Keep the installer with this run
+        if: matrix.arch == 'x64'
         uses: actions/upload-artifact@v4
         with:
-          name: All-in-One-Assistant-Pro-${{ steps.version.outputs.version }}-setup
+          name: All-in-One-Assistant-Pro-${{ steps.version.outputs.version }}-${{ matrix.artifact }}-setup
           path: dist/installer/*.exe
           if-no-files-found: error
 
       - name: Attach the installer to the release for this tag
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: matrix.arch == 'x64' && startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: dist/installer/*.exe
           generate_release_notes: true
 
+  windows-arm:
+    # Windows on ARM: the runner is newer than the rest, so this cell is allowed
+    # to fail without failing the run, and the README says whether it built.
+    name: Windows arm64
+    runs-on: windows-11-arm
+    continue-on-error: true
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: arm64
+
+      - name: Read the version from the code
+        id: version
+        shell: pwsh
+        run: |
+          $match = Select-String -Path assistant\__init__.py -Pattern '__version__ = "([^"]+)"'
+          "version=$($match.Matches[0].Groups[1].Value)" >> $env:GITHUB_OUTPUT
+
+      - name: Run the tests before building anything
+        shell: pwsh
+        run: python -m unittest discover -s tests -t .
+
+      - name: Install PyInstaller
+        shell: pwsh
+        run: python -m pip install --upgrade pyinstaller
+
+      - name: Build the exe
+        shell: pwsh
+        run: >
+          python -m PyInstaller --noconfirm --clean --onefile
+          --name All-in-One-Assistant-Pro --console main.py
+
+      - name: Keep the exe with this run
+        uses: actions/upload-artifact@v4
+        with:
+          name: All-in-One-Assistant-Pro-${{ steps.version.outputs.version }}-win-arm64-exe
+          path: dist/All-in-One-Assistant-Pro.exe
+          if-no-files-found: error
+
   linux:
-    name: Test and build on Linux
-    runs-on: ubuntu-latest
+    name: Linux ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-latest
+            artifact: linux-x64
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            artifact: linux-arm64
+    runs-on: ${{ matrix.runner }}
     steps:
       - name: Get the code
         uses: actions/checkout@v4
@@ -109,16 +187,55 @@ jobs:
           python -m PyInstaller --noconfirm --clean --onefile
           --name All-in-One-Assistant-Pro --console main.py
 
-      - name: Keep the build with this run
+      - name: Keep the single file with this run
         uses: actions/upload-artifact@v4
         with:
-          name: All-in-One-Assistant-Pro-${{ steps.version.outputs.version }}-linux
+          name: All-in-One-Assistant-Pro-${{ steps.version.outputs.version }}-${{ matrix.artifact }}
           path: dist/All-in-One-Assistant-Pro
           if-no-files-found: error
 
+      - name: Build a .deb package
+        run: |
+          version=${{ steps.version.outputs.version }}
+          arch=$(dpkg --print-architecture)
+          root="pkg/all-in-one-assistant-pro_${version}_${arch}"
+          mkdir -p "$root/DEBIAN" "$root/usr/bin" "$root/usr/share/doc/all-in-one-assistant-pro"
+          cp dist/All-in-One-Assistant-Pro "$root/usr/bin/all-in-one-assistant-pro"
+          chmod 755 "$root/usr/bin/all-in-one-assistant-pro"
+          cp README.md PRIVACY.md LICENSE "$root/usr/share/doc/all-in-one-assistant-pro/"
+          cat > "$root/DEBIAN/control" <<EOF
+          Package: all-in-one-assistant-pro
+          Version: ${version}
+          Section: utils
+          Priority: optional
+          Architecture: ${arch}
+          Maintainer: Ayush Kumar Sahu <https://github.com/ayushkumarsahu836-gif>
+          Description: A screen-reader-first voice assistant for the console.
+           Answers in words, speaks them, and asks before it changes anything.
+          Homepage: https://github.com/ayushkumarsahu836-gif/All-in-One-Assistant-Pro
+          EOF
+          dpkg-deb --root-owner-group --build "$root" "dist/all-in-one-assistant-pro_${version}_${arch}.deb"
+
+      - name: Keep the .deb with this run
+        uses: actions/upload-artifact@v4
+        with:
+          name: All-in-One-Assistant-Pro-${{ steps.version.outputs.version }}-${{ matrix.artifact }}-deb
+          path: dist/*.deb
+          if-no-files-found: error
+
   macos:
-    name: Test and build on macOS
-    runs-on: macos-latest
+    name: macOS ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: macos-13
+            artifact: macos-x64
+          - arch: arm64
+            runner: macos-14
+            artifact: macos-arm64
+    runs-on: ${{ matrix.runner }}
     steps:
       - name: Get the code
         uses: actions/checkout@v4
@@ -149,6 +266,6 @@ jobs:
       - name: Keep the build with this run
         uses: actions/upload-artifact@v4
         with:
-          name: All-in-One-Assistant-Pro-${{ steps.version.outputs.version }}-macos
+          name: All-in-One-Assistant-Pro-${{ steps.version.outputs.version }}-${{ matrix.artifact }}
           path: dist/All-in-One-Assistant-Pro
           if-no-files-found: error

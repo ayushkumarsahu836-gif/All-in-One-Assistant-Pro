@@ -4,6 +4,25 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 2.7.0 - 2026-12-21
+
+### Added
+
+- A build matrix covering every architecture asked for: Windows x64 and x86
+  (32-bit Python), Windows arm64 on `windows-11-arm`, Linux x64 and arm64 on
+  `ubuntu-latest` and `ubuntu-24.04-arm` with a single file and a `.deb`, and
+  macOS x64 on `macos-13` and arm64 on `macos-14`.
+- Every artifact name carries the platform and the architecture, the installer's
+  display name and file name carry the architecture, and `version` prints the
+  architecture it is running on.
+- The README has a table of platform, architecture, what is produced and whether
+  a run has actually produced it. A cell that cannot build is marked not built
+  with the reason, and the Windows arm64 cell is allowed to fail without failing
+  the run.
+- 3 more tests over the workflow: every runner is asked for, every artifact name
+  carries its architecture, the `.deb` is built, and a cell that cannot build is
+  allowed to fail rather than being faked. 441 in total.
+
 ## 2.6.0 - 2026-12-21
 
 ### Changed

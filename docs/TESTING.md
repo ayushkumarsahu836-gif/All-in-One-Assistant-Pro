@@ -10,7 +10,7 @@ packages needed.
 
     python -m unittest discover -s tests -t . -v
 
-Result: 438 tests, all passing. One test is skipped when the send2trash
+Result: 441 tests, all passing. One test is skipped when the send2trash
 package happens to be installed, because that test checks the message shown
 when the package is missing.
 
@@ -51,6 +51,9 @@ when the package is missing.
 - Repeating, in `tests/test_repeat.py`: nothing to repeat, repeating the last
   answer, repeating twice without losing the original, and every sentence in
   the `phrases` list being understood.
+- The build matrix, in `tests/test_workflow.py`: every runner is asked for,
+  every artifact name carries its architecture, the `.deb` is built, and a cell
+  that cannot build is allowed to fail instead of being faked.
 - The setup program, in `tests/test_workflow.py`: the licence page, the privacy
   page and PRIVACY.md, the version in the title, every wizard page enabled, the
   desktop icon and the launch entry, no custom pages, no silent default, and an

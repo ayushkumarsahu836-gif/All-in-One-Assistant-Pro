@@ -65,7 +65,7 @@ Read this part before you trust the assistant with anything.
 
 ### Tested, and passing
 
-438 automated tests, run with Python 3.10.12 on Linux:
+441 automated tests, run with Python 3.10.12 on Linux:
 
 - the command registry: adding, aliases, duplicate protection, suggestions
 - the line parser, including Windows paths with backslashes and quoted words
@@ -665,6 +665,24 @@ The step-by-step guide is in
 where the key comes from, where it is pasted, and how to check it worked with
 `aimodel`, `model` and `ask`. It is also reachable from the assistant itself
 with `keys`.
+
+## What is built, for which machine
+
+Every artifact name carries the platform and the architecture, so two files can
+never be mixed up, and `version` prints the architecture it is running on.
+
+| Platform | Architecture | What the run produces | Produced by a run so far |
+| --- | --- | --- | --- |
+| Windows | x64 | the setup wizard, and the single .exe | yes, up to 2.1.0; newer tags are queued |
+| Windows | x86 (32-bit) | the single .exe | not yet: the cell exists, no run has finished since it was added |
+| Windows | arm64 | the single .exe | not yet: the cell uses `windows-11-arm` and is allowed to fail without failing the run |
+| Linux | x64 | a single file and a `.deb` | the single file, yes; the `.deb` is new and has not finished a run |
+| Linux | arm64 | a single file and a `.deb` | not yet: the cell uses `ubuntu-24.04-arm` |
+| macOS | x64 (Intel) | a single file | not yet: the cell uses `macos-13` |
+| macOS | arm64 (Apple silicon) | a single file | the single file, yes, from an earlier `macos-latest` job |
+
+Nothing in that table is a claim about whether the program runs there. A green
+cell means the tests passed on that machine and the build tool produced a file.
 
 ## The Windows setup program
 

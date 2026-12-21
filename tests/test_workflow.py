@@ -20,12 +20,25 @@ class WorkflowTests(unittest.TestCase):
     def test_the_file_is_there(self):
         self.assertTrue(WORKFLOW.exists())
 
-    def test_all_three_systems_are_built(self):
-        for runner in ("windows-latest", "ubuntu-latest", "macos-latest"):
-            self.assertIn("runs-on: " + runner, self.text)
+    def test_every_platform_and_architecture_is_asked_for(self):
+        for runner in ("windows-latest", "windows-11-arm", "ubuntu-latest",
+                       "ubuntu-24.04-arm", "macos-13", "macos-14"):
+            self.assertIn(runner, self.text)
+
+    def test_every_artifact_name_carries_its_architecture(self):
+        for label in ("win-x64", "win-x86", "win-arm64", "linux-x64", "linux-arm64",
+                      "macos-x64", "macos-arm64"):
+            self.assertIn(label, self.text)
+
+    def test_a_linux_package_is_built(self):
+        self.assertIn("dpkg-deb", self.text)
+        self.assertIn("dist/*.deb", self.text)
+
+    def test_a_cell_that_cannot_build_is_allowed_to_fail_without_faking_it(self):
+        self.assertIn("continue-on-error: true", self.text)
 
     def test_every_job_runs_the_tests_before_building(self):
-        self.assertEqual(self.text.count("python -m unittest discover -s tests -t ."), 3)
+        self.assertEqual(self.text.count("python -m unittest discover -s tests -t ."), 4)
 
     def test_the_installer_is_attached_only_for_a_tag(self):
         self.assertIn("startsWith(github.ref, 'refs/tags/v')", self.text)
