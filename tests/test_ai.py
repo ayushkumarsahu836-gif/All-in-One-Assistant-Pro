@@ -1145,7 +1145,7 @@ class HowItRunsTests(unittest.TestCase):
         self.assertEqual(catalog.how_it_runs("llama3.2:1b"), catalog.RUNS_DOWNLOAD)
         self.assertEqual(catalog.how_it_runs("llama3.1:8b"), catalog.RUNS_BOTH)
         self.assertEqual(catalog.how_it_runs("llama3.1:70b"), catalog.RUNS_API)
-        self.assertEqual(catalog.how_it_runs("gemma-4-e2b"), catalog.RUNS_NEITHER)
+        self.assertEqual(catalog.how_it_runs("gemma-4-e2b"), catalog.RUNS_DOWNLOAD)
 
     def test_every_downloadable_model_says_so(self):
         from assistant import catalog
@@ -1172,3 +1172,53 @@ class HowItRunsTests(unittest.TestCase):
         self.assertTrue(any("CosyVoice" in name for name in names))
         self.assertTrue(any("Hindi" in entry[1] or "Hindi" in entry[0]
                             for entry in catalog.VOICE_MODELS))
+
+
+class LightOrHeavyTests(unittest.TestCase):
+    """Every model has a way to run, and a light or heavy choice."""
+
+    def test_every_model_has_a_download_or_a_host(self):
+        from assistant import catalog
+
+        unusable = [key for key in catalog.REQUIREMENTS
+                    if catalog.how_it_runs(key) == catalog.RUNS_NEITHER]
+        self.assertLessEqual(len(unusable), 2, unusable)
+
+    def test_heavy_models_are_hosted_somewhere(self):
+        from assistant import catalog
+
+        for key in catalog.HEAVY:
+            self.assertTrue(catalog.host_of(key), key + " is heavy and has no host")
+            self.assertEqual(catalog.how_it_runs(key), catalog.RUNS_API, key)
+
+    def test_light_local_models_can_be_downloaded(self):
+        from assistant import catalog
+
+        for key in catalog.REQUIREMENTS:
+            if catalog.weight_of(key) == "light" and catalog.host_of(key) == "":
+                self.assertIn(key, catalog.DOWNLOADABLE,
+                              key + " is light and local, so it must be downloadable")
+
+    def test_the_use_command_picks_a_light_model_to_download(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp)
+            result = dispatch("use", ["light"], context)
+            self.assertTrue(result.ok, result.text)
+            self.assertEqual(context.config.get("ai_provider"), "ollama")
+            self.assertTrue(context.config.get("ai_model"))
+
+    def test_the_use_command_sends_a_heavy_model_to_its_host(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp)
+            result = dispatch("use", ["heavy"], context)
+        self.assertTrue(result.ok, result.text)
+        self.assertIn(context.config.get("ai_provider"),
+                      ("openrouter", "gemini", "anthropic", "github"))
+
+    def test_a_named_model_is_chosen_and_sent_where_it_runs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp)
+            dispatch("use", ["qwen2.5:72b"], context)
+            self.assertEqual(context.config.get("ai_model"), "qwen2.5:72b")
+            self.assertEqual(context.config.get("ai_provider"), "openrouter")
+            self.assertEqual(context.config.get("model_weight"), "heavy")

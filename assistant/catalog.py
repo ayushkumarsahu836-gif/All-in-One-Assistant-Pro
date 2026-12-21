@@ -238,7 +238,62 @@ SMALL_LOCAL = (
      "ollama pull deepseek-r1:1.5b"),
     ("deepseek-r1:8b", "DeepSeek R1 8B, about 4.9 GB",
      "ollama pull deepseek-r1:8b"),
+    ("gemma-4-e2b", "Gemma 4 E2B, about 3 GB",
+     "ollama pull gemma-4-e2b"),
+    ("gemma-4-e4b", "Gemma 4 E4B, about 5 GB",
+     "ollama pull gemma-4-e4b"),
+    ("qwen2.5:14b", "Qwen 2.5 14B, about 9 GB",
+     "ollama pull qwen2.5:14b"),
+    ("gemma3:12b", "Gemma 3 12B, about 8 GB",
+     "ollama pull gemma3:12b"),
+    ("phi4:14b", "Phi 4 14B, about 9 GB",
+     "ollama pull phi4:14b"),
+    ("mistral-nemo:12b", "Mistral Nemo 12B, about 7 GB",
+     "ollama pull mistral-nemo:12b"),
+    ("llama3.2", "Llama 3.2 3B, about 2 GB", "ollama pull llama3.2"),
+    ("gemma3:4b", "Gemma 3 4B, about 3.3 GB", "ollama pull gemma3:4b"),
 )
+
+#: Which provider serves each model that a provider can serve, so every model
+#: has an API route as well as a download route where one exists.
+HOSTS = {
+    "llama3.2:1b": "", "llama3.2:3b": "", "llama3.1:8b": "openrouter",
+    "llama3.1:70b": "openrouter", "llama3.3:70b": "openrouter",
+    "gemma2:2b": "", "gemma2:9b": "openrouter", "gemma2:27b": "openrouter",
+    "gemma3:4b": "", "gemma3:12b": "openrouter", "gemma3:27b": "openrouter",
+    "gemma-4-e2b": "", "gemma-4-e4b": "", "gemma4:12b": "", "gemma4:26b-a4b": "openrouter",
+    "gemma-4-26b": "gemini", "gemma-4-31b": "gemini",
+    "qwen2.5:0.5b": "", "qwen2.5:3b": "", "qwen2.5:7b": "openrouter",
+    "qwen2.5:14b": "openrouter", "qwen2.5:32b": "openrouter", "qwen2.5:72b": "openrouter",
+    "mistral:7b": "openrouter", "mixtral:8x7b": "openrouter", "mistral-nemo:12b": "openrouter",
+    "deepseek-r1:1.5b": "", "deepseek-r1:8b": "openrouter", "deepseek-r1:32b": "openrouter",
+    "deepseek-v3": "openrouter",
+    "phi3.5:3.8b": "", "phi4:14b": "openrouter",
+    "nemotron-3.5-bolt-e2b": "", "nemotron-3.5-bolt-e4b": "",
+    "nemotron-3.5-lightning": "openrouter", "nemotron-3.5-super": "openrouter",
+    "muse-glimmer": "openrouter",
+    "gemini-4-carbon": "gemini", "gemini-4-neon": "gemini", "gemini-helium": "gemini",
+    "claude-sonnet-4-5": "anthropic", "claude-opus-4-1": "anthropic",
+    "claude-haiku-4-5": "anthropic",
+    "your_model": "openai",
+}
+
+#: Heavy means it wants a machine nobody has on a desk: the API route is the
+#: way to use it, and the table says so rather than pretending.
+HEAVY = ("llama3.1:70b", "llama3.3:70b", "gemma2:27b", "gemma3:27b", "gemma-4-26b",
+         "gemma-4-31b", "gemma4:26b-a4b", "qwen2.5:32b", "qwen2.5:72b", "mixtral:8x7b",
+         "deepseek-r1:32b", "deepseek-v3", "nemotron-3.5-lightning", "nemotron-3.5-super",
+         "muse-glimmer")
+
+
+def host_of(key: str) -> str:
+    """The provider that serves this model, or empty when none does."""
+    return HOSTS.get((key or "").strip().lower(), "")
+
+
+def weight_of(key: str) -> str:
+    """Light or heavy, so the person can pick without reading a table."""
+    return "heavy" if (key or "").strip().lower() in HEAVY else "light"
 
 
 def machine_memory_gb() -> float:
@@ -361,17 +416,16 @@ RUNS_NEITHER = "neither yet: listed here, but not wired"
 def how_it_runs(key: str) -> str:
     """The plain answer to "can this one be downloaded, or does it need an API?"."""
     name = (key or "").strip().lower()
-    entry = REQUIREMENTS.get(name)
     downloadable = name in DOWNLOADABLE
-    served = bool(entry[4]) if entry else False
-    local = bool(entry) and "local" in str(entry[3])
+    served = bool(host_of(name))
     if downloadable and served:
         return RUNS_BOTH
     if downloadable:
         return RUNS_DOWNLOAD
     if served:
         return RUNS_API
-    if local:
+    entry = REQUIREMENTS.get(name)
+    if entry and "local" in str(entry[3]):
         return RUNS_NEITHER
     return RUNS_API
 
@@ -615,6 +669,9 @@ def report(config, timeout: float = ai.MODELS_TIMEOUT) -> str:
     for key in REQUIREMENTS:
         lines.append("  " + key + " - " + requirement_line(key))
         lines.append("      Runs: " + how_it_runs(key))
+        host = host_of(key)
+        lines.append("      Weight: " + weight_of(key) + (". Host: " + host if host else
+                                                          ". Host: none, so it runs here only"))
     lines.append("")
     lines.append("Speech models, for reading answers out loud. These run on this computer.")
     for name, ready, note, reason in speech_rows(

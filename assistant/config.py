@@ -27,6 +27,7 @@ DEFAULTS: Dict[str, Any] = {
     "ai_base_url": "",
     "ai_key": "",
     "ai_model": "",
+    "model_weight": "light",
     "ai_timeout": 30,
     "allow_model_commands": True,
     "openclo_port": 0,
