@@ -9,7 +9,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - CHANGELOG.md (135 lines, 6414 bytes): What changed in each version.
 - CONTRIBUTING.md (99 lines, 3578 bytes): The rules for changes, and how to add a command.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
-- MANIFEST.md (84 lines, 6079 bytes): This file list.
+- MANIFEST.md (90 lines, 6656 bytes): This file list.
 - README.md (707 lines, 25684 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
 - build_exe.bat (53 lines, 1322 bytes): Builds All-in-One-Assistant-Pro.exe with PyInstaller on Windows.
 - main.py (14 lines, 305 bytes): The start button. `python main.py` opens the prompt; `python main.py battery` runs one command and exits.
@@ -38,7 +38,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - assistant/commands/text_cmd.py (53 lines, 1776 bytes): Speaking typed words, and typing into other windows.
 - assistant/commands/timers_cmd.py (89 lines, 2646 bytes): The timer commands.
 - assistant/commands/todo_cmd.py (58 lines, 2311 bytes): The to-do list.
-- assistant/commands/tools_cmd.py (396 lines, 13099 bytes): Counting, arithmetic, folders, processes and the network.
+- assistant/commands/tools_cmd.py (400 lines, 13287 bytes): Counting, arithmetic, folders, processes and the network.
 - assistant/commands/web.py (31 lines, 922 bytes): Web search.
 - assistant/config.py (127 lines, 4192 bytes): Settings, their safe defaults, validation, and the JSON file they live in.
 - assistant/context.py (51 lines, 1454 bytes): The object every command receives: settings, voice, notes, timers, input and output.
@@ -79,7 +79,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/test_speech.py (105 lines, 3497 bytes): Tests for the voice queue and its fallbacks.
 - tests/test_timer_restore.py (108 lines, 4352 bytes): Tests for timers that survive a restart.
 - tests/test_timers.py (96 lines, 3060 bytes): Tests for timers and duration wording.
-- tests/test_tools.py (237 lines, 10133 bytes): Tests for the everyday tools and the to-do list.
+- tests/test_tools.py (243 lines, 10283 bytes): Tests for the everyday tools and the to-do list.
 - tests/test_updates.py (123 lines, 5142 bytes): Tests for the update check, with no network.
 
 ## tools/
@@ -87,4 +87,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_command_list.py (39 lines, 1179 bytes): Rebuilds the command list in README.md and docs/COMMANDS.md from the code.
 - tools/make_manifest.py (134 lines, 7682 bytes): Rebuilds this file.
 
-Total: 63 files, 8257 lines.
+Total: 63 files, 8273 lines.

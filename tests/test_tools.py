@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest import mock
 
 from assistant.cli import dispatch
+from assistant.commands import tools_cmd
 from assistant.commands.tools_cmd import CalcError, find_folder, work_out
 from tests.helpers import make_context
 
@@ -93,25 +94,30 @@ class CalcTests(unittest.TestCase):
 
 
 class FolderTests(unittest.TestCase):
+    """The home folder is replaced, so these tests look nowhere real."""
+
+    def home_at(self, tmp):
+        return mock.patch.object(tools_cmd.Path, "home", return_value=Path(tmp))
+
     def test_the_common_folder_names_are_found(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
             (home / "Downloads").mkdir()
             (home / "Documents").mkdir()
-            with mock.patch.dict(os.environ, {"HOME": tmp}):
+            with self.home_at(tmp):
                 self.assertEqual(find_folder("downloads"), home / "Downloads")
                 self.assertEqual(find_folder("Documents"), home / "Documents")
                 self.assertIsNone(find_folder("nothing here"))
 
     def test_the_home_folder_itself(self):
         with tempfile.TemporaryDirectory() as tmp:
-            with mock.patch.dict(os.environ, {"HOME": tmp}):
+            with self.home_at(tmp):
                 self.assertEqual(find_folder("home"), Path(tmp))
 
     def test_a_missing_folder_lists_what_is_there(self):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "Downloads").mkdir()
-            with mock.patch.dict(os.environ, {"HOME": tmp}):
+            with self.home_at(tmp):
                 context, _output, _scripted = make_context(tmp)
                 result = dispatch("folder", ["nothing"], context)
         self.assertFalse(result.ok)

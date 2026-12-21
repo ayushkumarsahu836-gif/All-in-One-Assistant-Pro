@@ -192,8 +192,12 @@ COMMON_FOLDERS = {
 }
 
 
-def find_folder(name: str) -> Optional[Path]:
-    """The folder the person means, if it is there."""
+def find_folder(name: str, home: Optional[Path] = None) -> Optional[Path]:
+    """The folder the person means, if it is there.
+
+    ``home`` is for the tests, so they do not have to change the environment;
+    in use it is the real home folder.
+    """
     wanted = (name or "").strip().strip("\"'")
     if not wanted:
         return None
@@ -201,7 +205,7 @@ def find_folder(name: str) -> Optional[Path]:
     if expanded.is_dir():
         return expanded
     key = wanted.lower()
-    home = Path.home()
+    home = Path(home) if home is not None else Path.home()
     if key in COMMON_FOLDERS:
         candidate = home / COMMON_FOLDERS[key] if COMMON_FOLDERS[key] else home
         if candidate.is_dir():
