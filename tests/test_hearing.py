@@ -1,0 +1,158 @@
+"""Tests for hearing: which engine listens, in which language, and how sure it is."""
+import io
+import json
+import tempfile
+import unittest
+from unittest import mock
+
+from assistant import hearing
+from tests.helpers import make_context
+
+
+def make_config(tmp, **values):
+    context, _output, _scripted = make_context(tmp)
+    for key, value in values.items():
+        context.config.set(key, value)
+    return context.config
+
+
+class LanguageTests(unittest.TestCase):
+    def test_the_names_become_codes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = make_config(tmp, stt_language="hindi")
+            self.assertEqual(hearing.language_of(config), "hi")
+            config.set("stt_language", "english")
+            self.assertEqual(hearing.language_of(config), "en")
+
+    def test_automatic_hands_the_choice_to_the_engine(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = make_config(tmp, stt_language="auto")
+            self.assertIsNone(hearing.language_of(config))
+
+    def test_any_language_the_engine_knows_is_offered(self):
+        self.assertGreaterEqual(len(hearing.LANGUAGES), 30)
+        for name in ("bengali", "tamil", "telugu", "urdu", "arabic", "spanish",
+                     "french", "japanese", "chinese", "russian", "swahili"):
+            self.assertIn(name, hearing.LANGUAGES)
+            self.assertTrue(hearing.LANGUAGES[name])
+
+    def test_a_language_code_typed_by_hand_is_passed_through(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = make_config(tmp, stt_language="kn")
+            self.assertEqual(hearing.language_of(config), "kn")
+            config.set("stt_language", "not a language")
+            self.assertIsNone(hearing.language_of(config))
+
+
+class HearingResultTests(unittest.TestCase):
+    def test_a_phrase_is_read_back_with_its_engine_and_sureness(self):
+        heard = hearing.Hearing(text="read the time", engine=hearing.ENGINE_LOCAL,
+                                confidence=0.9, level=42)
+        self.assertTrue(heard.ok)
+        self.assertFalse(heard.unsure)
+        line = heard.describe()
+        self.assertIn("read the time", line)
+        self.assertIn("faster-whisper", line)
+        self.assertIn("90", line)
+
+    def test_a_doubtful_phrase_is_unsure(self):
+        heard = hearing.Hearing(text="delete the notes", engine=hearing.ENGINE_LOCAL,
+                                confidence=0.3)
+        self.assertTrue(heard.unsure)
+
+    def test_an_engine_without_a_confidence_says_so_rather_than_inventing_one(self):
+        heard = hearing.Hearing(text="open notes", engine=hearing.ENGINE_WINDOWS)
+        self.assertIn("does not report", heard.describe())
+
+    def test_no_words_is_not_ok(self):
+        self.assertFalse(hearing.Hearing(text="   ").ok)
+
+
+class EngineTests(unittest.TestCase):
+    def test_faster_whisper_missing_is_named_plainly(self):
+        def refuse(*_args, **_kwargs):
+            raise ImportError("no faster_whisper here")
+
+        with mock.patch.object(hearing, "_load_model", refuse):
+            heard = hearing.transcribe_local(b"RIFFxxxxWAVE", size="small")
+        self.assertFalse(heard.ok)
+        self.assertIn("faster-whisper", heard.error)
+
+    def test_no_sound_is_not_sent_to_the_engine(self):
+        heard = hearing.transcribe_local(b"", size="small")
+        self.assertFalse(heard.ok)
+        self.assertIn("no sound", heard.error)
+
+    def test_the_api_needs_an_address_and_a_key(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = make_config(tmp)
+            ready, why = hearing.api_ready(config)
+            self.assertFalse(ready)
+            self.assertIn("stt_api_url", why)
+            config.set("stt_api_url", "https://example.invalid/v1")
+            config.set("stt_api_key", "KEY")
+            self.assertTrue(hearing.api_ready(config)[0])
+
+    def test_the_api_returns_its_words(self):
+        class FakeResponse:
+            def read(self):
+                return json.dumps({"text": "read the time"}).encode()
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_exc):
+                return False
+
+        with tempfile.TemporaryDirectory() as tmp:
+            config = make_config(tmp, stt_api_url="https://example.invalid/v1",
+                                 stt_api_key="KEY")
+            with mock.patch("urllib.request.urlopen", return_value=FakeResponse()):
+                heard = hearing.transcribe_api(hearing.wav_bytes(b"\x00\x00" * 160),
+                                               config)
+        self.assertTrue(heard.ok)
+        self.assertEqual(heard.text, "read the time")
+        self.assertEqual(heard.engine, hearing.ENGINE_API)
+
+    def test_the_windows_engine_is_the_last_resort(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = make_config(tmp, stt_engine="windows")
+            with mock.patch.object(hearing, "transcribe_windows",
+                                   return_value=hearing.Hearing(text="hello",
+                                                                engine=hearing.ENGINE_WINDOWS)):
+                heard = hearing.hear(config)
+        self.assertEqual(heard.text, "hello")
+        self.assertEqual(heard.engine, hearing.ENGINE_WINDOWS)
+
+    def test_automatic_falls_back_when_the_better_engines_are_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = make_config(tmp)
+            with mock.patch.object(hearing, "local_ready", return_value=(False, "not installed")), \
+                    mock.patch.object(hearing, "transcribe_windows",
+                                      return_value=hearing.Hearing(text="open notes",
+                                                                   engine=hearing.ENGINE_WINDOWS)):
+                heard = hearing.hear(config)
+        self.assertEqual(heard.text, "open notes")
+
+    def test_nothing_available_says_what_to_install(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = make_config(tmp)
+            with mock.patch.object(hearing, "local_ready", return_value=(False, "no faster-whisper")), \
+                    mock.patch.object(hearing, "transcribe_windows",
+                                      return_value=hearing.Hearing(engine=hearing.ENGINE_WINDOWS,
+                                                                   error="no Windows speech")):
+                heard = hearing.hear(config)
+        self.assertFalse(heard.ok)
+        self.assertTrue(heard.error)
+
+    def test_describe_says_which_engine_will_hear(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = make_config(tmp)
+            with mock.patch.object(hearing, "local_ready", return_value=(True, "")):
+                line = hearing.describe(config)
+            self.assertIn("faster-whisper", line)
+            self.assertIn("small", line)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -43,6 +43,8 @@ PROVIDERS = {
     "openai": "another address that speaks the OpenAI way, such as a company gateway",
     "anthropic": "Anthropic, at " + ANTHROPIC_BASE + ", which serves the Claude models",
     "ollama": "a model running on this computer",
+    "openclaw": "OpenClaw's own gateway, on this computer",
+    "openclaw-hosted": "OpenClaw at a provider that hosts it",
 }
 
 #: The name of each provider's own page, for the button that opens it. The
@@ -54,6 +56,8 @@ API_LABELS = {
     "openai": "OpenAI API keys page",
     "anthropic": "Anthropic console keys page",
     "ollama": "Ollama download page",
+    "openclaw": "OpenClaw documentation",
+    "openclaw-hosted": "your provider's keys page",
 }
 
 
@@ -79,6 +83,8 @@ EXAMPLES = {
     "openai": "YOUR_MODEL",
     "anthropic": "claude-sonnet-4-5",
     "ollama": "llama3.2",
+    "openclaw": "openclaw",
+    "openclaw-hosted": "openclaw",
 }
 
 #: Other model names people ask for by name, and where they can be had.
@@ -89,6 +95,16 @@ NAMED_MODELS = {
 }
 
 SETUP = {
+    "openclaw": (
+        "Install the openclaw program from https://docs.openclaw.ai, start its gateway "
+        "with: openclaw gateway start, then copy its token and: settings set openclo_token "
+        "YOUR_TOKEN. It runs on this computer, and there is no key to buy."
+    ),
+    "openclaw-hosted": (
+        "Set the address of the provider that hosts OpenClaw with: settings set "
+        "openclaw_hosted_url https://your-provider/v1, then its key with: settings set "
+        "openclaw_hosted_key YOUR_KEY. The model runs at that provider."
+    ),
     "github": (
         "Set a GitHub token with: settings set ai_key YOUR_TOKEN, then choose a "
         "model with: settings set ai_model openai/gpt-4o-mini. The token needs "
@@ -259,6 +275,17 @@ def ask(question: str, config, timeout: Optional[float] = None) -> str:
     if not question:
         raise AIError("there was no question to ask")
     provider = provider_of(config)
+    if provider in ("openclaw", "openclaw-hosted"):
+        from . import openclo
+
+        wait = float(timeout if timeout is not None else config.get("ai_timeout")
+                     or DEFAULT_TIMEOUT)
+        try:
+            if provider == "openclaw":
+                return openclo.ask(question, config, wait)
+            return openclo.hosted_ask(question, config, wait)
+        except openclo.OpenClawError as exc:
+            raise AIError(str(exc)) from None
     model = str(config.get("ai_model") or "").strip()
     key = str(config.get("ai_key") or "").strip()
     if not model:

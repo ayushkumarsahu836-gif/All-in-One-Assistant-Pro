@@ -243,6 +243,74 @@ def ask(task: str, config=None, timeout: float = 120.0) -> str:
     return answer
 
 
+def hosted_ready(config) -> Tuple[bool, str]:
+    """Whether a provider-hosted OpenClaw route is set up, and what is missing."""
+    address = str(config.get("openclaw_hosted_url") or "").strip() if config else ""
+    key = str(config.get("openclaw_hosted_key") or "").strip() if config else ""
+    if not address:
+        return False, ("no provider-hosted OpenClaw address is set "
+                       "(settings set openclaw_hosted_url ADDRESS)")
+    if not key:
+        return False, ("no key is set for the provider-hosted OpenClaw route "
+                       "(settings set openclaw_hosted_key KEY)")
+    return True, ""
+
+
+def hosted_ask(task: str, config, timeout: float = 120.0) -> str:
+    """Hand one task to OpenClaw at a provider that hosts it.
+
+    This is the second route, and it is a plain OpenAI-compatible chat address:
+    whatever host serves OpenClaw answers on it. Nothing is sent anywhere else,
+    and the key stays in the settings.
+    """
+    task = (task or "").strip()
+    if not task:
+        raise OpenClawError("there was no task to hand over")
+    ready, why = hosted_ready(config)
+    if not ready:
+        raise OpenClawError(why + ". Nothing was sent.")
+    address = str(config.get("openclaw_hosted_url") or "").strip().rstrip("/")
+    key = str(config.get("openclaw_hosted_key") or "").strip()
+    model = str(config.get("openclaw_hosted_model") or "openclaw").strip() or "openclaw"
+    payload = {"model": model, "messages": [{"role": "user", "content": task}]}
+    request = urllib.request.Request(
+        address + "/chat/completions",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json", "Accept": "application/json",
+                 "Authorization": "Bearer " + key},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            data = json.loads(response.read().decode("utf-8", "replace"))
+    except urllib.error.HTTPError as exc:
+        if exc.code in (401, 403):
+            raise OpenClawError("the hosted OpenClaw refused the key. Nothing was done.") from exc
+        raise OpenClawError("the hosted OpenClaw answered with code " + str(exc.code)
+                            + ". Nothing was done.") from exc
+    except (urllib.error.URLError, OSError):
+        raise OpenClawError("the hosted OpenClaw could not be reached. Nothing was done.") from None
+    except ValueError:
+        raise OpenClawError("the hosted OpenClaw's answer could not be read.") from None
+    try:
+        answer = data["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError):
+        raise OpenClawError("the hosted OpenClaw's answer had no words in it.") from None
+    answer = str(answer or "").strip()
+    if not answer:
+        raise OpenClawError("the hosted OpenClaw answered with nothing.")
+    return answer
+
+
+def route(config=None) -> str:
+    """Which of the two OpenClaw routes is ready, in words."""
+    if program():
+        return "its own gateway on this computer"
+    ready, _why = hosted_ready(config)
+    if ready:
+        return "a provider that hosts it"
+    return "neither route is set up yet"
+
+
 def _run(arguments: List[str], timeout: float = 60.0) -> Tuple[int, str, str]:
     """Run the openclaw program once, with no shell in the way."""
     exe = program()

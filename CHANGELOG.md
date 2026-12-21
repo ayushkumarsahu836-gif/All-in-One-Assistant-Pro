@@ -4,6 +4,48 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.1.0 - 2026-12-21
+
+### Fixed
+
+- Close now closes. Closing the window, pressing Close or Control Q stops
+  listening, releases the microphone, stops the voice, cancels the timers,
+  terminates every child process the program started and ends the process, so
+  no process of this program is left running afterwards.
+- The microphone is understood by a real speech-to-text engine. Hearing is
+  faster-whisper on this computer with the small model by default and the
+  language set to Hindi, English or auto; a speech-to-text API is the fallback
+  and the Windows recogniser is the last resort. The microphone level and the
+  recognised words are shown and spoken. A phrase the engine is less than 0.55
+  sure of is read back and asked for again. A phrase that changes something
+  runs only after a spoken yes.
+- OpenClaw is on the model list with the same how-it-runs value as every other
+  model, and both routes are wired: its own gateway on this computer, and a
+  provider that hosts it.
+
+### Added
+
+- **Dictate**, beside Send and on Ctrl+Shift+D: one press listens once and puts
+  the words in the command field, to be checked, corrected and sent with Enter.
+  It runs nothing by itself, so a phrase the assistant did not understand is
+  never a dead end.
+- Every language the engine knows: thirty-eight named in the settings, with
+  automatic detection first, and any other language code accepted by hand.
+- A phrase ends when the speaking stops, half a second after the voice, instead
+  of after a fixed wait, and sound below 3 out of 100 is treated as room noise
+  and never starts a command.
+- The hearing settings: `stt_engine`, `stt_language`, `stt_model`,
+  `stt_seconds`, `stt_api_url`, `stt_api_key`, `stt_api_model`, all also in
+  the settings window with a line saying which engine will hear.
+- The hosted OpenClaw route: `openclaw_hosted_url`, `openclaw_hosted_key`,
+  `openclaw_hosted_model`.
+- `openclaw` and `openclaw-hosted` as providers for `ask` and `chat`.
+
+### Changed
+
+- `listen` uses the new hearing module, so it no longer depends on the Windows
+  recogniser alone.
+
 ## 6.0.0 - 2026-12-21
 
 ### Added

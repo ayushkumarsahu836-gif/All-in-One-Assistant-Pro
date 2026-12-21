@@ -58,8 +58,8 @@ class CountClaimTests(unittest.TestCase):
         self.assertIn("twenty-one engines", readme())
 
     def test_the_provider_claim_matches_the_code(self):
-        self.assertEqual(len(ai.PROVIDERS), 6)
-        self.assertIn("six providers", readme())
+        self.assertEqual(len(ai.PROVIDERS), 8)
+        self.assertIn("eight providers", readme())
 
     def test_the_safe_command_claim_matches_the_code(self):
         from assistant import modeltools

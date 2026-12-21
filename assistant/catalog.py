@@ -37,6 +37,10 @@ KEY_PAGES = {
                "the model runs wherever that gateway is"),
     "anthropic": ("https://console.anthropic.com/settings/keys", "pay as you go",
                   "the model runs remotely, at Anthropic"),
+    "openclaw": ("https://docs.openclaw.ai", "free, and no key at all",
+                 "OpenClaw's own gateway runs on this computer, on 127.0.0.1"),
+    "openclaw-hosted": ("whoever hosts your OpenClaw endpoint", "depends on that provider",
+                        "the model runs at that provider"),
     "ollama": ("https://ollama.com/download", "free, and no key at all",
                "the model runs on this computer, and needs enough memory for it"),
 }
@@ -176,6 +180,12 @@ REQUIREMENTS = {
     "gemini-4-neon": ("none: it runs at Google", "none", "none", "remote", "Gemini"),
     "gemini-helium": ("none: it runs at Google", "none", "none", "remote", "Gemini"),
     "your_model": ("whatever that gateway needs", "none", "none", "remote", "your own gateway"),
+    "openclaw": ("about 1 GB for the program and its gateway", "about 1 GB",
+                 "no GPU or NPU needed", "local",
+                 "install the openclaw program, then its gateway runs on this computer"),
+    "openclaw-hosted": ("nothing on this computer", "nothing on this computer",
+                        "no GPU or NPU needed", "remote",
+                        "a provider that hosts an OpenClaw endpoint; set its address and key"),
     # Meta's Llama range, all of it, so nobody has to guess which one is meant.
     "llama3.2:3b": ("about 4 GB", "about 2 GB", "no GPU or NPU needed", "local", ""),
     "llama3.1:8b": ("about 8 GB", "about 5 GB", "a GPU helps", "local or remote", "Ollama, or any provider serving Llama"),
@@ -275,6 +285,8 @@ HOSTS = {
     "gemini-4-carbon": "gemini", "gemini-4-neon": "gemini", "gemini-helium": "gemini",
     "claude-sonnet-4-5": "anthropic", "claude-opus-4-1": "anthropic",
     "claude-haiku-4-5": "anthropic",
+    "openclaw": "",
+    "openclaw-hosted": "openclaw-hosted",
     "your_model": "openai",
 }
 
@@ -402,7 +414,9 @@ VOICE_MODELS = (
 )
 
 #: Every model the app can download and run here, by the name Ollama uses.
-DOWNLOADABLE = tuple(key for key, _label, _command in SMALL_LOCAL)
+#: What can be run on this computer. OpenClaw is here too: its gateway is a
+#: program on this machine, not a model anybody has to buy a key for.
+DOWNLOADABLE = tuple(key for key, _label, _command in SMALL_LOCAL) + ("openclaw",)
 
 #: The words used in the table and read out by `models`, one value per model.
 RUNS_DOWNLOAD = "download it here and it runs on this computer"
@@ -412,10 +426,17 @@ RUNS_BOTH = "both: download it here, or through an API"
 
 RUNS_NEITHER = "neither yet: listed here, but not wired"
 
+#: Models whose two routes do not fit the two usual shapes, so each one carries
+#: its own answer: OpenClaw runs as its own gateway on this computer and can
+#: also be reached at a provider that hosts it.
+ROUTES = {"openclaw": RUNS_BOTH, "openclaw-hosted": RUNS_API}
+
 
 def how_it_runs(key: str) -> str:
     """The plain answer to "can this one be downloaded, or does it need an API?"."""
     name = (key or "").strip().lower()
+    if name in ROUTES:
+        return ROUTES[name]
     downloadable = name in DOWNLOADABLE
     served = bool(host_of(name))
     if downloadable and served:

@@ -55,9 +55,68 @@ if not AVAILABLE:
     except Exception:  # neither toolkit: the console still works
         AVAILABLE = False
 
-from . import __version__, ai, catalog, listening, roles, speech, updates, winutil
+from . import __version__, ai, catalog, hearing, listening, proc, roles, speech, updates, winutil
 from .config import Config
 from .commands import load_all
+
+#: The words that mean a phrase changes something. A phrase like one of these is
+#: read back and confirmed before it runs, because a misheard word must never
+#: delete a file, shut the machine down or send a message.
+CHANGING_WORDS = (
+    "delete", "remove", "uninstall", "install", "shutdown", "shut down", "restart",
+    "reboot", "sleep", "hibernate", "log off", "sign out", "format", "send",
+    "type ", "run ", "kill", "empty", "clear", "move ", "rename", "download",
+    "settings set", "install model", "install the",
+)
+
+
+#: The hearing engines, as the settings list them, with the value each stores.
+HEARING_ENGINES = {
+    "Automatic: the best one this computer has": "auto",
+    "faster-whisper, on this computer": "faster-whisper",
+    "The speech-to-text API": "api",
+    "Windows speech recognition, the last resort": "windows",
+}
+
+#: The languages a spoken command can be in: every one the engine knows, with
+#: automatic detection first, and the field accepts a language code typed by hand.
+HEARING_LANGUAGES = {
+    ("Automatic: whichever language it hears" if name == "auto" else name.capitalize()): name
+    for name in hearing.LANGUAGES
+}
+
+#: The faster-whisper models worth offering, smallest first.
+HEARING_MODELS = ("tiny", "base", "small", "medium", "large-v3")
+
+
+def needs_confirmation(words: str) -> bool:
+    """Whether this phrase changes something, so it must be confirmed first."""
+    said = " ".join((words or "").lower().split())
+    if not said:
+        return False
+    return any(said == word.strip() or said.startswith(word) for word in CHANGING_WORDS)
+
+
+def exit_process(code: int = 0) -> None:
+    """Leave the process for good, so nothing of ours stays behind.
+
+    Qt's own exit stops the event loop, but a thread or a child process that
+    outlived it keeps the program in the task list on Windows. Everything is
+    stopped before this is called; then the process ends here. The tests set
+    AIO_NO_HARD_EXIT, so the test runner itself survives.
+    """
+    if os.environ.get("AIO_NO_HARD_EXIT"):
+        return
+    try:
+        proc.shutdown_children(2.0)
+    except Exception:
+        pass
+    try:
+        sys.stdout.flush()
+        sys.stderr.flush()
+    except Exception:
+        pass
+    os._exit(int(code) if isinstance(code, int) else 0)
 from .context import Context
 from .notes import NoteStore
 from .registry import registry
@@ -262,6 +321,61 @@ if AVAILABLE:
                 str(self.config.get("speech_voice_language") or "english"))
             self.preview_language.setAccessibleName("Language for the preview")
             form.addRow("Preview in:", self.preview_language)
+
+            self.hearing_engine = QComboBox()
+            self.hearing_engine.addItems(list(HEARING_ENGINES))
+            chosen_engine = str(self.config.get("stt_engine") or "auto")
+            for label, value in HEARING_ENGINES.items():
+                if value == chosen_engine:
+                    self.hearing_engine.setCurrentText(label)
+            self.hearing_engine.setAccessibleName("How the microphone is understood")
+            self.hearing_note = QLabel(hearing.describe(self.config))
+            self.hearing_note.setWordWrap(True)
+            form.addRow("Hearing:", self.hearing_engine)
+            form.addRow("Hearing now:", self.hearing_note)
+
+            self.hearing_language = QComboBox()
+            self.hearing_language.setEditable(True)
+            self.hearing_language.addItems(list(HEARING_LANGUAGES))
+            chosen_language = str(self.config.get("stt_language") or "auto")
+            for label, value in HEARING_LANGUAGES.items():
+                if value == chosen_language:
+                    self.hearing_language.setCurrentText(label)
+            self.hearing_language.setAccessibleName("Language spoken to the microphone")
+            form.addRow("Spoken language:", self.hearing_language)
+
+            self.hearing_model = QComboBox()
+            self.hearing_model.addItems(list(HEARING_MODELS))
+            self.hearing_model.setCurrentText(
+                str(self.config.get("stt_model") or "small"))
+            self.hearing_model.setAccessibleName("faster-whisper model size")
+            form.addRow("Hearing model:", self.hearing_model)
+
+            self.hearing_seconds = QSpinBox()
+            self.hearing_seconds.setRange(1, 30)
+            self.hearing_seconds.setValue(int(self.config.get("stt_seconds") or 6))
+            self.hearing_seconds.setAccessibleName("Seconds to listen for each phrase")
+            form.addRow("Listen for, seconds:", self.hearing_seconds)
+
+            self.stt_url = QLineEdit(str(self.config.get("stt_api_url") or ""))
+            self.stt_url.setAccessibleName("Speech-to-text API address")
+            form.addRow("Speech-to-text address:", self.stt_url)
+            self.stt_key = QLineEdit(str(self.config.get("stt_api_key") or ""))
+            self.stt_key.setEchoMode(QLineEdit.Password)
+            self.stt_key.setAccessibleName("Speech-to-text API key, hidden")
+            form.addRow("Speech-to-text key:", self.stt_key)
+
+            self.openclaw_url = QLineEdit(str(self.config.get("openclaw_hosted_url") or ""))
+            self.openclaw_url.setAccessibleName("Provider-hosted OpenClaw address")
+            form.addRow("OpenClaw at a provider:", self.openclaw_url)
+            self.openclaw_key = QLineEdit(str(self.config.get("openclaw_hosted_key") or ""))
+            self.openclaw_key.setEchoMode(QLineEdit.Password)
+            self.openclaw_key.setAccessibleName("Provider-hosted OpenClaw key, hidden")
+            form.addRow("OpenClaw provider key:", self.openclaw_key)
+            self.openclaw_model = QLineEdit(
+                str(self.config.get("openclaw_hosted_model") or "openclaw"))
+            self.openclaw_model.setAccessibleName("Model name at the OpenClaw provider")
+            form.addRow("OpenClaw provider model:", self.openclaw_model)
             self.preview_note = QLabel("")
             self.preview_note.setWordWrap(True)
             self.preview_note.setAccessibleName("What was last previewed")
@@ -423,6 +537,17 @@ if AVAILABLE:
                 "ai_fallback_provider": ("" if self.fallback.currentText() == "none"
                                          else self.fallback.currentText().strip()),
                 "ai_fallback_model": self.fallback_model.text().strip(),
+                "stt_engine": HEARING_ENGINES.get(self.hearing_engine.currentText(), "auto"),
+                "stt_language": (HEARING_LANGUAGES.get(self.hearing_language.currentText().strip())
+                                 or self.hearing_language.currentText().strip().lower()
+                                 or "auto"),
+                "stt_model": self.hearing_model.currentText().strip() or "small",
+                "stt_seconds": int(self.hearing_seconds.value()),
+                "stt_api_url": self.stt_url.text().strip(),
+                "stt_api_key": self.stt_key.text().strip(),
+                "openclaw_hosted_url": self.openclaw_url.text().strip(),
+                "openclaw_hosted_key": self.openclaw_key.text().strip(),
+                "openclaw_hosted_model": self.openclaw_model.text().strip() or "openclaw",
             }
 
         def save(self) -> List[str]:
@@ -443,6 +568,8 @@ if AVAILABLE:
         """The main window: an answer area, a command field, and the settings."""
 
         heard = Signal(str)
+        audio = Signal(object)
+        dictated = Signal(object)
         update_ready = Signal(str)
         update_failed = Signal(str)
 
@@ -462,6 +589,12 @@ if AVAILABLE:
             layout.addWidget(QLabel("Answers:"))
             layout.addWidget(self.answers, 1)
 
+            self.level_label = QLabel("Microphone level: not listening")
+            self.level_label.setAccessibleName("Microphone level")
+            self.level_label.setAccessibleDescription(
+                "How loud the microphone is, from 0 to 100, and the words that were heard.")
+            layout.addWidget(self.level_label)
+
             self.command_label = QLabel("&Command:")
             self.command = QLineEdit()
             self.command.setAccessibleName("Command")
@@ -476,6 +609,13 @@ if AVAILABLE:
             self.send.setAccessibleName("Send the command")
             self.send.clicked.connect(self.run_typed_command)
             row.addWidget(self.send)
+            self.dictate_button = QPushButton("D&ictate")
+            self.dictate_button.setAccessibleName("Dictate a command")
+            self.dictate_button.setAccessibleDescription(
+                "Listens once and puts the words in the command field, so they can be "
+                "checked, corrected and sent with Enter.")
+            self.dictate_button.clicked.connect(self.dictate)
+            row.addWidget(self.dictate_button)
             self.stop = QPushButton("S&top speaking")
             self.stop.setAccessibleName("Stop speaking")
             self.stop.clicked.connect(self.stop_speaking)
@@ -509,7 +649,13 @@ if AVAILABLE:
             self.say(roles.greeting(context.config))
             self._listening = False
             self._stop_listening = None
+            self._listen_thread = None
+            self._pending = ""
+            self._dictating = False
+            self._shutting_down = False
             self.heard.connect(self.handle_heard)
+            self.audio.connect(self.handle_audio)
+            self.dictated.connect(self.handle_dictated)
             self.update_ready.connect(self.finish_update)
             self.update_failed.connect(self.update_went_wrong)
             self._update_thread = None
@@ -519,48 +665,58 @@ if AVAILABLE:
                 self.start_listening()
 
         def start_listening(self) -> None:
-            """Open the microphone without being asked, as the person wanted."""
+            """Open the microphone, with the best engine this machine has."""
             import threading
 
-            if self._listening:
-                return
-            if not listening.available():
-                self.say(listening.describe_step("unavailable"))
+            if self._listening or self._shutting_down:
                 return
             self._listening = True
             self._stop_listening = threading.Event()
             self.listen_button.setText("Stop &listening")
-            self.say(listening.describe_step("open"))
+            self.level_label.setText("Microphone level: listening")
+            self.say(hearing.describe(self.context.config))
+            self.show_words(listening.describe_step("open"))
             stop = self._stop_listening
 
             def loop() -> None:
                 empty = 0
                 while not stop.is_set():
-                    heard = listening.listen_once()
+                    result = hearing.hear(self.context.config)
                     if stop.is_set():
                         break
-                    if not heard:
+                    if result.error:
+                        self.audio.emit(result)
+                        break
+                    if not result.ok:
                         empty += 1
                         if empty >= listening.MAX_EMPTY:
                             self.heard.emit("<silent>")
                             break
                         continue
                     empty = 0
-                    if listening.is_stop(heard):
+                    if listening.is_stop(result.text):
                         self.heard.emit("<stop>")
                         break
-                    self.heard.emit(heard)
+                    self.audio.emit(result)
                 self._listening = False
 
-            threading.Thread(target=loop, daemon=True).start()
+            self._listen_thread = threading.Thread(target=loop, daemon=True)
+            self._listen_thread.start()
 
         def stop_listening(self) -> None:
-            """Close the microphone at once, and say so."""
+            """Close the microphone at once, release it, and say so."""
             if self._stop_listening is not None:
                 self._stop_listening.set()
             self._listening = False
-            self.listen_button.setText("S&tart listening")
-            self.say(listening.describe_step("closed"))
+            thread = self._listen_thread
+            if (thread is not None and thread.is_alive()
+                    and thread is not threading.current_thread()):
+                thread.join(3.0)
+            self._listen_thread = None
+            if not self._shutting_down:
+                self.listen_button.setText("S&tart listening")
+                self.level_label.setText("Microphone level: not listening")
+                self.say(listening.describe_step("closed"))
 
         def toggle_listening(self) -> None:
             if self._listening:
@@ -570,16 +726,139 @@ if AVAILABLE:
 
         def handle_heard(self, words: str) -> None:
             """One phrase from the microphone, handled in the window's own thread."""
+            if self._shutting_down:
+                return
             if words == "<stop>":
                 self.stop_listening()
                 return
             if words == "<silent>":
                 self.say(listening.describe_step("silent"))
                 self.listen_button.setText("S&tart listening")
+                self.level_label.setText("Microphone level: not listening")
                 return
             self.show_words(listening.describe_step("heard", words))
             self.context.speaker.say(listening.describe_step("heard", words))
             self.run_command(words)
+
+        def handle_audio(self, result) -> None:
+            """One measured phrase: the level, the words, and whether to act on them."""
+            if self._shutting_down:
+                return
+            self.level_label.setText("Microphone level: " + str(int(result.level))
+                                     + " out of 100")
+            if not result.ok:
+                line = "I did not hear any words in that."
+                if result.error:
+                    line += " " + result.error
+                self.say(line)
+                self.listen_button.setText("S&tart listening")
+                self.level_label.setText("Microphone level: not listening")
+                return
+            words = result.text.strip()
+            self.show_words(result.describe())
+            self.context.speaker.say("I heard: " + words)
+            if self._pending:
+                waiting = self._pending
+                self._pending = ""
+                if words.strip().lower() in ("yes", "yes do it", "yes please", "haan",
+                                             "haan ji", "confirm"):
+                    self.run_command(waiting)
+                else:
+                    self.say("Cancelled. Nothing was done.")
+                return
+            if result.unsure:
+                self.say("I am not sure I heard that correctly, so nothing has been done. "
+                         "Please say it again, or type it.")
+                return
+            if needs_confirmation(words):
+                self._pending = words
+                self.say("That changes something. Say yes to run: " + words
+                         + ", or anything else to cancel.")
+                return
+            self.run_command(words)
+
+        def dictate(self) -> None:
+            """Listen once, put the words in the command field, and let him send them."""
+            if self._dictating or self._shutting_down:
+                return
+            if self._listening:
+                self.stop_listening()
+            self._dictating = True
+            self.dictate_button.setEnabled(False)
+            self.level_label.setText("Microphone level: listening for one command")
+            self.context.speaker.say("Listening. Say the command, then check it in the "
+                                     "command field and press Enter.")
+            config = self.context.config
+
+            def work() -> None:
+                self.dictated.emit(hearing.hear(config))
+
+            threading.Thread(target=work, daemon=True).start()
+
+        def handle_dictated(self, result) -> None:
+            """The words from one Dictate press, in the command field, ready to check."""
+            self._dictating = False
+            self.dictate_button.setEnabled(True)
+            self.level_label.setText("Microphone level: " + str(int(result.level))
+                                     + " out of 100")
+            if not result.ok:
+                line = "I did not hear a command."
+                if result.error:
+                    line += " " + result.error
+                self.say(line + " Type it instead, or press Dictate again.")
+                return
+            words = result.text.strip()
+            self.command.setText(words)
+            self.command.setFocus()
+            self.command.selectAll()
+            self.show_words(result.describe())
+            note = ""
+            if result.unsure:
+                note = " I am not sure of that one, so please check it."
+                self.show_words("I am not sure of that one, so please check it before "
+                                "sending.")
+            self.context.speaker.say("Dictated: " + words + "." + note
+                                     + " Press Enter to send it, or correct it first.")
+
+        def shutdown(self) -> None:
+            """Stop everything this window started, so nothing of ours is left."""
+            if self._shutting_down:
+                return
+            self._shutting_down = True
+            try:
+                self.stop_listening()
+            except Exception:
+                pass
+            thread = self._listen_thread
+            if (thread is not None and thread.is_alive()
+                    and thread is not threading.current_thread()):
+                thread.join(3.0)
+            self._listen_thread = None
+            try:
+                self.context.speaker.stop()
+                self.context.speaker.close()
+            except Exception:
+                pass
+            try:
+                self.context.timers.cancel_all()
+            except Exception:
+                pass
+            update_thread = self._update_thread
+            if (update_thread is not None and update_thread.is_alive()
+                    and update_thread is not threading.current_thread()):
+                update_thread.join(2.0)
+            try:
+                proc.shutdown_children(3.0)
+            except Exception:
+                pass
+
+        def closeEvent(self, event) -> None:
+            """Close means gone: no listening, no voice, no child process, no window."""
+            self.shutdown()
+            event.accept()
+            app = QApplication.instance()
+            if app is not None:
+                app.quit()
 
         # ---------------------------------------------------------------- menu
         def _build_menu(self) -> None:
@@ -602,6 +881,10 @@ if AVAILABLE:
             self.action_voice.setShortcut(QKeySequence("Ctrl+Shift+V"))
             self.action_voice.triggered.connect(self.toggle_voice)
             settings_menu.addAction(self.action_voice)
+            self.action_dictate = QAction("&Dictate a command", self)
+            self.action_dictate.setShortcut(QKeySequence("Ctrl+Shift+D"))
+            self.action_dictate.triggered.connect(self.dictate)
+            settings_menu.addAction(self.action_dictate)
             self.action_microphone = QAction("&Microphone on or off", self)
             self.action_microphone.setShortcut(QKeySequence("Ctrl+M"))
             self.action_microphone.triggered.connect(self.toggle_microphone)
@@ -861,7 +1144,10 @@ if AVAILABLE:
         context = build_context_for_window(config, app)
         window = AssistantWindow(context)
         window.show()
-        return app.exec()
+        code = app.exec()
+        window.shutdown()
+        exit_process(code)
+        return code
 
 
 def describe() -> str:

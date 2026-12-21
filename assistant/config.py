@@ -32,6 +32,16 @@ DEFAULTS: Dict[str, Any] = {
     "allow_model_commands": True,
     "openclo_port": 0,
     "openclo_token": "",
+    "openclaw_hosted_url": "",
+    "openclaw_hosted_key": "",
+    "openclaw_hosted_model": "openclaw",
+    "stt_engine": "auto",
+    "stt_language": "auto",
+    "stt_model": "small",
+    "stt_seconds": 6,
+    "stt_api_url": "",
+    "stt_api_key": "",
+    "stt_api_model": "whisper-1",
     "speech_backend": "",
     "kokoro_model": "",
     "kokoro_voices": "",
@@ -53,7 +63,7 @@ DEFAULTS: Dict[str, Any] = {
 }
 
 INT_RANGES = {"speech_rate": (-10, 10), "speech_volume": (0, 100), "ai_timeout": (5, 300),
-              "openclo_port": (0, 65535)}
+              "openclo_port": (0, 65535), "stt_seconds": (1, 30)}
 
 
 def default_config_dir() -> Path:

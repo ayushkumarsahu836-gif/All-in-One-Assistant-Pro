@@ -24,7 +24,7 @@ twenty-one engines, one of them with a key of your own, and no key for the rest,
 what you mostly do that changes how answers are written, spoken commands through
 Windows' own speech recognition, a settings screen, an installer that asks before
 it runs, skills you install with one yes, and `ask` with any of five model
-six providers - with eight safe commands a model may run and nothing else. It also
+eight providers - with eight safe commands a model may run and nothing else. It also
 keeps working when the model does not.
 
 It is written in Python, it is free, and it is meant to be changed by the people
@@ -32,6 +32,14 @@ who use it. If it is useful to you, a star helps other people find it; if it is
 not, the issue tracker is a good place to say why.
 
 ## What changed recently
+
+- **6.1.0** makes Close close: listening, the microphone, the voice, the timers,
+  every child process and the process itself all stop, so nothing is left
+  running. Hearing moves to faster-whisper on this computer (small model, Hindi,
+  English or auto), with an API as the fallback and the Windows recogniser as
+  the last resort; every phrase is shown and spoken back, a doubtful one is
+  asked for again, and anything that changes something waits for a spoken yes.
+  OpenClaw joins the model list with both of its routes.
 
 - **6.0.0** closes the model table: every model has a download here or a
   provider that serves it, each row names the host, and `use light` or `use
@@ -149,9 +157,14 @@ to see the screen.
 - It can be given a name of your own, and it asks once what you mostly do
   here, then writes its answers for that: short for studying, precise for
   code, longer for writing, sourced for research.
-- `listen` turns spoken commands on for as long as you want them, through the
-  speech recognition that comes with Windows. Nothing listens until you type
-  it, and saying "stop listening" closes the microphone at once.
+- `listen` turns spoken commands on for as long as you want them. Hearing uses
+  faster-whisper on your own computer (the small model, in Hindi, English or
+  whichever it hears), with a speech-to-text API as the fallback and the
+  Windows recogniser only as a last resort. Every phrase is shown and spoken
+  back before anything is done, a phrase it is unsure about is asked for
+  again, and anything that changes something is confirmed with a yes. Nothing
+  listens until you type it, and saying "stop listening" closes the microphone
+  at once.
 - `ask` and `chat` send a question to a model that lives somewhere else, over
   a link, and speak the answer. Nothing large is downloaded to your computer,
   and with no provider set up it says so instead of making something up.
@@ -384,17 +397,48 @@ printed, in this order:
 4. Saying "stop listening", or pressing Control C, closes the microphone and
    says "The microphone is closed. Nothing is listening."
 
-The recognition is the one built into Windows, reached through PowerShell, so
-nothing has to be installed and no audio is sent anywhere. On a machine where
-that recognition is missing, `listen` says so in plain words and leaves you
-typing; `mic` tells you the same thing without opening anything. Nothing
-listens before you type `listen`, and nothing keeps listening afterwards.
+Hearing is done by the best engine the machine has, in this order:
 
-Two limits, said plainly: this has been tested here with a fake recogniser,
-not with a real microphone, and the recognition engine is the one Windows
-ships with, which is quick but not as accurate as the large speech models. If
-a phrase is heard wrongly, you will see and hear the wrong words before any
-command runs, and saying "stop listening" always works.
+1. **faster-whisper, on this computer.** `python -m pip install faster-whisper
+   sounddevice`, then `settings set stt_engine faster-whisper`. The small model
+   is the default and is downloaded the first time it is used. It is accurate
+   on an accent, which is why it is first.
+2. **A speech-to-text API**, when one is set: `settings set stt_api_url
+   https://your-address/v1` and `settings set stt_api_key YOUR_KEY`. Audio for
+   that phrase is sent to that address and nowhere else.
+3. **The Windows recogniser**, reached through PowerShell, which is the last
+   resort and needs nothing installed.
+
+The language is `auto`, which lets the engine name the language of each phrase
+itself, or any language by name or code: the settings list thirty-eight,
+including Hindi, English, Bengali, Marathi, Telugu, Tamil, Gujarati, Urdu,
+Kannada, Malayalam, Punjabi, Odia, Assamese, Nepali, Spanish, French, German,
+Arabic, Chinese, Japanese and Russian, and the field takes any other code the
+engine knows (`settings set stt_language kn`).
+
+A phrase ends when he stops speaking, not when a timer does: sound is read in
+tenths of a second and the phrase closes half a second after the voice stops,
+so there is no fixed wait before the answer. Anything quieter than 3 out of 100
+is treated as room noise and never counts as speech, so a fan or a door does
+not start a command.
+
+**Dictate** is the way out when a phrase was not understood. It listens once,
+puts the words in the command field, and leaves them there to be checked,
+corrected and sent with Enter; it never runs anything by itself. It is a button
+beside Send, a **Settings** menu item, and Ctrl+Shift+D.
+
+Whichever engine listens, three rules hold. The microphone level and the
+recognised words are shown in the window and spoken out loud. A phrase the
+engine is not sure about is read back as a question and asked for again rather
+than acted on. A phrase that changes something - delete, remove, install, shut
+down, send, type, run, a settings change - is read back and runs only after a
+spoken yes. On a machine with none of the three, `listen` says so in plain
+words and leaves you typing.
+
+Said plainly: here, the engines are tested with fakes and the window is
+rendered, not spoken into. The microphone level, the accuracy of the small
+model on his voice, and how Hindi and English switch are the parts that need
+his Windows machine to prove.
 
 ### Ask in your own words
 
@@ -1047,7 +1091,8 @@ from the console.
 Keys in the window: **Ctrl+U** checks for updates, **Ctrl+,** opens the
 settings, **Ctrl+K** opens the page where the chosen provider makes API keys,
 **Ctrl+Shift+V** turns the voice on or off, **Ctrl+M** turns the microphone on
-or off, **Ctrl+R** reads every setting out, **F1** lists the commands, **F9**
+or off, **Ctrl+Shift+D** dictates one command into the command field,
+**Ctrl+R** reads every setting out, **F1** lists the commands, **F9**
 reads the version, **Ctrl+Q** closes. In the console the same things are F4 for
 the API page, F6 for the voices, F7 for the settings, F8 for the update check
 and F9 for the version.

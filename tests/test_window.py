@@ -422,3 +422,127 @@ class HelpInsideTheWindowTests(unittest.TestCase):
             with mock.patch.object(window.FeedbackDialog, "exec", return_value=0) as shown:
                 win.open_feedback()
             shown.assert_called_once()
+
+
+@needs_window
+class CloseAndDictateTests(unittest.TestCase):
+    """Close means gone, and Dictate puts words where he can check them."""
+
+    def test_close_stops_the_microphone_the_voice_the_timers_and_every_child(self):
+        import sys
+        import threading
+
+        from assistant import proc
+
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            child = proc.popen([sys.executable, "-c", "import time; time.sleep(30)"])
+            self.assertIn(child, proc.live_children())
+            win.close()
+            self.assertTrue(win._shutting_down)
+            self.assertEqual(proc.live_children(), [])
+            self.assertIsNotNone(child.poll())
+            self.assertFalse(win._listening)
+            self.assertIsNone(win._listen_thread)
+            self.assertFalse([thread for thread in threading.enumerate()
+                              if thread is not threading.current_thread()
+                              and thread.name.startswith("AIO")])
+
+    def test_close_is_safe_to_do_twice(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            win.shutdown()
+            win.shutdown()
+            self.assertTrue(win._shutting_down)
+
+    def test_the_close_button_and_the_quit_item_both_close(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            self.assertEqual(win.quit_button.text(), "&Close")
+            self.assertEqual(win.action_quit.text(), "&Quit")
+            self.assertTrue(callable(win.closeEvent))
+
+    def test_exit_process_can_be_switched_off_for_tests(self):
+        old = os.environ.get("AIO_NO_HARD_EXIT")
+        os.environ["AIO_NO_HARD_EXIT"] = "1"
+        try:
+            self.assertIsNone(window.exit_process(0))
+        finally:
+            if old is None:
+                os.environ.pop("AIO_NO_HARD_EXIT", None)
+            else:
+                os.environ["AIO_NO_HARD_EXIT"] = old
+
+    def test_dictate_puts_the_words_in_the_command_field(self):
+        from assistant import hearing
+
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            win.handle_dictated(hearing.Hearing(text="read the time",
+                                                engine=hearing.ENGINE_LOCAL,
+                                                confidence=0.9, level=41))
+            self.assertEqual(win.command.text(), "read the time")
+            self.assertFalse(win._dictating)
+            self.assertTrue(win.dictate_button.isEnabled())
+            self.assertIn("41", win.level_label.text())
+
+    def test_a_doubtful_dictation_is_flagged_before_sending(self):
+        from assistant import hearing
+
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            win.handle_dictated(hearing.Hearing(text="delete every note",
+                                                engine=hearing.ENGINE_LOCAL,
+                                                confidence=0.2, level=20))
+            self.assertEqual(win.command.text(), "delete every note")
+            self.assertIn("not sure", win.answers.toPlainText().lower())
+
+    def test_dictate_hears_nothing_says_so_and_leaves_the_field_alone(self):
+        from assistant import hearing
+
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            win.command.setText("")
+            win.handle_dictated(hearing.Hearing(error="the microphone could not be opened"))
+            self.assertEqual(win.command.text(), "")
+            self.assertIn("did not hear", win.answers.toPlainText().lower())
+
+    def test_the_language_list_is_every_language_not_two(self):
+        self.assertGreaterEqual(len(window.HEARING_LANGUAGES), 30)
+        self.assertEqual(list(window.HEARING_LANGUAGES.values())[0], "auto")
+
+    def test_changing_something_by_voice_needs_a_yes(self):
+        self.assertTrue(window.needs_confirmation("delete all notes"))
+        self.assertTrue(window.needs_confirmation("shut down the computer"))
+        self.assertTrue(window.needs_confirmation("settings set ai_model x"))
+        self.assertFalse(window.needs_confirmation("read the time"))
+        self.assertFalse(window.needs_confirmation("what is on my to do list"))
+
+    def test_a_changing_phrase_waits_for_a_yes_before_it_runs(self):
+        from assistant import hearing
+
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            ran = []
+            win.run_command = lambda line: ran.append(line)
+            win.handle_audio(hearing.Hearing(text="delete all notes",
+                                             engine=hearing.ENGINE_LOCAL,
+                                             confidence=0.9, level=50))
+            self.assertEqual(ran, [])
+            self.assertEqual(win._pending, "delete all notes")
+            win.handle_audio(hearing.Hearing(text="yes", engine=hearing.ENGINE_LOCAL,
+                                             confidence=0.95, level=50))
+            self.assertEqual(ran, ["delete all notes"])
+
+    def test_a_doubtful_phrase_is_not_run_at_all(self):
+        from assistant import hearing
+
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            ran = []
+            win.run_command = lambda line: ran.append(line)
+            win.handle_audio(hearing.Hearing(text="read the time",
+                                             engine=hearing.ENGINE_LOCAL,
+                                             confidence=0.2, level=50))
+            self.assertEqual(ran, [])
+            self.assertIn("say it again", win.answers.toPlainText().lower())

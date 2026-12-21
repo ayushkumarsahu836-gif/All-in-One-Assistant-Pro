@@ -20,7 +20,9 @@ from __future__ import annotations
 
 import subprocess
 import sys
-from typing import Any, Dict, Optional, Sequence, Union
+import threading
+import time
+from typing import Any, Dict, List, Optional, Sequence, Union
 
 Command = Union[str, Sequence[str]]
 
@@ -51,11 +53,58 @@ def run(command: Command, **kwargs: Any) -> subprocess.CompletedProcess:
     return subprocess.run(command, **merged)
 
 
+#: Every child this program started and has not reaped, so that closing the
+#: window can stop them all. A child that is left running keeps the process
+#: alive on Windows even after the window is gone.
+_LIVE: List[subprocess.Popen] = []
+_LIVE_LOCK = threading.Lock()
+
+
 def popen(command: Command, **kwargs: Any) -> subprocess.Popen:
     """subprocess.Popen, with the window hidden on Windows."""
     merged = hidden_window_kwargs()
     merged.update(kwargs)
-    return subprocess.Popen(command, **merged)
+    child = subprocess.Popen(command, **merged)
+    with _LIVE_LOCK:
+        _LIVE[:] = [one for one in _LIVE if one.poll() is None]
+        _LIVE.append(child)
+    return child
+
+
+def live_children() -> List[subprocess.Popen]:
+    """The child processes still running, newest last."""
+    with _LIVE_LOCK:
+        return [one for one in _LIVE if one.poll() is None]
+
+
+def shutdown_children(timeout: float = 3.0) -> int:
+    """Stop every child process this program started. Returns how many there were.
+
+    Terminate first, so a child can shut itself down; then kill whatever is
+    still there when the time is up. Nothing of ours is left running.
+    """
+    children = live_children()
+    if not children:
+        return 0
+    for child in children:
+        try:
+            child.terminate()
+        except Exception:
+            pass
+    deadline = time.monotonic() + max(0.0, timeout)
+    for child in children:
+        left = deadline - time.monotonic()
+        try:
+            child.wait(timeout=max(0.01, left))
+        except Exception:
+            try:
+                child.kill()
+                child.wait(timeout=2.0)
+            except Exception:
+                pass
+    with _LIVE_LOCK:
+        _LIVE[:] = [one for one in _LIVE if one.poll() is None]
+    return len(children)
 
 
 def powershell(script: str, timeout: float = 30.0, **kwargs: Any) -> subprocess.CompletedProcess:
