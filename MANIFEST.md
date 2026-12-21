@@ -7,12 +7,12 @@ Regenerate this list with `python tools/make_manifest.py`.
 
 - .gitignore (22 lines, 236 bytes): Files Git must never upload: caches, build output, and the settings the assistant writes.
 - All-in-One-Assistant-Pro.spec (42 lines, 811 bytes)
-- CHANGELOG.md (1330 lines, 62728 bytes): What changed in each version.
+- CHANGELOG.md (1339 lines, 63068 bytes): What changed in each version.
 - CONTRIBUTING.md (99 lines, 3578 bytes): The rules for changes, and how to add a command.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
 - MANIFEST.md (137 lines, 8995 bytes): This file list.
 - PRIVACY.md (78 lines, 3470 bytes)
-- README.md (2496 lines, 104692 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
+- README.md (2500 lines, 104924 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
 - ROADMAP.md (119 lines, 6963 bytes)
 - SECURITY.md (45 lines, 1911 bytes)
 - build_exe.bat (53 lines, 1300 bytes): Builds All-in-One-Assistant-Pro.exe with PyInstaller on Windows.
@@ -26,7 +26,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - .github/ISSUE_TEMPLATE/bug_report.md (30 lines, 738 bytes)
 - .github/ISSUE_TEMPLATE/feature_request.md (18 lines, 458 bytes)
 - .github/pull_request_template.md (14 lines, 404 bytes)
-- .github/workflows/build-installer.yml (310 lines, 12086 bytes): Builds the exe and the installer on Windows, and attaches it to a release.
+- .github/workflows/build-installer.yml (337 lines, 13455 bytes): Builds the exe and the installer on Windows, and attaches it to a release.
 
 ## assistant/
 
@@ -92,7 +92,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 
 ## installer/
 
-- installer/All-in-One-Assistant-Pro.iss (118 lines, 5350 bytes): The Inno Setup script that builds the Windows installer.
+- installer/All-in-One-Assistant-Pro.iss (125 lines, 5604 bytes): The Inno Setup script that builds the Windows installer.
 
 ## tests/
 
@@ -134,4 +134,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_documents.py (47 lines, 1277 bytes)
 - tools/make_manifest.py (134 lines, 7682 bytes): Rebuilds this file.
 
-Total: 110 files, 27018 lines.
+Total: 110 files, 27065 lines.

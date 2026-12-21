@@ -33,6 +33,10 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **6.5.2** adds a second 64-bit setup, ending in `-slim`, without the hearing
+  engine inside it so it is small enough to send as a file; Install hearing
+  fetches the engine on first use. The full setup stays on the release too.
+
 - **6.5.1** makes Install hearing fetch the engine itself on any platform, with
   no pip and no command line, and keeps every platform published while sending
   him the 64-bit setup only.

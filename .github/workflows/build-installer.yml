@@ -149,6 +149,30 @@ jobs:
           & $iscc "/DMyAppVersion=${{ steps.version.outputs.version }}" "/DMyAppArch=${{ matrix.arch }}" installer\All-in-One-Assistant-Pro.iss
           if ($LASTEXITCODE -ne 0) { throw "The installer did not build" }
 
+      - name: Build the slim exe, without the hearing engine inside it
+        if: matrix.arch == 'x64' && matrix.hearing == 'yes'
+        shell: pwsh
+        run: >
+          python -m PyInstaller --noconfirm --clean --onefile
+          --collect-submodules assistant
+          --exclude-module faster_whisper
+          --exclude-module ctranslate2
+          --exclude-module tokenizers
+          --exclude-module onnxruntime
+          --exclude-module huggingface_hub
+          --exclude-module av
+          --exclude-module sounddevice
+          --name All-in-One-Assistant-Pro
+          --windowed main.py
+
+      - name: Build the slim installer, the one that fits in a chat message
+        if: matrix.arch == 'x64' && matrix.hearing == 'yes'
+        shell: pwsh
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          & $iscc "/DMyAppVersion=${{ steps.version.outputs.version }}" "/DMyAppArch=x64" "/DMyAppFlavour=-slim" installer\All-in-One-Assistant-Pro.iss
+          if ($LASTEXITCODE -ne 0) { throw "The slim installer did not build" }
+
       - name: Keep the installer with this run
         if: matrix.arch == 'x64'
         uses: actions/upload-artifact@v4
@@ -173,7 +197,10 @@ jobs:
             if ($started) { $out.Add($line) }
           }
           $out.Add("")
-          $out.Add("The Windows setup for 64-bit Windows is attached below. Nothing else changed.")
+          $out.Add("Two 64-bit Windows setups are attached. The plain one carries the hearing")
+          $out.Add("engine inside it, so hearing works the moment it installs. The one ending in")
+          $out.Add("-slim is the same program without the engine inside it, small enough to send")
+          $out.Add("in a chat message: press Install hearing once and it fetches the engine.")
           Set-Content -Path release-notes.md -Value $out -Encoding utf8
           Write-Host "Release notes: $($out.Count) lines"
 

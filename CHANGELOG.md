@@ -4,6 +4,15 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.5.2 - 2026-12-21
+
+### Added
+
+- A second 64-bit Windows setup, ending in `-slim`, built from the same code
+  with the hearing engine left out of it. It is small enough to send as a file,
+  and **Install hearing** fetches the engine and the model on first use. The
+  full setup, with the engine inside it, stays on the release as well.
+
 ## 6.5.1 - 2026-12-21
 
 ### Fixed

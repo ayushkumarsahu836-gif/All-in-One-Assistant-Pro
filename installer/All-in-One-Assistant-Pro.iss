@@ -22,6 +22,13 @@
 #ifndef MyAppArch
   #define MyAppArch "x64"
 #endif
+
+; A second setup is built from the same code without the hearing engine inside
+; it, for sending to someone whose chat will not take a file over 50 MB. The
+; name says which is which.
+#ifndef MyAppFlavour
+  #define MyAppFlavour ""
+#endif
 #define MyAppName "All-in-One Assistant Pro"
 #define MyAppPublisher "Ayush Kumar Sahu"
 #define MyAppURL "https://github.com/ayushkumarsahu836-gif/All-in-One-Assistant-Pro"
@@ -54,7 +61,7 @@ LicenseFile=..\LICENSE
 ; install folder page. It is plain text and points at PRIVACY.md in the repo.
 InfoBeforeFile=..\PRIVACY.md
 OutputDir=..\dist\installer
-OutputBaseFilename=All-in-One-Assistant-Pro-{#MyAppVersion}-{#MyAppArch}-setup
+OutputBaseFilename=All-in-One-Assistant-Pro-{#MyAppVersion}-{#MyAppArch}-setup{#MyAppFlavour}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
