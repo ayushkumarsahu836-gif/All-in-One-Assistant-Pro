@@ -23,11 +23,14 @@ import io
 import json
 import math
 import os
+import platform
+import sys
 import urllib.error
 import urllib.request
 import wave
+import zipfile
 from dataclasses import dataclass, field
-from typing import Dict, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from . import listening
 
@@ -264,8 +267,8 @@ def record(seconds: float = DEFAULT_SECONDS, rate: int = SAMPLE_RATE) -> Tuple[b
         import numpy  # noqa: F401  (faster-whisper brings it in)
         import sounddevice
     except Exception:
-        return b"", 0, ("the microphone cannot be read because sounddevice and numpy are not "
-                        "installed (python -m pip install sounddevice numpy)")
+        return b"", 0, ("the microphone cannot be read because the hearing engine is not "
+                        "in this copy of the program yet. Press Install hearing.")
     try:
         frames = sounddevice.rec(int(seconds * rate), samplerate=rate, channels=1,
                                  dtype="int16", blocking=True)
@@ -299,8 +302,8 @@ def record_phrase(max_seconds: float = 8.0, rate: int = SAMPLE_RATE,
         import numpy
         import sounddevice
     except Exception:
-        return b"", 0, ("the microphone cannot be read because sounddevice and numpy are not "
-                        "installed (python -m pip install sounddevice numpy)")
+        return b"", 0, ("the microphone cannot be read because the hearing engine is not "
+                        "in this copy of the program yet. Press Install hearing.")
     block = max(1, int(rate * 0.1))
     pieces = []
     loudest = 0
@@ -352,13 +355,12 @@ def local_ready() -> Tuple[bool, str]:
     try:
         import faster_whisper  # noqa: F401
     except Exception:
-        return False, ("faster-whisper is not installed (python -m pip install faster-whisper); "
-                       "the download dialog can install it")
+        return False, ("the hearing engine is not in this copy of the program yet")
     try:
         import sounddevice  # noqa: F401
     except Exception:
-        return False, ("sounddevice is not installed, so the microphone cannot be read "
-                       "(python -m pip install sounddevice)")
+        return False, ("the part that reads the microphone is not in this copy of the "
+                       "program yet")
     return True, ""
 
 
@@ -597,14 +599,104 @@ def microphone_present() -> bool:
 def engine_missing_message() -> str:
     """Why the engine is not here, in plain words, with what to do instead."""
     if not engine_present():
-        return ("The hearing engine is not part of this copy of the program. The 64-bit "
-                "Windows installer carries it; the 32-bit one cannot, because the engine has "
-                "no 32-bit build. Press Install hearing on the 64-bit version, or set a "
-                "speech-to-text API in the settings and that will be used instead.")
+        return ("The hearing engine is not in this copy of the program yet. Press Install "
+                "hearing and I will download and set it up here, with no command line and "
+                "nothing for you to type.")
     if not microphone_present():
-        return ("The hearing engine is here but the microphone cannot be read, because "
-                "sounddevice is missing from this copy of the program. Press Install hearing.")
+        return ("The hearing engine is here, but the part that reads the microphone is not. "
+                "Press Install hearing and I will fetch it.")
     return ""
+
+
+#: The packages the hearing engine is made of, in the order they are fetched.
+ENGINE_PACKAGES = ("numpy", "ctranslate2", "tokenizers", "huggingface_hub", "onnxruntime",
+                   "av", "sounddevice", "faster_whisper")
+
+
+def engine_folder(config=None) -> str:
+    """Where the app keeps the hearing engine it fetched for itself."""
+    return os.path.join(os.path.dirname(model_folder(config)), "engine")
+
+
+def _platform_tag() -> str:
+    """The wheel tag for this machine, so the right build is fetched."""
+    major, minor = sys.version_info[0], sys.version_info[1]
+    python = "cp" + str(major) + str(minor)
+    if sys.platform.startswith("win"):
+        machine = "win_amd64" if sys.maxsize > 2 ** 32 else "win32"
+    elif sys.platform == "darwin":
+        machine = "macosx_11_0_arm64" if platform.machine() == "arm64" else "macosx_10_9_x86_64"
+    else:
+        machine = ("manylinux_2_17_aarch64" if platform.machine() in ("aarch64", "arm64")
+                   else "manylinux_2_17_x86_64")
+    return python + "-" + python + "-" + machine
+
+
+def _wheel_url(name: str, tag: str) -> Tuple[str, str]:
+    """The address of the right wheel for this machine, and its file name."""
+    request = urllib.request.Request("https://pypi.org/pypi/" + name + "/json",
+                                     headers={"Accept": "application/json"})
+    with urllib.request.urlopen(request, timeout=60) as response:
+        data = json.loads(response.read().decode("utf-8", "replace"))
+    files = (data.get("urls") or [])
+    if not files:
+        releases = data.get("releases") or {}
+        version = str((data.get("info") or {}).get("version") or "")
+        files = releases.get(version) or []
+    best = ""
+    fallback = ""
+    for item in files:
+        filename = str(item.get("filename") or "")
+        if not filename.endswith(".whl"):
+            continue
+        if tag in filename:
+            best = filename
+            break
+        if "py3-none-any" in filename or "py2.py3-none-any" in filename:
+            fallback = filename
+    chosen = best or fallback
+    if not chosen:
+        raise OSError("no build of " + name + " for this system")
+    for item in files:
+        if str(item.get("filename")) == chosen:
+            return str(item.get("url")), chosen
+    raise OSError("no build of " + name + " for this system")
+
+
+def install_packages(config=None, progress=None) -> Tuple[bool, str]:
+    """Fetch and unpack the hearing engine into the app's own folder.
+
+    A wheel is a zip file: it is downloaded and unpacked, and the folder is put
+    on the import path. Nothing is installed system-wide, no pip is run, and
+    nothing has to be typed on a command line.
+    """
+    say = progress or (lambda _line: None)
+    folder = engine_folder(config)
+    tag = _platform_tag()
+    say("Fetching the hearing engine for this computer. This happens once.")
+    try:
+        os.makedirs(folder, exist_ok=True)
+    except OSError as exc:
+        return False, "The hearing engine's folder could not be made: " + str(exc)
+    for name in ENGINE_PACKAGES:
+        try:
+            url, filename = _wheel_url(name, tag)
+            say("Fetching " + name + ".")
+            with urllib.request.urlopen(url, timeout=300) as response:
+                blob = response.read()
+            target = os.path.join(folder, filename)
+            with open(target, "wb") as stream:
+                stream.write(blob)
+            with zipfile.ZipFile(target) as archive:
+                archive.extractall(folder)
+        except Exception as exc:
+            return False, ("The hearing engine could not be fetched: " + str(exc)
+                           + ". There may be no build of it for this system. The "
+                             "speech-to-text API in the settings works instead.")
+    if folder not in sys.path:
+        sys.path.insert(0, folder)
+    say("The hearing engine is fetched. Now the model it reads.")
+    return True, ""
 
 
 def model_folder(config=None) -> str:
@@ -627,9 +719,11 @@ def install_engine(config=None, progress=None, size: str = "small") -> str:
     nothing has to be typed on a command line.
     """
     say = progress or (lambda _line: None)
-    missing = engine_missing_message()
-    if missing and not engine_present():
-        return missing
+    if not engine_present() or not microphone_present():
+        worked, why = install_packages(config, progress=say)
+        if not worked:
+            return why
+        say("The hearing engine is ready.")
     chosen = (size or model_size_of(config) or "small").strip()
     repo = MODEL_REPOS.get(chosen, MODEL_REPOS["small"])
     folder = os.path.join(model_folder(config), chosen)

@@ -4,6 +4,26 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.5.1 - 2026-12-21
+
+### Fixed
+
+- Nothing the program shows tells anyone to run pip or a command line any more.
+  When the hearing engine is missing, the message offers **Install hearing**,
+  and that button now fetches the engine itself - the packages are downloaded
+  and unpacked into the program's own folder, with no pip and no Python from
+  the person using it - then downloads the model and says when it is ready. If
+  there is no build of the engine for the machine, it says that in plain words
+  and points at the speech-to-text API.
+
+### Changed
+
+- Every platform is published again: the 32-bit Windows build, Linux x64, Linux
+  arm64 and macOS arm64 stay on GitHub, and the 32-bit build asks the app to
+  fetch the engine at first use because the engine has no 32-bit build of its
+  own. The 64-bit Windows setup carries the engine inside it. Only the 64-bit
+  Windows setup is sent to him.
+
 ## 6.5.0 - 2026-12-21
 
 ### Fixed

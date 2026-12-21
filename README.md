@@ -33,6 +33,10 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **6.5.1** makes Install hearing fetch the engine itself on any platform, with
+  no pip and no command line, and keeps every platform published while sending
+  him the 64-bit setup only.
+
 - **6.5.0** puts the hearing engine inside the 64-bit installer, so hearing
   works as soon as it is installed, adds **Install hearing** for the model, and
   makes a fallback to the Windows recogniser say so out loud instead of
@@ -440,8 +444,10 @@ Hearing is done by the best engine the machine has, in this order:
    the window, or `hearing install` in the console, into the program's own
    folder, with the progress shown and spoken; the small model is the default.
    It is accurate on an accent, which is why it comes first. In a copy of the
-   program built from source, the engine is
-   `python -m pip install faster-whisper sounddevice`.
+   program that does not carry the engine, **Install hearing** fetches the
+   engine as well: it downloads the packages and unpacks them into the program's
+   own folder, with no pip, no Python and no command line from the person using
+   it.
 2. **A speech-to-text API**, when one is set: `settings set stt_api_url
    https://your-address/v1` and `settings set stt_api_key YOUR_KEY`. Audio for
    that phrase is sent to that address and nowhere else.

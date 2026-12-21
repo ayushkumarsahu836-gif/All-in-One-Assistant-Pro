@@ -147,14 +147,36 @@ class EngineTests(unittest.TestCase):
 
     def test_the_engine_missing_message_says_what_to_do(self):
         said = hearing.engine_missing_message()
-        self.assertIn("not part of this copy", said)
+        self.assertIn("not in this copy of the program", said)
         self.assertIn("Install hearing", said)
+        self.assertNotIn("pip", said)
+
+    def test_nothing_the_person_sees_tells_them_to_run_pip(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = make_config(tmp)
+            for line in (hearing.describe(config), hearing.engine_missing_message(),
+                         hearing.install_engine(config),
+                         hearing.local_ready()[1]):
+                self.assertNotIn("pip install", line)
+                self.assertNotIn("python -m", line)
+
+    def test_the_engine_is_fetched_as_wheels_with_no_pip(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = make_config(tmp)
+            with mock.patch.object(hearing, "_wheel_url",
+                                   side_effect=OSError("no build for this system")):
+                worked, why = hearing.install_packages(config)
+        self.assertFalse(worked)
+        self.assertIn("could not be fetched", why)
+        self.assertNotIn("pip", why)
 
     def test_installing_without_the_engine_says_why(self):
         with tempfile.TemporaryDirectory() as tmp:
             config = make_config(tmp)
-            said = hearing.install_engine(config)
-        self.assertIn("not part of this copy", said)
+            with mock.patch.object(hearing, "install_packages",
+                                   return_value=(False, "no build for this system")):
+                said = hearing.install_engine(config)
+        self.assertIn("no build for this system", said)
 
     def test_the_models_folder_sits_beside_the_settings(self):
         with tempfile.TemporaryDirectory() as tmp:
