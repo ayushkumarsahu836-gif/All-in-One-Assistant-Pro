@@ -2,6 +2,16 @@
 
 Generated from the code with `python tools/make_command_list.py`.
 
+### Ai
+
+- `ask <question>`
+  Asks a model running on this computer, and speaks the answer.
+  Also: `question`, `poocho`
+
+- `models`
+  Lists the AI models on this computer, and which one is chosen.
+  Also: `aimodels`, `llms`
+
 ### Apps
 
 - `app <name>`
@@ -51,6 +61,10 @@ Generated from the code with `python tools/make_command_list.py`.
   Finds files by part of their name.
   Also: `khojo`
 
+- `folder <name>`
+  Opens a folder you name, or says which folders are there.
+  Also: `opendir`
+
 ### Help
 
 - `doctor`
@@ -89,6 +103,10 @@ Generated from the code with `python tools/make_command_list.py`.
   Adds a note, lists notes, shows or deletes one: note add milk
   Also: `notes`, `yaad`
 
+- `todo add <task> | todo list | todo done <n> | todo clear`
+  Adds to your to-do list, lists it, or marks one done: todo add call the trainer
+  Also: `task`, `tasks`, `kaam`
+
 ### Power
 
 - `lock`
@@ -122,7 +140,7 @@ Generated from the code with `python tools/make_command_list.py`.
   Also: `upgrade`, `updatecheck`
 
 - `voices`
-  Lists the voices this machine offers.
+  Lists the voices this machine offers, and which voice engines are ready.
   Also: `voicelist`
 
 ### System
@@ -137,11 +155,23 @@ Generated from the code with `python tools/make_command_list.py`.
 
 - `ip`
   Shows this computer's address on the local network.
-  Also: `ipaddress`, `network`
+  Also: `ipaddress`
+
+- `network`
+  Says whether this computer is on a network, its address, and the Wi-Fi name.
+  Also: `wifi`, `net`
+
+- `processes`
+  Lists the programs using the most memory right now.
+  Also: `procs`, `running`
 
 - `time`
   Reads out the date and the time.
   Also: `date`, `samay`
+
+- `today`
+  Reads out today's date and day of the week.
+  Also: `weekday`, `aaj`
 
 - `volume [up | down | mute]`
   Turns the sound up, down or off, a few steps at a time.
@@ -160,6 +190,16 @@ Generated from the code with `python tools/make_command_list.py`.
 - `timers`
   Lists the timers that are still running.
 
+### Tools
+
+- `calc <expression>`
+  Works out a sum: calc 12 * 8 + 3
+  Also: `maths`, `calculate`, `sum`
+
+- `count <text>`
+  Counts the words, characters and lines in what you type.
+  Also: `words`, `countwords`
+
 ### Voice
 
 - `bolo <text>`
@@ -176,4 +216,4 @@ Generated from the code with `python tools/make_command_list.py`.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 40 commands.
+Total: 49 commands.

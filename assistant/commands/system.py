@@ -28,6 +28,26 @@ def cmd_time(ctx, args):
     return ok(now.strftime("%A %d %B %Y, %H:%M") + "\n" + spoken.replace(" 0", " "))
 
 
+@registry.command(
+    "today",
+    "Reads out today's date and day of the week.",
+    "today",
+    category="system",
+    aliases=("weekday", "aaj"),
+)
+def cmd_today(ctx, args):
+    now = datetime.now()
+    return ok(
+        "Today is "
+        + now.strftime("%A")
+        + ", "
+        + now.strftime("%d %B %Y")
+        + ". That is day "
+        + str(now.timetuple().tm_yday)
+        + " of the year."
+    )
+
+
 def battery_state():
     """(percent, plugged in or None) or (None, None) when unknown."""
     if winutil.have_module("psutil"):
@@ -99,7 +119,7 @@ def cmd_disk(ctx, args):
     "Shows this computer's address on the local network.",
     "ip",
     category="system",
-    aliases=("ipaddress", "network"),
+    aliases=("ipaddress",),
 )
 def cmd_ip(ctx, args):
     address = winutil.local_ip()

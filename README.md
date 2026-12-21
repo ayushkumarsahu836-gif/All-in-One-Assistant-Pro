@@ -1,7 +1,8 @@
 # All-in-One Assistant Pro
 
-An assistant you talk to with your keyboard. You type a command, press Enter,
-and it answers out loud and on the screen at the same time.
+An all-in-one autonomous assistant for your day-to-day work. You type a
+sentence, it does the thing and says what it did, out loud and on the screen
+at the same time.
 
 It is written in Python, it is free, and it is meant to be changed by the
 people who use it.
@@ -22,10 +23,13 @@ to see the screen.
 - Understands ordinary sentences as well as command words: "what is the
   time", "set a timer for ten minutes", "open notepad", "how much disk space
   is free".
-- 40 commands: help, notes, timers, opening programs, listing folders,
-  searching the web, battery, disk space, network address, volume, the
-  settings screen, the update check, a self-check, and carefully guarded power
-  actions.
+- 49 commands: notes, a to-do list, timers, arithmetic, counting, opening
+  programs and folders, searching the web, the battery, disk space, the
+  network, running programs, the settings screen, the update check, a
+  self-check, and carefully guarded power actions.
+- `ask` sends a question to a language model running on your own computer
+  through Ollama, and speaks the answer. Nothing leaves the machine, and with
+  no model it says so instead of making something up.
 - A settings screen driven by numbers: voice on or off, which voice, speaking
   speed, and a spoken summary of everything. No mouse, no menus.
 - `update` asks GitHub whether a newer version exists and gives you the link.
@@ -52,7 +56,7 @@ Read this part before you trust the assistant with anything.
 
 ### Tested, and passing
 
-199 automated tests, run with Python 3.10.12 on Linux:
+253 automated tests, run with Python 3.10.12 on Linux:
 
 - the command registry: adding, aliases, duplicate protection, suggestions
 - the line parser, including Windows paths with backslashes and quoted words
@@ -61,7 +65,7 @@ Read this part before you trust the assistant with anything.
 - timers: reading "10", "90s", "1h30m", counting down, cancelling
 - speech: the queue, the text fallback when no voice exists, and a voice that
   fails halfway
-- every one of the 40 commands answers with words and does not crash when run
+- every one of the 49 commands answers with words and does not crash when run
   with no arguments
 - the sentence layer: plain questions, timers in words, opening programs and
   folders, volume and voice, and a check that nothing destructive is ever
@@ -76,6 +80,12 @@ Read this part before you trust the assistant with anything.
   written, and GitHub unreachable
 - `repeat`: nothing to repeat, repeating, and repeating twice without losing
   the original answer
+- the local AI layer, against a real HTTP server on this machine that speaks
+  the same two addresses as Ollama: the model list, a question and its answer,
+  a server that is not there, an error code, an answer that is not JSON, an
+  empty answer, and the `ask` command choosing one model by itself
+- the everyday tools: counting, arithmetic with its refusals, finding a folder,
+  the process list, the network lines, the day, and the to-do list
 - every safety gate: delete, shutdown, restart, lock and typing are refused by
   default, and each one asks for its typed word before it acts
 - the command loop: a blank line, an unknown command, an unreadable quotation
@@ -102,6 +112,11 @@ run on Windows:
   chosen voice is passed to the Windows voice
 - the update check on Windows. The reading of GitHub's answer is tested here;
   the request itself has only been made from this Linux machine
+- `ask` against a real Ollama with a real model. The client is tested against a
+  server of our own that speaks the same addresses; no model has answered
+- the Kokoro voice engine, which has never been run at all
+- `processes` on Windows, which reads tasklist, and `network` on Windows, which
+  reads netsh. Both are written but only the Linux paths have run
 
 If one of these does not work, open an issue. Say the command you typed and
 the words you got back. That is enough to start.
@@ -192,6 +207,67 @@ One command at a time, without the prompt:
 
     python main.py battery
 
+## Asking a local AI model
+
+`ask` talks to a model running on this computer, through Ollama. Nothing is
+sent to a company, there is no account and no key, and the assistant only
+knows the address `http://localhost:11434`, which is where Ollama listens.
+
+    ask how do I practise typing with a screen reader
+
+Setting it up, once:
+
+1. Install Ollama from https://ollama.com.
+2. Start it. It usually starts itself.
+3. Download a model, in a Command Prompt: `ollama pull llama3.2`
+4. Type `models` in the assistant to see what is there, then `menu`, then 5,
+   and choose one. Or type: `settings set ai_model llama3.2`
+
+If nothing is set up, `ask` says exactly that and tells you these steps. It
+never hangs: it gives up after `ai_timeout` seconds, 30 by default. It never
+pretends a model answered. The address can be changed with `menu`, then 6, so
+another program that speaks the same language can be used later.
+
+Only the Python standard library is used for this, so there is nothing to
+install for the assistant itself.
+
+## Everyday tools
+
+- `today` reads the day and the date, and which day of the year it is.
+- `todo add pay the bill`, `todo list`, `todo done 1`, `todo clear`. The list
+  is a file on your computer, separate from the notes.
+- `count how many words this is` gives words, characters, characters without
+  spaces, and lines.
+- `calc (12 + 8) * 3` works out arithmetic. It reads numbers, brackets, plus,
+  minus, times, divide, percent and powers, and refuses anything else, so it
+  cannot be talked into running code.
+- `folder downloads` opens a folder you name, and lists the folders that are
+  there when the name does not match one.
+- `processes` lists the ten programs using the most memory. It only looks;
+  nothing is closed.
+- `network` says whether this computer is on a network, its address, and the
+  Wi-Fi name.
+
+## Voice engines
+
+Four engines can speak, and the assistant picks the best one that works:
+
+1. `windows-sapi`, the Windows voice through pywin32. The fastest.
+2. `pyttsx3`, if you installed that package.
+3. `windows-powershell`, the built-in Windows voice. No package needed.
+4. `kokoro`, an open source voice that runs on your own machine.
+
+`voices` lists the engines and says which are ready, and why the others are
+not. `menu`, then 4, chooses one; automatic choice is the default, and if the
+chosen engine is not ready the assistant falls back instead of going quiet.
+
+The Kokoro engine is written but has never been run here: the package and its
+model files were not on the machine it was written on, and no model weights are
+included in this project. If you install `kokoro-onnx` and set `kokoro_model`
+and `kokoro_voices` to the two files it needs, the assistant will try it; if
+anything is missing it reports itself unavailable and uses another voice. The
+settings screen says "not available" with the reason rather than failing.
+
 The voice:
 
 - `speak off` prints answers without speaking them
@@ -213,6 +289,16 @@ voice ends with "The rest of the answer is on the screen". The full text is
 always printed.
 
 ## The command list
+
+### Ai
+
+- `ask <question>`
+  Asks a model running on this computer, and speaks the answer.
+  Also: `question`, `poocho`
+
+- `models`
+  Lists the AI models on this computer, and which one is chosen.
+  Also: `aimodels`, `llms`
 
 ### Apps
 
@@ -263,6 +349,10 @@ always printed.
   Finds files by part of their name.
   Also: `khojo`
 
+- `folder <name>`
+  Opens a folder you name, or says which folders are there.
+  Also: `opendir`
+
 ### Help
 
 - `doctor`
@@ -301,6 +391,10 @@ always printed.
   Adds a note, lists notes, shows or deletes one: note add milk
   Also: `notes`, `yaad`
 
+- `todo add <task> | todo list | todo done <n> | todo clear`
+  Adds to your to-do list, lists it, or marks one done: todo add call the trainer
+  Also: `task`, `tasks`, `kaam`
+
 ### Power
 
 - `lock`
@@ -334,7 +428,7 @@ always printed.
   Also: `upgrade`, `updatecheck`
 
 - `voices`
-  Lists the voices this machine offers.
+  Lists the voices this machine offers, and which voice engines are ready.
   Also: `voicelist`
 
 ### System
@@ -349,11 +443,23 @@ always printed.
 
 - `ip`
   Shows this computer's address on the local network.
-  Also: `ipaddress`, `network`
+  Also: `ipaddress`
+
+- `network`
+  Says whether this computer is on a network, its address, and the Wi-Fi name.
+  Also: `wifi`, `net`
+
+- `processes`
+  Lists the programs using the most memory right now.
+  Also: `procs`, `running`
 
 - `time`
   Reads out the date and the time.
   Also: `date`, `samay`
+
+- `today`
+  Reads out today's date and day of the week.
+  Also: `weekday`, `aaj`
 
 - `volume [up | down | mute]`
   Turns the sound up, down or off, a few steps at a time.
@@ -372,6 +478,16 @@ always printed.
 - `timers`
   Lists the timers that are still running.
 
+### Tools
+
+- `calc <expression>`
+  Works out a sum: calc 12 * 8 + 3
+  Also: `maths`, `calculate`, `sum`
+
+- `count <text>`
+  Counts the words, characters and lines in what you type.
+  Also: `words`, `countwords`
+
 ### Voice
 
 - `bolo <text>`
@@ -388,7 +504,7 @@ always printed.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 40 commands.
+Total: 49 commands.
 
 ## Safety: what is off by default
 
@@ -403,6 +519,14 @@ Off until you turn it on, and each still asks for a typed word:
   vanishing.
 - `type`. Turn it on with `settings set allow_typing yes`. It types into
   whichever window has focus, so it asks first.
+
+What this assistant will not do, and why: it does not shut down, restart,
+lock, delete, or type into another window until you turn that on, and even then
+it asks for a typed word first. It does not run programs on your behalf, change
+its own code, or send anything anywhere without being asked. That is not a
+refusal to help; it is what makes it safe to leave open while you work. Every
+other command it has runs without asking, because it only reads, counts,
+speaks, or opens something you named.
 
 Never enabled in this version:
 
@@ -424,8 +548,11 @@ as well as printed:
 1. Voice: on or off
 2. Voice to use: which of the voices on this machine
 3. Speaking speed: minus 10 to 10, zero is normal
-4. Read out every setting, with what each one does
-5. Close the settings screen
+4. Voice engine: which of the four speaks
+5. AI model: which local model answers `ask`
+6. AI server: the address the model listens on
+7. Read out every setting, with what each one does
+8. Close the settings screen
 
 Type a number, press Enter. Every choice is confirmed out loud, and an empty
 answer closes the screen without changing anything. `voices` lists the voices
@@ -522,7 +649,8 @@ Notes:
 
     python -m unittest discover -s tests -t . -v
 
-199 tests. They need no Windows, no network and no extra packages. One test is
+253 tests. They need no Windows, no internet and no extra packages. The AI
+tests start a small server of their own on this machine. One test is
 skipped when send2trash is already installed, because it checks the message
 shown when that package is missing.
 
@@ -551,6 +679,11 @@ shown when that package is missing.
 - `assistant/nlu.py` understands ordinary sentences and turns them into
   commands.
 - `assistant/updates.py` reads the project's releases and compares versions.
+- `assistant/ai.py` talks to a model running on this computer.
+- `assistant/commands/ai_cmd.py` is `ask` and `models`.
+- `assistant/commands/todo_cmd.py` is the to-do list.
+- `assistant/commands/tools_cmd.py` is counting, arithmetic, folders,
+  processes and the network.
 - `assistant/commands/menu_cmd.py` is the settings screen.
 - `assistant/commands/doctor_cmd.py` is the self-check.
 - `assistant/cli.py` is the prompt, the loop and the error handling.

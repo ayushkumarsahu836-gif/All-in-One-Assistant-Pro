@@ -16,12 +16,18 @@ DEFAULTS: Dict[str, Any] = {
     "speech_voice": "",
     "speech_rate": 0,
     "speech_volume": 100,
+    "ai_endpoint": "http://localhost:11434",
+    "ai_model": "",
+    "ai_timeout": 30,
+    "speech_backend": "",
+    "kokoro_model": "",
+    "kokoro_voices": "",
     "allow_power_actions": False,
     "allow_file_delete": False,
     "allow_typing": False,
 }
 
-INT_RANGES = {"speech_rate": (-10, 10), "speech_volume": (0, 100)}
+INT_RANGES = {"speech_rate": (-10, 10), "speech_volume": (0, 100), "ai_timeout": (5, 300)}
 
 
 def default_config_dir() -> Path:

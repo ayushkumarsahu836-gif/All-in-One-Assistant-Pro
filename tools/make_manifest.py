@@ -70,6 +70,12 @@ PURPOSES = {
     "tests/test_doctor.py": "Tests for the self-check.",
     "tests/test_repeat.py": "Tests for repeating the last answer, and for the sentence list.",
     "tests/test_timer_restore.py": "Tests for timers that survive a restart.",
+    "assistant/ai.py": "Talking to a language model that runs on this computer.",
+    "assistant/commands/ai_cmd.py": "The ask and models commands.",
+    "assistant/commands/todo_cmd.py": "The to-do list.",
+    "assistant/commands/tools_cmd.py": "Counting, arithmetic, folders, processes and the network.",
+    "tests/test_ai.py": "Tests for the local AI layer, against a server of their own.",
+    "tests/test_tools.py": "Tests for the everyday tools and the to-do list.",
 }
 
 

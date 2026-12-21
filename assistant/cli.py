@@ -40,11 +40,16 @@ def build_context(
             enabled=bool(config.get("speech_enabled")),
             rate=int(config.get("speech_rate")),
             volume=int(config.get("speech_volume")),
+            voice=str(config.get("speech_voice") or ""),
+            preferred=str(config.get("speech_backend") or ""),
+            kokoro_model=str(config.get("kokoro_model") or ""),
+            kokoro_voices=str(config.get("kokoro_voices") or ""),
         )
     context = Context(
         config=config,
         speaker=speaker,
         notes=NoteStore(config.path.parent / "notes.json"),
+        todos=NoteStore(config.path.parent / "todos.json"),
         timers=TimerManager(lambda message: None),
         out=out,
         input_func=input_func,

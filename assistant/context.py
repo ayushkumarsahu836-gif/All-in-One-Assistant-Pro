@@ -17,6 +17,7 @@ class Context:
     config: Config
     speaker: Speaker
     notes: NoteStore
+    todos: NoteStore
     timers: TimerManager
     out: Callable[[str], None] = print
     input_func: Callable[[str], str] = input

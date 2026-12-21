@@ -4,6 +4,7 @@ import unittest
 from unittest import mock
 
 from assistant import speech
+from assistant.commands import menu_cmd
 from assistant.cli import dispatch
 from tests.helpers import make_context
 
@@ -15,7 +16,7 @@ class MenuTests(unittest.TestCase):
             result = dispatch("menu", [], context)
         self.assertTrue(result.ok, result.text)
         screen = "\n".join(output)
-        for number in ("1.", "2.", "3.", "4.", "5."):
+        for number in ("1.", "2.", "3.", "4.", "5.", "6.", "7.", "8."):
             self.assertIn(number, screen)
         self.assertIn("Voice:", screen)
 
@@ -29,7 +30,7 @@ class MenuTests(unittest.TestCase):
 
     def test_the_voice_can_be_turned_off_and_saved(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, output, _scripted = make_context(tmp, answers=["1", "5"])
+            context, output, _scripted = make_context(tmp, answers=["1", "8"])
             dispatch("menu", [], context)
             self.assertFalse(context.speaker.enabled)
             self.assertFalse(context.config.get("speech_enabled"))
@@ -39,23 +40,23 @@ class MenuTests(unittest.TestCase):
 
     def test_the_speed_is_stored_and_bounded(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, _output, _scripted = make_context(tmp, answers=["3", "4", "5"])
+            context, _output, _scripted = make_context(tmp, answers=["3", "4", "8"])
             dispatch("menu", [], context)
             self.assertEqual(context.config.get("speech_rate"), 4)
         with tempfile.TemporaryDirectory() as tmp:
-            context, _output, _scripted = make_context(tmp, answers=["3", "99", "5"])
+            context, _output, _scripted = make_context(tmp, answers=["3", "99", "8"])
             dispatch("menu", [], context)
             self.assertEqual(context.config.get("speech_rate"), 0)
 
     def test_slower_and_faster_words_work(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, _output, _scripted = make_context(tmp, answers=["3", "faster", "5"])
+            context, _output, _scripted = make_context(tmp, answers=["3", "faster", "8"])
             dispatch("menu", [], context)
         self.assertEqual(context.config.get("speech_rate"), 1)
 
     def test_the_summary_reads_every_setting(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, output, _scripted = make_context(tmp, answers=["4", "5"])
+            context, output, _scripted = make_context(tmp, answers=["7", "8"])
             dispatch("menu", [], context)
         joined = "\n".join(output)
         for key in context.config.keys():
@@ -63,20 +64,20 @@ class MenuTests(unittest.TestCase):
 
     def test_an_unknown_number_asks_again(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, output, _scripted = make_context(tmp, answers=["9", "5"])
+            context, output, _scripted = make_context(tmp, answers=["9", "8"])
             dispatch("menu", [], context)
         self.assertTrue(any("number from 1 to" in line for line in output))
 
     def test_a_machine_with_no_voice_choice_says_so(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, output, _scripted = make_context(tmp, answers=["2", "5"])
+            context, output, _scripted = make_context(tmp, answers=["2", "8"])
             with mock.patch.object(speech, "list_voices", return_value=[]):
                 dispatch("menu", [], context)
         self.assertTrue(any("does not offer a choice of voice" in line for line in output))
 
     def test_a_voice_can_be_chosen_from_a_list(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, output, _scripted = make_context(tmp, answers=["2", "2", "5"])
+            context, output, _scripted = make_context(tmp, answers=["2", "2", "8"])
             with mock.patch.object(speech, "list_voices", return_value=["David", "Zira"]):
                 dispatch("menu", [], context)
             self.assertEqual(context.config.get("speech_voice"), "Zira")
@@ -86,7 +87,7 @@ class MenuTests(unittest.TestCase):
 
     def test_a_voice_number_off_the_list_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, output, _scripted = make_context(tmp, answers=["2", "7", "5"])
+            context, output, _scripted = make_context(tmp, answers=["2", "7", "8"])
             with mock.patch.object(speech, "list_voices", return_value=["David"]):
                 dispatch("menu", [], context)
             self.assertEqual(context.config.get("speech_voice"), "")
@@ -94,7 +95,7 @@ class MenuTests(unittest.TestCase):
 
     def test_the_screen_never_needs_a_mouse(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, output, scripted = make_context(tmp, answers=["1", "1", "5"])
+            context, output, scripted = make_context(tmp, answers=["1", "1", "8"])
             dispatch("menu", [], context)
         self.assertTrue(scripted.prompts)
         self.assertTrue(all(prompt.endswith(": ") or "Number" in prompt for prompt in scripted.prompts))
@@ -116,7 +117,63 @@ class VoicesCommandTests(unittest.TestCase):
             with mock.patch.object(speech, "list_voices", return_value=[]):
                 result = dispatch("voices", [], context)
         self.assertTrue(result.ok)
-        self.assertIn("does not report a list of voices", result.text)
+        self.assertIn("does not report a list of voice names", result.text)
+
+
+
+
+class EngineAndModelTests(unittest.TestCase):
+    def test_the_engine_list_marks_what_is_ready(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp, answers=["4", "8"])
+            dispatch("menu", [], context)
+        joined = "\n".join(output)
+        self.assertIn("Voice engines", joined)
+        self.assertIn("kokoro", joined)
+        self.assertIn("not available", joined)
+
+    def test_choosing_an_engine_is_saved(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp, answers=["4", "1", "8"])
+            dispatch("menu", [], context)
+            self.assertEqual(context.config.get("speech_backend"), "windows-sapi")
+
+    def test_an_engine_that_is_not_ready_says_so(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp, answers=["4", "4", "8"])
+            dispatch("menu", [], context)
+        self.assertTrue(any("not ready" in line for line in output), output)
+
+    def test_the_model_list_comes_from_the_server(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp, answers=["5", "2", "8"])
+            with mock.patch.object(menu_cmd.ai, "models", return_value=["llama3.2", "qwen2.5"]):
+                dispatch("menu", [], context)
+            self.assertEqual(context.config.get("ai_model"), "qwen2.5")
+        self.assertTrue(any("llama3.2" in line for line in output))
+
+    def test_no_model_list_is_explained_not_crashed(self):
+        from assistant.ai import AIError
+
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp, answers=["5", "8"])
+            with mock.patch.object(menu_cmd.ai, "models", side_effect=AIError("nothing answered at http://localhost:11434")):
+                result = dispatch("menu", [], context)
+        self.assertTrue(result.ok)
+        self.assertTrue(any("No model list could be read" in line for line in output), output)
+
+    def test_the_server_address_is_checked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp, answers=["6", "not an address", "8"])
+            dispatch("menu", [], context)
+        self.assertEqual(context.config.get("ai_endpoint"), "http://localhost:11434")
+        self.assertTrue(any("does not start with http" in line for line in output))
+
+    def test_the_server_address_can_be_changed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp, answers=["6", "http://127.0.0.1:1234", "8"])
+            dispatch("menu", [], context)
+            self.assertEqual(context.config.get("ai_endpoint"), "http://127.0.0.1:1234")
 
 
 if __name__ == "__main__":

@@ -8,11 +8,11 @@ from __future__ import annotations
 
 from typing import List
 
-from .. import speech
+from .. import ai, speech
 from ..registry import registry
 from ..result import fail, ok
 
-CHOICES = 5
+CHOICES = 8
 
 
 def voice_state(ctx) -> str:
@@ -24,6 +24,19 @@ def voice_name(ctx) -> str:
     return chosen if chosen else "the default voice"
 
 
+def engine_name(ctx) -> str:
+    chosen = str(ctx.config.get("speech_backend") or "")
+    running = ctx.speaker.backend.name
+    if chosen:
+        return chosen + " (chosen), running now: " + running
+    return "automatic, running now: " + running
+
+
+def model_name(ctx) -> str:
+    chosen = str(ctx.config.get("ai_model") or "").strip()
+    return chosen if chosen else "none chosen yet"
+
+
 def screen_text(ctx) -> str:
     """The whole screen, as words, in the order it is spoken."""
     return "\n".join(
@@ -32,8 +45,11 @@ def screen_text(ctx) -> str:
             "  1. Voice: " + voice_state(ctx),
             "  2. Voice to use: " + voice_name(ctx),
             "  3. Speaking speed: " + str(ctx.config.get("speech_rate")),
-            "  4. Read out every setting",
-            "  5. Close the settings screen",
+            "  4. Voice engine: " + engine_name(ctx),
+            "  5. AI model: " + model_name(ctx),
+            "  6. AI server: " + str(ctx.config.get("ai_endpoint")),
+            "  7. Read out every setting",
+            "  8. Close the settings screen",
         ]
     )
 
@@ -113,6 +129,71 @@ def _choose_rate(ctx) -> str:
     return message
 
 
+def _choose_engine(ctx) -> str:
+    rows = speech.describe_backends(
+        rate=int(ctx.config.get("speech_rate")),
+        volume=int(ctx.config.get("speech_volume")),
+        voice=str(ctx.config.get("speech_voice") or ""),
+        kokoro_model=str(ctx.config.get("kokoro_model") or ""),
+        kokoro_voices=str(ctx.config.get("kokoro_voices") or ""),
+    )
+    lines = ["Voice engines. Type the number you want, or 0 for automatic."]
+    for index, (name, available, reason) in enumerate(rows, start=1):
+        state = "ready" if available else "not available: " + reason
+        lines.append("  " + str(index) + ". " + name + ", " + state)
+    ctx.emit("\n".join(lines))
+    answer = ctx.ask("Engine number: ").strip()
+    if not answer:
+        return "Nothing was changed."
+    if answer == "0":
+        return "Using automatic choice. " + _save(ctx, "speech_backend", "")
+    if not answer.isdigit() or not 1 <= int(answer) <= len(rows):
+        return "That is not one of the numbers on the screen. Nothing was changed."
+    name, available, reason = rows[int(answer) - 1]
+    message = _save(ctx, "speech_backend", name)
+    if available:
+        message += " It takes effect when you start the assistant again."
+    else:
+        message += " That engine is not ready (" + reason + "), so the automatic choice will be used until it is."
+    return message
+
+
+def _choose_model(ctx) -> str:
+    endpoint = ai.endpoint_of(ctx.config.get("ai_endpoint"))
+    try:
+        available = ai.models(endpoint)
+    except ai.AIError as exc:
+        return (
+            "No model list could be read: "
+            + str(exc)
+            + ". "
+            + ai.SETUP_HINT
+            + ". Nothing was changed."
+        )
+    if not available:
+        return "The server at " + endpoint + " has no model downloaded. " + ai.SETUP_HINT + ". Nothing was changed."
+    lines = ["Models on this computer. Type the number you want."]
+    for index, name in enumerate(available, start=1):
+        lines.append("  " + str(index) + ". " + name)
+    ctx.emit("\n".join(lines))
+    answer = ctx.ask("Model number: ").strip()
+    if not answer:
+        return "Nothing was changed."
+    if not answer.isdigit() or not 1 <= int(answer) <= len(available):
+        return "That is not one of the numbers on the screen. Nothing was changed."
+    return "Chosen. " + _save(ctx, "ai_model", available[int(answer) - 1])
+
+
+def _choose_endpoint(ctx) -> str:
+    ctx.emit("The address of the model server. The usual one is http://localhost:11434. Press Enter to leave it as it is.")
+    answer = ctx.ask("Address: ").strip()
+    if not answer:
+        return "Nothing was changed."
+    if not answer.lower().startswith(("http://", "https://")):
+        return "That address does not start with http:// or https://. Nothing was changed."
+    return _save(ctx, "ai_endpoint", answer)
+
+
 def _read_everything(ctx) -> str:
     from .core import SETTING_HELP
 
@@ -140,9 +221,9 @@ def cmd_menu(ctx, args):
     while True:
         ctx.emit(screen_text(ctx))
         answer = ctx.ask("Number: ").strip().lower()
-        if answer in {"", "5", "close", "exit", "quit", "band"}:
+        if answer in {"", "8", "close", "exit", "quit", "band"}:
             break
-        made_a_change = answer in {"1", "2", "3"}
+        made_a_change = answer in {"1", "2", "3", "4", "5", "6"}
         if answer == "1":
             said = _toggle_voice(ctx)
         elif answer == "2":
@@ -150,6 +231,12 @@ def cmd_menu(ctx, args):
         elif answer == "3":
             said = _choose_rate(ctx)
         elif answer == "4":
+            said = _choose_engine(ctx)
+        elif answer == "5":
+            said = _choose_model(ctx)
+        elif answer == "6":
+            said = _choose_endpoint(ctx)
+        elif answer == "7":
             said = _read_everything(ctx)
         else:
             said = "Please type a number from 1 to " + str(CHOICES) + "."
@@ -166,21 +253,29 @@ def cmd_menu(ctx, args):
 
 @registry.command(
     "voices",
-    "Lists the voices this machine offers.",
+    "Lists the voices this machine offers, and which voice engines are ready.",
     "voices",
     category="settings",
     aliases=("voicelist",),
 )
 def cmd_voices(ctx, args):
     names = speech.list_voices()
-    if not names:
-        return ok(
-            "This machine does not report a list of voices. "
-            "On Windows the list comes from the installed voices; "
-            "elsewhere the assistant uses whatever voice it found."
-        )
-    lines = ["Voices on this machine:"]
-    for name in names:
-        lines.append("  " + name)
-    lines.append("Choose one with: menu, then 2.")
-    return ok("\n".join(lines))
+    rows = speech.describe_backends(
+        rate=int(ctx.config.get("speech_rate")),
+        volume=int(ctx.config.get("speech_volume")),
+        voice=str(ctx.config.get("speech_voice") or ""),
+        kokoro_model=str(ctx.config.get("kokoro_model") or ""),
+        kokoro_voices=str(ctx.config.get("kokoro_voices") or ""),
+    )
+    lines = ["Voice engines on this machine:"]
+    for name, available, reason in rows:
+        lines.append("  " + name + ": " + ("ready" if available else "not available, " + reason))
+    lines.append("")
+    if names:
+        lines.append("Voices offered by Windows:")
+        for name in names:
+            lines.append("  " + name)
+    else:
+        lines.append("This machine does not report a list of voice names.")
+    lines.append("Choose an engine with menu, then 4. Choose a voice with menu, then 2.")
+    return ok("\n".join(lines), speak="The voice engines are on the screen.")

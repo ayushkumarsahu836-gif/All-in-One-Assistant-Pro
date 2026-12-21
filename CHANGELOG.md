@@ -4,6 +4,38 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 1.3.0 - 2026-12-21
+
+### Added
+
+- `ask`, a local AI layer. It talks to a model running on this computer through
+  Ollama at http://localhost:11434, and speaks the answer. Standard library
+  only, no key and no account, nothing sent anywhere. With no server or no
+  model it says so, gives the setup steps, gives up after a timeout, and never
+  invents an answer.
+- `models`, which lists the local models and the one in use, and the settings
+  screen items to choose a model and to change the server address.
+- A Kokoro voice engine option, for an open source voice that runs locally,
+  with the automatic fallback chain and a clear "not available, and why" line
+  in the settings screen. No model weights are included. Unverified here.
+- Everyday commands: `today`, `todo` (add, list, done, clear), `count`,
+  `calc` (a small arithmetic parser, no eval), `folder`, `processes` and
+  `network`.
+- 54 more automated tests: the AI client against a real local HTTP server, the
+  everyday tools, the new settings screen items, and the voice engines. 253 in
+  total.
+
+### Changed
+
+- The project is described as an all-in-one autonomous assistant for
+  day-to-day work, in the repository description and the first lines of the
+  README. The repository name and the package name are unchanged.
+- `ip` no longer answers to the alias `network`, because `network` is now a
+  command of its own.
+- The settings screen has eight items instead of five.
+- The README has one plain paragraph on what the assistant will not do without
+  permission, and why that is what makes it safe to leave open.
+
 ## 1.2.0 - 2026-12-21
 
 ### Added

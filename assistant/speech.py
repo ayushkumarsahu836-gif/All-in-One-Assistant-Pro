@@ -6,10 +6,15 @@ with text only, and says so once in the log.
 """
 from __future__ import annotations
 
+import os
 import queue
 import re
+import shutil
+import subprocess
+import tempfile
 import threading
-from typing import Optional
+import wave
+from typing import List, Optional, Tuple
 
 from . import winutil
 
@@ -105,29 +110,117 @@ class Pyttsx3Backend(Backend):
             pass
 
 
-def detect_backend(rate: int = 0, volume: int = 100, voice: str = "") -> Backend:
-    """Pick the best voice this machine offers."""
-    if winutil.have_module("win32com"):
-        try:
-            import win32com.client  # type: ignore  # noqa: F401
+class KokoroBackend(Backend):
+    """Kokoro, an open source voice that runs on this computer.
 
-            backend = Pywin32Backend(rate, volume, voice)
-            if backend.available:
-                return backend
-        except Exception:
+    The package and its model files are not installed on the machine this was
+    written on, so this backend has never been run. Everything about it fails
+    safe: if the package, the model files or the sound player are missing, it
+    reports itself unavailable with the reason, and the assistant falls back to
+    another voice instead of going quiet.
+    """
+
+    name = "kokoro"
+
+    def __init__(self, rate: int = 0, volume: int = 100, voice: str = "",
+                 model_path: str = "", voices_path: str = "") -> None:
+        self.rate = int(rate)
+        self.volume = int(volume)
+        self.voice = voice or ""
+        self._engine = None
+        self.available = False
+        self.problem = ""
+        if not (model_path and voices_path):
+            self.problem = "no Kokoro model files are set (kokoro_model and kokoro_voices)"
+            return
+        if not (os.path.exists(model_path) and os.path.exists(voices_path)):
+            self.problem = "the Kokoro model files were not found"
+            return
+        try:
+            import kokoro_onnx  # type: ignore
+
+            self._engine = kokoro_onnx.Kokoro(model_path, voices_path)
+            self.available = True
+        except Exception as exc:  # a package that is missing or has changed
+            self.problem = "Kokoro could not start: " + str(exc)
+
+    def speak(self, text: str) -> None:
+        if self._engine is None:
+            raise RuntimeError("Kokoro is not ready")
+        speed = max(0.5, min(2.0, 1.0 + self.rate * 0.05))
+        samples, sample_rate = self._engine.create(
+            text, voice=self.voice or "af_sarah", speed=speed, lang="en-us"
+        )
+        play_samples(samples, sample_rate, self.volume)
+
+
+def play_samples(samples, sample_rate: int, volume: int = 100) -> None:
+    """Play a list of samples through a temporary WAV file, and wait for it."""
+    import array
+
+    scale = max(0, min(100, int(volume))) / 100.0
+    frames = array.array("h")
+    for value in samples:
+        clipped = max(-1.0, min(1.0, float(value) * scale))
+        frames.append(int(clipped * 32767))
+    handle, path = tempfile.mkstemp(suffix=".wav", prefix="assistant-kokoro-")
+    os.close(handle)
+    try:
+        with wave.open(path, "wb") as stream:
+            stream.setnchannels(1)
+            stream.setsampwidth(2)
+            stream.setframerate(int(sample_rate))
+            stream.writeframes(frames.tobytes())
+        if winutil.is_windows():
+            import winsound
+
+            winsound.PlaySound(path, winsound.SND_FILENAME)
+            return
+        for player in ("afplay", "aplay", "paplay"):
+            exe = shutil.which(player)
+            if exe:
+                subprocess.run([exe, path], capture_output=True, timeout=600)
+                return
+        raise RuntimeError("no program was found to play the sound")
+    finally:
+        try:
+            os.unlink(path)
+        except OSError:
             pass
-    if winutil.have_module("pyttsx3"):
-        backend = Pyttsx3Backend(rate, volume, voice)
-        if backend.available:
-            return backend
-    if winutil.is_windows():
-        backend = PowerShellBackend(rate, volume, voice)
-        if backend.available:
+
+
+BACKENDS = ("windows-sapi", "pyttsx3", "windows-powershell", "kokoro")
+
+
+def _build_backend(name: str, rate: int, volume: int, voice: str,
+                   kokoro_model: str, kokoro_voices: str) -> Optional[Backend]:
+    if name == "kokoro":
+        return KokoroBackend(rate, volume, voice, kokoro_model, kokoro_voices)
+    if name == "windows-sapi":
+        return Pywin32Backend(rate, volume, voice)
+    if name == "pyttsx3":
+        return Pyttsx3Backend(rate, volume, voice)
+    if name == "windows-powershell":
+        return PowerShellBackend(rate, volume, voice)
+    return None
+
+
+def detect_backend(rate: int = 0, volume: int = 100, voice: str = "",
+                   preferred: str = "", kokoro_model: str = "",
+                   kokoro_voices: str = "") -> Backend:
+    """Pick the voice to use, trying the chosen one first."""
+    order = list(BACKENDS)
+    if preferred in order:
+        order.remove(preferred)
+        order.insert(0, preferred)
+    for name in order:
+        backend = _build_backend(name, rate, volume, voice, kokoro_model, kokoro_voices)
+        if backend is not None and backend.available:
             return backend
     return NullBackend()
 
 
-def list_voices() -> list:
+def list_voices() -> List[str]:
     """The voices this machine offers by name. Empty when it cannot say."""
     if not winutil.is_windows():
         return []
@@ -140,6 +233,22 @@ def list_voices() -> list:
     if code != 0:
         return []
     return [line.strip() for line in out.splitlines() if line.strip()]
+
+
+def describe_backends(rate: int = 0, volume: int = 100, voice: str = "",
+                      kokoro_model: str = "", kokoro_voices: str = "") -> List[Tuple[str, bool, str]]:
+    """(name, available, reason) for every voice engine, for the settings screen."""
+    rows: List[Tuple[str, bool, str]] = []
+    for name in BACKENDS:
+        backend = _build_backend(name, rate, volume, voice, kokoro_model, kokoro_voices)
+        if backend is None:
+            rows.append((name, False, "unknown engine"))
+            continue
+        reason = getattr(backend, "problem", "")
+        if not backend.available and not reason:
+            reason = "not available on this machine"
+        rows.append((name, bool(backend.available), reason))
+    return rows
 
 
 class Pywin32Backend(Backend):
@@ -182,8 +291,12 @@ class Speaker:
     """A queue in front of one voice."""
 
     def __init__(self, backend: Optional[Backend] = None, enabled: bool = True,
-                 rate: int = 0, volume: int = 100, voice: str = "") -> None:
-        self.backend = backend if backend is not None else detect_backend(rate, volume, voice)
+                 rate: int = 0, volume: int = 100, voice: str = "",
+                 preferred: str = "", kokoro_model: str = "",
+                 kokoro_voices: str = "") -> None:
+        self.backend = backend if backend is not None else detect_backend(
+            rate, volume, voice, preferred, kokoro_model, kokoro_voices
+        )
         self.enabled = bool(enabled) and self.backend.available
         self._queue: "queue.Queue[Optional[str]]" = queue.Queue()
         self._idle = threading.Event()
