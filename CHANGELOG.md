@@ -4,6 +4,32 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 5.0.0 - 2026-12-21
+
+### Added
+
+- A real window, which is now what starts when the assistant is opened. An
+  answer area, a command field with Enter to send, and buttons for Send, Stop
+  speaking, Settings, Check for updates and Close, with a menu bar for File,
+  Settings and Help. Standard Qt widgets, so Windows hands them to NVDA and
+  JAWS as ordinary controls rather than a drawn surface.
+- The settings inside the window: voice on or off, the voice to use, the
+  speaking speed, the voice engine, the AI model, the provider, the assistant's
+  name, the role, check for updates, and read every setting. Voice, voice to
+  use, engine, provider and role are lists moved through with the arrow keys;
+  speed is a number box; name and model are text fields. Tab order is set
+  explicitly and a test walks it. Every control carries an accessible name.
+- Keys in the window: Ctrl+U for updates, Ctrl+, for settings, Ctrl+Shift+V for
+  the voice, Ctrl+R to read every setting, F1 for the command list, F9 for the
+  version, Ctrl+Q to close.
+- `python main.py --console` still gives the console, and a machine without the
+  window toolkit falls back to it on its own.
+
+### Changed
+
+- The build installs PySide6 and bundles it, so the single file carries the
+  window. That is why the installer is larger.
+
 ## 4.3.0 - 2026-12-21
 
 ### Added

@@ -1,3 +1,6 @@
+# The window needs PySide6. The console works without it.
+#   pip install pyside6-essentials
+#
 # All-in-One Assistant Pro needs NO packages to start.
 # Everything above this line is the Python standard library only.
 #

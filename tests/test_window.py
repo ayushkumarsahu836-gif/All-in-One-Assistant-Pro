@@ -1,0 +1,137 @@
+"""Tests for the window: real controls, keyboard order, and the settings inside it."""
+import os
+import pathlib
+import tempfile
+import unittest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from assistant import roles, window
+from assistant.commands import load_all
+from assistant.config import Config
+
+load_all()
+
+needs_window = unittest.skipUnless(window.AVAILABLE, "no window toolkit on this machine")
+
+
+def build(tmpdir):
+    from PySide6.QtWidgets import QApplication
+
+    app = QApplication.instance() or QApplication([])
+    config = Config.load(str(pathlib.Path(tmpdir) / "config.json"))
+    context = window.build_context_for_window(config, app)
+    return app, context, window.AssistantWindow(context)
+
+
+@needs_window
+class WindowTests(unittest.TestCase):
+    def test_the_window_opens_with_its_parts_labelled(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            self.assertIn(roles.DEFAULT_NAME, win.windowTitle())
+            self.assertTrue(win.answers.isReadOnly())
+            self.assertEqual(win.answers.accessibleName(), "Answers")
+            self.assertEqual(win.command.accessibleName(), "Command")
+            self.assertEqual([action.text() for action in win.menuBar().actions()],
+                             ["&File", "&Settings", "&Help"])
+
+    def test_every_button_is_reachable_and_named(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            for button in (win.send, win.stop, win.settings_button, win.updates_button,
+                           win.quit_button):
+                self.assertTrue(button.isEnabled())
+                self.assertTrue(button.accessibleName())
+                self.assertIn("&", button.text())
+
+    def test_a_typed_command_answers_in_the_window(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            win.command.setText("time")
+            win.run_typed_command()
+            self.assertEqual(win.command.text(), "")
+            self.assertIn("2026", win.answers.toPlainText())
+
+    def test_the_update_check_is_in_the_menu_with_a_key_and_on_a_button(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            self.assertEqual(win.action_updates.shortcut().toString(), "Ctrl+U")
+            self.assertEqual(win.updates_button.accessibleName(), "Check for updates")
+            self.assertEqual(win.action_settings.shortcut().toString(), "Ctrl+,")
+            self.assertEqual(win.action_help.shortcut().toString(), "F1")
+
+    def test_settings_can_be_read_and_saved_from_the_window(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            dialog = window.SettingsDialog(win, context)
+            dialog.name.setText("Gita")
+            dialog.role.setCurrentText("developer")
+            dialog.rate.setValue(3)
+            dialog.voice.setChecked(False)
+            self.assertEqual(dialog.save(), [])
+            self.assertEqual(context.config.get("assistant_name"), "Gita")
+            self.assertEqual(context.config.get("role"), "developer")
+            self.assertEqual(context.config.get("speech_rate"), 3)
+            self.assertFalse(context.config.get("speech_enabled"))
+
+    def test_the_role_is_a_list_you_move_through_with_arrows(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            dialog = window.SettingsDialog(win, context)
+            self.assertEqual(dialog.role.count(), len(roles.ROLES))
+            dialog.role.setCurrentIndex(1)
+            self.assertEqual(dialog.role.currentText(), "developer")
+            self.assertTrue(dialog.role_note.text())
+
+    def test_every_settings_control_has_a_label_and_a_place_in_the_tab_order(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            dialog = window.SettingsDialog(win, context)
+            controls = [dialog.voice, dialog.voice_name, dialog.rate, dialog.engine,
+                        dialog.model, dialog.provider, dialog.name, dialog.role,
+                        dialog.updates]
+            for control in controls:
+                self.assertTrue(control.accessibleName(), control.__class__.__name__)
+            # Tab from the first control must reach the others in this order.
+            dialog.voice.setFocus()
+            seen = [dialog.focusWidget()] if dialog.focusWidget() in controls else []
+            for _step in range(60):
+                dialog.focusNextChild()
+                widget = dialog.focusWidget()
+                if widget in controls and widget not in seen:
+                    seen.append(widget)
+                if len(seen) == len(controls):
+                    break
+            self.assertEqual(seen, controls)
+
+    def test_the_role_is_saved_as_a_word_not_a_number(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            dialog = window.SettingsDialog(win, context)
+            dialog.role.setCurrentIndex(dialog.role.findText("researcher"))
+            self.assertEqual(dialog.values()["role"], "researcher")
+
+    def test_the_name_is_a_text_field_that_accepts_typing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            dialog = window.SettingsDialog(win, context)
+            self.assertFalse(dialog.name.isReadOnly())
+            dialog.name.setText("Sathi")
+            self.assertEqual(dialog.values()["assistant_name"], "Sathi")
+
+
+class LaunchTests(unittest.TestCase):
+    def test_the_console_is_still_there_when_it_is_asked_for(self):
+        import main
+
+        self.assertEqual(main.start(["--console", "version"]), 0)
+
+    def test_a_command_on_the_command_line_never_opens_a_window(self):
+        import main
+
+        self.assertEqual(main.start(["version"]), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

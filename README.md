@@ -33,6 +33,12 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **5.0.0** is a window, not a console. Standard labelled controls, a menu bar,
+  Tab and Shift+Tab between fields, arrows inside a list, Enter or Space to
+  activate, and the settings inside the window: voice, voice to use, speed,
+  engine, model, provider, its name, the role, check for updates, read every
+  setting, close. The console stays as a fallback.
+
 - **4.3.0** put the update check on the settings screen as number 9 and on F8,
   and fixed F7, F9 and F10 never firing on Windows. **4.2.2** swept the documentation: the command count, a shortcut table with
   the typed command beside each key, this section, the model requirements and
@@ -170,6 +176,10 @@ run on Windows:
   against a fake server that speaks the same addresses; no real model has
   answered, and no real key has been used
 - the Kokoro voice engine, which has never been run at all
+- the window itself: it is built and started here on Linux with the same
+  toolkit it uses on Windows, and its widgets, labels, tab order and settings
+  are covered by tests, but it has never been opened on Windows or heard
+  through NVDA or JAWS
 - `listen`, the spoken-command mode. It drives the speech recognition built
   into Windows through PowerShell. The logic around it is tested here with a
   fake recogniser; no microphone has ever been opened by this project
@@ -812,6 +822,37 @@ always printed.
   Also: `google`, `dhundo`
 
 Total: 64 commands.
+
+## The window
+
+Starting the assistant opens a window. It is a normal desktop application, not
+a console: the answer area at the top, a command field below it, and buttons
+for Send, Stop speaking, Settings, Check for updates and Close. There is a menu
+bar with File, Settings and Help.
+
+Everything is done from the keyboard, in the usual way:
+
+- **Tab and Shift+Tab** move between the answer area, the command field and the
+  buttons. **Enter** in the command field sends it. **Space** presses a button.
+- **Alt+F, Alt+S, Alt+H** open the menus; the arrow keys move inside them;
+  **Enter** chooses. Every item shows its key beside it.
+- In the settings, the voice, the voice to use, the engine, the provider and the
+  role are lists you move through with the **arrow keys** or by typing the first
+  letters. Speed is a number box you change with the arrows or by typing. The
+  name and the model are text fields you type into. No number is ever the only
+  way to choose something.
+- Every control has a label in front of it and an accessible name, so NVDA and
+  JAWS announce what has focus and what it is set to.
+
+Keys in the window: **Ctrl+U** checks for updates, **Ctrl+,** opens the
+settings, **Ctrl+Shift+V** turns the voice on or off, **Ctrl+R** reads every
+setting out, **F1** lists the commands, **F9** reads the version, **Ctrl+Q**
+closes.
+
+The window needs PySide6 (`pip install pyside6-essentials`). The Windows setup
+program installs it for you. On a machine without it the assistant falls back to
+the console, and `python main.py --console` always gives the console even where
+the window exists.
 
 ## Keyboard shortcuts
 

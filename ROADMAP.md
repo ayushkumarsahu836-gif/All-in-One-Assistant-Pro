@@ -80,7 +80,9 @@ not when it has been written.
 - A "Check for updates" choice on the settings screen and on F8, so the check
   can be asked for by hand, and a fix for F7, F9 and F10 never firing on
   Windows.
-- 563 automated tests, run on Linux and on Windows.
+- A real window with standard controls, a menu bar, Tab order, arrow-key lists
+  and the settings inside it, with the console kept as a fallback.
+- 574 automated tests, run on Linux and on Windows.
 
 ## Next
 

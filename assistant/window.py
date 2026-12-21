@@ -1,0 +1,399 @@
+"""A real window, with real controls, for people who work by ear.
+
+This is the product. The console stays as a fallback for a machine with no
+graphical toolkit, but everything here is meant to be used with a screen
+reader: ordinary labelled widgets, a menu bar with the usual keys, Tab and
+Shift+Tab between fields, arrows inside a list, Enter or Space to activate,
+and typing straight into a text field. No number is ever the only way to
+choose something.
+
+Nothing here draws its own controls: every widget is a standard Qt widget, so
+Windows exposes them to NVDA and JAWS the way it exposes any other application.
+"""
+from __future__ import annotations
+
+import sys
+from typing import List, Optional
+
+try:
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QAction, QKeySequence
+    from PySide6.QtWidgets import (
+        QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
+        QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMainWindow, QMessageBox,
+        QPushButton, QSpinBox, QTextEdit, QVBoxLayout, QWidget,
+    )
+
+    AVAILABLE = True
+except Exception:  # no toolkit on this machine: the console still works
+    AVAILABLE = False
+
+from . import __version__, ai, roles, speech, updates
+from .config import Config, default_config_dir
+from .commands import load_all
+from .context import Context
+from .notes import NoteStore
+from .registry import registry
+from .result import Result
+from .timers import TimerManager
+
+
+def why_not_available() -> str:
+    """A plain sentence for a machine with no window toolkit."""
+    return ("This copy has no window toolkit, so it runs in the console instead. "
+            "The console does everything the window does; it just looks like text.")
+
+
+if AVAILABLE:
+
+    class SettingsDialog(QDialog):
+        """Every setting, as ordinary labelled controls."""
+
+        def __init__(self, parent, context: Context) -> None:
+            super().__init__(parent)
+            self.context = context
+            self.config: Config = context.config
+            self.setWindowTitle("Settings")
+            self.setAccessibleName("Settings")
+            form = QFormLayout(self)
+
+            self.voice = QCheckBox("Speak answers out loud")
+            self.voice.setChecked(bool(self.config.get("speech_enabled")))
+            self.voice.setAccessibleName("Voice, on or off")
+            form.addRow("Voice:", self.voice)
+
+            self.voice_name = QComboBox()
+            self.voice_name.setEditable(True)
+            self.voice_name.addItems(speech.list_voices())
+            self.voice_name.setCurrentText(str(self.config.get("speech_voice") or ""))
+            self.voice_name.setAccessibleName("Voice to use")
+            form.addRow("Voice to use:", self.voice_name)
+
+            self.rate = QSpinBox()
+            self.rate.setRange(-10, 10)
+            self.rate.setValue(int(self.config.get("speech_rate") or 0))
+            self.rate.setAccessibleName("Speaking speed, minus ten to ten")
+            form.addRow("Speaking speed:", self.rate)
+
+            self.engine = QComboBox()
+            self.engine.setEditable(True)
+            self.engine.addItems([name for name in speech.BACKENDS])
+            self.engine.setCurrentText(str(self.config.get("speech_backend") or ""))
+            self.engine.setAccessibleName("Voice engine")
+            form.addRow("Voice engine:", self.engine)
+
+            self.model = QLineEdit(str(self.config.get("ai_model") or ""))
+            self.model.setAccessibleName("AI model")
+            form.addRow("AI model:", self.model)
+
+            self.provider = QComboBox()
+            self.provider.addItems(list(ai.PROVIDERS))
+            self.provider.setCurrentText(ai.provider_of(self.config))
+            self.provider.setAccessibleName("AI provider")
+            form.addRow("AI provider:", self.provider)
+
+            self.name = QLineEdit(roles.name_of(self.config))
+            self.name.setAccessibleName("What the assistant calls itself")
+            form.addRow("Its name:", self.name)
+
+            self.role = QComboBox()
+            self.role.addItems(list(roles.ROLES))
+            self.role.setCurrentText(roles.role_of(self.config))
+            self.role.setAccessibleName("What you mostly do here")
+            form.addRow("What you mostly do:", self.role)
+
+            self.role_note = QLabel(roles.ROLES.get(roles.role_of(self.config), ""))
+            self.role_note.setWordWrap(True)
+            form.addRow("", self.role_note)
+            self.role.currentTextChanged.connect(self._role_changed)
+
+            buttons = QHBoxLayout()
+            self.updates = QPushButton("Check for &updates")
+            self.updates.setAccessibleName("Check for updates")
+            self.updates.clicked.connect(self._check_updates)
+            buttons.addWidget(self.updates)
+            self.read_all = QPushButton("&Read every setting")
+            self.read_all.setAccessibleName("Read every setting")
+            self.read_all.clicked.connect(self._read_everything)
+            buttons.addWidget(self.read_all)
+            form.addRow(buttons)
+
+            box = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+            box.accepted.connect(self.accept)
+            box.rejected.connect(self.reject)
+            form.addRow(box)
+            self.setTabOrder(self.voice, self.voice_name)
+            self.setTabOrder(self.voice_name, self.rate)
+            self.setTabOrder(self.rate, self.engine)
+            self.setTabOrder(self.engine, self.model)
+            self.setTabOrder(self.model, self.provider)
+            self.setTabOrder(self.provider, self.name)
+            self.setTabOrder(self.name, self.role)
+            self.setTabOrder(self.role, self.updates)
+
+        def _role_changed(self, name: str) -> None:
+            self.role_note.setText(roles.ROLES.get(name, ""))
+            self.context.speaker.say(name + ": " + roles.ROLES.get(name, ""))
+
+        def _read_everything(self) -> None:
+            lines = []
+            for key in self.config.keys():
+                lines.append(key + " is " + str(self.config.get(key)))
+            words = ". ".join(lines)
+            self.context.emit(words)
+            QMessageBox.information(self, "Every setting", "\n".join(lines))
+
+        def _check_updates(self) -> None:
+            from .commands.core import cmd_update
+
+            result = cmd_update(self.context, [])
+            self.context.emit(result.text)
+            QMessageBox.information(self, "Check for updates", result.text or "Done.")
+
+        def values(self) -> dict:
+            """What the controls hold, ready to be saved."""
+            return {
+                "speech_enabled": self.voice.isChecked(),
+                "speech_voice": self.voice_name.currentText().strip(),
+                "speech_rate": int(self.rate.value()),
+                "speech_backend": self.engine.currentText().strip(),
+                "ai_model": self.model.text().strip(),
+                "ai_provider": self.provider.currentText().strip(),
+                "assistant_name": self.name.text().strip(),
+                "role": self.role.currentText().strip(),
+            }
+
+        def save(self) -> List[str]:
+            """Store every value, and say which ones could not be stored."""
+            problems = []
+            for key, value in self.values().items():
+                try:
+                    self.config.set(key, value)
+                except (KeyError, ValueError) as exc:
+                    problems.append(key + ": " + str(exc))
+            try:
+                self.config.save()
+            except OSError:
+                problems.append("the settings file could not be saved")
+            return problems
+
+    class AssistantWindow(QMainWindow):
+        """The main window: an answer area, a command field, and the settings."""
+
+        def __init__(self, context: Context) -> None:
+            super().__init__()
+            self.context = context
+            self.setWindowTitle(roles.name_of(context.config) + " " + __version__)
+            self.resize(900, 600)
+
+            central = QWidget(self)
+            layout = QVBoxLayout(central)
+
+            self.answers = QTextEdit()
+            self.answers.setReadOnly(True)
+            self.answers.setAccessibleName("Answers")
+            self.answers.setAccessibleDescription("Every answer appears here as words.")
+            layout.addWidget(QLabel("Answers:"))
+            layout.addWidget(self.answers, 1)
+
+            self.command_label = QLabel("&Command:")
+            self.command = QLineEdit()
+            self.command.setAccessibleName("Command")
+            self.command.setPlaceholderText("Type a command and press Enter")
+            self.command_label.setBuddy(self.command)
+            self.command.returnPressed.connect(self.run_typed_command)
+            layout.addWidget(self.command_label)
+            layout.addWidget(self.command)
+
+            row = QHBoxLayout()
+            self.send = QPushButton("&Send")
+            self.send.setAccessibleName("Send the command")
+            self.send.clicked.connect(self.run_typed_command)
+            row.addWidget(self.send)
+            self.stop = QPushButton("S&top speaking")
+            self.stop.setAccessibleName("Stop speaking")
+            self.stop.clicked.connect(self.stop_speaking)
+            row.addWidget(self.stop)
+            self.settings_button = QPushButton("Se&ttings")
+            self.settings_button.setAccessibleName("Settings")
+            self.settings_button.clicked.connect(self.open_settings)
+            row.addWidget(self.settings_button)
+            self.updates_button = QPushButton("Check for &updates")
+            self.updates_button.setAccessibleName("Check for updates")
+            self.updates_button.clicked.connect(self.check_for_updates)
+            row.addWidget(self.updates_button)
+            self.quit_button = QPushButton("&Close")
+            self.quit_button.setAccessibleName("Close the assistant")
+            self.quit_button.clicked.connect(self.close)
+            row.addWidget(self.quit_button)
+            layout.addLayout(row)
+            self.setCentralWidget(central)
+
+            self._build_menu()
+            self.command.setFocus()
+            self.say(roles.greeting(context.config))
+
+        # ---------------------------------------------------------------- menu
+        def _build_menu(self) -> None:
+            file_menu = self.menuBar().addMenu("&File")
+            self.action_updates = QAction("Check for &updates", self)
+            self.action_updates.setShortcut(QKeySequence("Ctrl+U"))
+            self.action_updates.triggered.connect(self.check_for_updates)
+            file_menu.addAction(self.action_updates)
+            self.action_quit = QAction("&Quit", self)
+            self.action_quit.setShortcut(QKeySequence("Ctrl+Q"))
+            self.action_quit.triggered.connect(self.close)
+            file_menu.addAction(self.action_quit)
+
+            settings_menu = self.menuBar().addMenu("&Settings")
+            self.action_settings = QAction("&Settings…", self)
+            self.action_settings.setShortcut(QKeySequence("Ctrl+,"))
+            self.action_settings.triggered.connect(self.open_settings)
+            settings_menu.addAction(self.action_settings)
+            self.action_voice = QAction("&Voice on or off", self)
+            self.action_voice.setShortcut(QKeySequence("Ctrl+Shift+V"))
+            self.action_voice.triggered.connect(self.toggle_voice)
+            settings_menu.addAction(self.action_voice)
+            self.action_read_all = QAction("&Read every setting", self)
+            self.action_read_all.setShortcut(QKeySequence("Ctrl+R"))
+            self.action_read_all.triggered.connect(self.read_every_setting)
+            settings_menu.addAction(self.action_read_all)
+
+            help_menu = self.menuBar().addMenu("&Help")
+            self.action_help = QAction("&Command list", self)
+            self.action_help.setShortcut(QKeySequence("F1"))
+            self.action_help.triggered.connect(lambda: self.run_command("help"))
+            help_menu.addAction(self.action_help)
+            self.action_shortcuts = QAction("&Keyboard shortcuts", self)
+            self.action_shortcuts.triggered.connect(lambda: self.run_command("shortcuts"))
+            help_menu.addAction(self.action_shortcuts)
+            self.action_about = QAction("&About", self)
+            self.action_about.setShortcut(QKeySequence("F9"))
+            self.action_about.triggered.connect(lambda: self.run_command("version"))
+            help_menu.addAction(self.action_about)
+
+        # ------------------------------------------------------------- actions
+        def say(self, words: str) -> None:
+            """Show words and speak them."""
+            self.show_words(words)
+            self.context.speaker.say(words)
+
+        def show_words(self, words: str) -> None:
+            self.answers.append(words)
+
+        def run_typed_command(self) -> None:
+            line = self.command.text().strip()
+            if not line:
+                return
+            self.command.clear()
+            self.run_command(line)
+
+        def run_command(self, line: str) -> Result:
+            """Run one line exactly as the console would."""
+            from .cli import resolve
+            from .registry import ParseError, parse_line
+
+            try:
+                name, args, raw = parse_line(line)
+            except ParseError as exc:
+                self.say("I could not read that line: " + str(exc))
+                return Result(text="", speak="")
+            if not name:
+                return Result(text="", speak="")
+            name, args = resolve(name, list(args), raw, self.context)
+            from .cli import dispatch
+
+            result = dispatch(name, args, self.context)
+            if result.text:
+                self.show_words(result.text)
+            if result.spoken:
+                self.context.speaker.say(result.spoken)
+            if result.exit_requested:
+                self.close()
+            return result
+
+        def stop_speaking(self) -> None:
+            self.context.speaker.stop()
+            self.show_words("Stopped speaking.")
+
+        def toggle_voice(self) -> None:
+            on = not bool(self.context.config.get("speech_enabled"))
+            self.context.config.set("speech_enabled", on)
+            self.context.config.save()
+            self.context.speaker.enabled = on
+            self.say("The voice is " + ("on" if on else "off") + ".")
+
+        def read_every_setting(self) -> None:
+            lines = [key + " is " + str(self.context.config.get(key))
+                     for key in self.context.config.keys()]
+            self.say(". ".join(lines))
+            QMessageBox.information(self, "Every setting", "\n".join(lines))
+
+        def check_for_updates(self) -> None:
+            from .commands.core import cmd_update
+
+            result = cmd_update(self.context, [])
+            if result.text:
+                self.show_words(result.text)
+            if result.spoken:
+                self.context.speaker.say(result.spoken)
+            QMessageBox.information(self, "Check for updates", result.text or "Done.")
+
+        def open_settings(self) -> None:
+            dialog = SettingsDialog(self, self.context)
+            if dialog.exec() == QDialog.Accepted:
+                problems = dialog.save()
+                self.setWindowTitle(roles.name_of(self.context.config) + " " + __version__)
+                if problems:
+                    self.say("Some settings could not be saved: " + "; ".join(problems))
+                else:
+                    self.say("Settings saved.")
+
+    def build_context_for_window(config: Config, app: "QApplication") -> Context:
+        """A context whose questions are asked in a text box, not on a console."""
+
+        def ask(prompt: str) -> str:
+            text, accepted = QInputDialog.getText(None, "The assistant asks", prompt)
+            return text if accepted else ""
+
+        speaker = speech.Speaker(
+            enabled=bool(config.get("speech_enabled")),
+            rate=int(config.get("speech_rate")),
+            volume=int(config.get("speech_volume")),
+            voice=str(config.get("speech_voice") or ""),
+            preferred=str(config.get("speech_backend") or ""),
+            kokoro_model=str(config.get("kokoro_model") or ""),
+            kokoro_voices=str(config.get("kokoro_voices") or ""),
+            piper_binary=str(config.get("piper_binary") or ""),
+            piper_model=str(config.get("piper_model") or ""),
+            coqui_model=str(config.get("coqui_model") or ""),
+            f5tts_model=str(config.get("f5tts_model") or ""),
+        )
+        context = Context(
+            config=config,
+            speaker=speaker,
+            notes=NoteStore(config.path.parent / "notes.json"),
+            todos=NoteStore(config.path.parent / "todos.json"),
+            timers=TimerManager(lambda message: None),
+            out=lambda text: None,
+            input_func=ask,
+        )
+        context.timers = TimerManager(context.emit, config.path.parent / "timers.json")
+        return context
+
+    def main(config_path: Optional[str] = None) -> int:
+        """Open the window. Returns the exit code."""
+        app = QApplication.instance() or QApplication(sys.argv[:1])
+        config = Config.load(config_path)
+        load_all()
+        context = build_context_for_window(config, app)
+        window = AssistantWindow(context)
+        window.show()
+        return app.exec()
+
+
+def describe() -> str:
+    """One line about the window, for `doctor` and the README."""
+    if AVAILABLE:
+        return "The window is available: standard controls, menus, Tab and arrows, screen-reader labels."
+    return why_not_available()

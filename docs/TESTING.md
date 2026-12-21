@@ -87,6 +87,14 @@ package is missing.
   `openclaw message send` with no shell, a queued delivery not called a failure,
   nothing sent without a yes, the install line shown and not run without a yes,
   the installer run once on a yes, and the gateway start needing its own yes.
+- The window, in `tests/test_window.py`: the answer area, the command field and
+  the buttons are labelled and named, a typed command answers in the window, the
+  menu carries Ctrl+U, Ctrl+, and F1, every settings control has an accessible
+  name, Tab reaches them in the documented order, the role is a list saved as a
+  word, the name is a text field, and `--console` and a command on the command
+  line both stay in the console. These run headless with Qt's offscreen
+  platform, so no screen is needed; what they cannot show is how a screen
+  reader announces the controls on Windows.
 - The build matrix, in `tests/test_workflow.py`: every runner is asked for,
   every artifact name carries its architecture, the `.deb` is built, and a cell
   that cannot build is allowed to fail instead of being faked.
