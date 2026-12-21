@@ -235,3 +235,37 @@ def cmd_sleep(ctx, args):
 )
 def cmd_voiceaccess(ctx, args):
     return ok(voiceaccess.describe())
+
+
+@registry.command(
+    "hearing",
+    "Says whether the hearing engine is installed, or installs its model.",
+    "hearing [install | status]",
+    category="voice",
+    aliases=("installhearing",),
+    example="hearing install",
+)
+def cmd_hearing(ctx, args):
+    from .. import hearing
+
+    action = (args[0].strip().lower() if args else "status")
+    if action in ("install", "setup", "download"):
+        if hearing.engine_present() and hearing.microphone_present():
+            already = hearing.installed_models(ctx.config)
+            if already:
+                return ok("The hearing engine is installed, with the "
+                          + ", ".join(already) + " model. " + hearing.describe(ctx.config))
+        said = hearing.install_engine(ctx.config, progress=ctx.emit)
+        if said.lower().startswith(("the hearing", "the engine")):
+            return fail(said)
+        return ok(said)
+    if action not in ("status", "check", ""):
+        return fail("Say hearing, or hearing install.")
+    lines = [hearing.describe(ctx.config)]
+    missing = hearing.engine_missing_message()
+    if missing:
+        lines.append(missing)
+    installed = hearing.installed_models(ctx.config)
+    lines.append("Models installed here: " + (", ".join(installed) if installed else "none")
+                 + ". Press Install hearing, or say hearing install, to get one.")
+    return ok(" ".join(lines))

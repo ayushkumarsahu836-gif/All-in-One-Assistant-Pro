@@ -329,7 +329,8 @@ if AVAILABLE:
                 if value == chosen_engine:
                     self.hearing_engine.setCurrentText(label)
             self.hearing_engine.setAccessibleName("How the microphone is understood")
-            self.hearing_note = QLabel(hearing.describe(self.config))
+            self.hearing_note = QLabel(hearing.describe(self.config) + " "
+                                       + hearing.engine_missing_message())
             self.hearing_note.setWordWrap(True)
             form.addRow("Hearing:", self.hearing_engine)
             form.addRow("Hearing now:", self.hearing_note)
@@ -570,6 +571,7 @@ if AVAILABLE:
         heard = Signal(str)
         audio = Signal(object)
         dictated = Signal(object)
+        hearing_said = Signal(str)
         update_ready = Signal(str)
         update_failed = Signal(str)
 
@@ -635,6 +637,13 @@ if AVAILABLE:
             self.download_button.clicked.connect(self.open_model_download)
             row.addWidget(self.download_button)
 
+            self.hearing_button = QPushButton("Install &hearing")
+            self.hearing_button.setAccessibleName("Install hearing")
+            self.hearing_button.setAccessibleDescription(
+                "Downloads the speech engine's model so hearing works on this computer "
+                "without the Windows recogniser. Says when it is ready.")
+            self.hearing_button.clicked.connect(self.install_hearing)
+            row.addWidget(self.hearing_button)
             self.updates_button = QPushButton("Check for &updates")
             self.updates_button.setAccessibleName("Check for updates")
             self.updates_button.clicked.connect(self.check_for_updates)
@@ -669,6 +678,8 @@ if AVAILABLE:
             self.heard.connect(self.handle_heard)
             self.audio.connect(self.handle_audio)
             self.dictated.connect(self.handle_dictated)
+            self.hearing_said.connect(self.say)
+            self._warned_fallback = False
             self.update_ready.connect(self.finish_update)
             self.update_failed.connect(self.update_went_wrong)
             self._update_thread = None
@@ -823,6 +834,32 @@ if AVAILABLE:
                                 "sending.")
             self.context.speaker.say("Dictated: " + words + "." + note
                                      + " Press Enter to send it, or correct it first.")
+
+        def install_hearing(self) -> None:
+            """Download the hearing engine's model, without a command line."""
+            if self._shutting_down:
+                return
+            if hearing.engine_present() and hearing.microphone_present():
+                self.say("The hearing engine is already installed. "
+                         + hearing.describe(self.context.config))
+                return
+            self.say(hearing.engine_missing_message()
+                     or "Downloading the hearing engine's model now.")
+            self.hearing_button.setEnabled(False)
+            config = self.context.config
+
+            def report(line: str) -> None:
+                self.hearing_said.emit(line)
+
+            def work() -> None:
+                try:
+                    said = hearing.install_engine(config, progress=report)
+                except Exception as exc:
+                    said = "The hearing engine could not be installed: " + str(exc)
+                self.hearing_said.emit(said)
+                self.hearing_button.setEnabled(True)
+
+            threading.Thread(target=work, daemon=True).start()
 
         def shutdown(self) -> None:
             """Stop everything this window started, so nothing of ours is left."""

@@ -85,19 +85,26 @@ def cmd_role(ctx, args):
     aliases=("listening", "microphone"),
 )
 def cmd_listen(ctx, args):
-    from .. import listening
+    from .. import hearing, listening
 
-    if not listening.available():
-        return fail(listening.describe_step("unavailable"))
+    if not hearing.engine_present() and not hearing.api_ready(ctx.config)[0]:
+        return fail(hearing.describe(ctx.config) + " " + hearing.engine_missing_message()
+                    + " Nothing is listening.")
 
     ctx.emit(listening.describe_step("open"))
+    ctx.speaker.say(hearing.describe(ctx.config))
     ctx.speaker.say("The microphone is open. Say a command, or say stop listening.")
     from ..cli import dispatch, resolve
     from ..registry import parse_line
 
     empty = 0
     while True:
-        heard = listening.listen_once()
+        attempt = hearing.hear(ctx.config)
+        heard = attempt.text.strip() if attempt.ok else ""
+        if attempt.error and not heard:
+            ctx.emit(attempt.error)
+            ctx.speaker.say(attempt.error)
+            return fail(attempt.error)
         if not heard:
             empty += 1
             if empty >= listening.MAX_EMPTY:

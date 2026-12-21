@@ -153,24 +153,56 @@ class HelpForTheRoleTests(unittest.TestCase):
         self.assertTrue(result.text.startswith("Gita "))
 
 
+
+def hears_in_turn(phrases):
+    """Patch the hearing engine so each attempt answers with the next phrase."""
+    from assistant import hearing
+
+    said = iter(phrases)
+
+    def answer(_config, seconds=None):
+        try:
+            words = next(said)
+        except StopIteration:
+            words = "stop"
+        return hearing.Hearing(text=words, engine=hearing.ENGINE_LOCAL, confidence=0.95,
+                               level=50)
+
+    return mock.patch.object(hearing, "hear", side_effect=answer), mock.patch.object(
+        hearing, "engine_present", return_value=True)
+
 class ListenTests(unittest.TestCase):
-    def test_listening_says_plainly_when_it_cannot_work_here(self):
+    def test_the_windows_recogniser_is_not_used_for_listening(self):
+        from assistant import hearing
+
         with tempfile.TemporaryDirectory() as tmp:
-            context, _output, _scripted = make_context(tmp)
-            with mock.patch.object(listening, "available", return_value=False):
+            context, output, _scripted = make_context(tmp)
+            with mock.patch.object(hearing, "engine_present", return_value=False), \
+                    mock.patch.object(hearing, "api_ready", return_value=(False, "none")):
                 result = dispatch("listen", [], context)
         self.assertFalse(result.ok)
-        self.assertIn("Windows speech recognition", result.text)
-        self.assertIn("nothing is listening", result.text)
+        self.assertIn("no longer used", result.text)
+
+    def test_listening_says_plainly_when_it_cannot_work_here(self):
+        from assistant import hearing
+
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            with mock.patch.object(hearing, "engine_present", return_value=False), \
+                    mock.patch.object(hearing, "api_ready", return_value=(False, "none")):
+                result = dispatch("listen", [], context)
+        self.assertFalse(result.ok)
+        self.assertIn("Windows speech recogniser is no longer used", result.text)
+        self.assertIn("Nothing is listening", result.text)
 
     def test_listening_opens_the_microphone_and_closes_it_on_stop(self):
         said = iter(["what is the time", "stop listening"])
 
         with tempfile.TemporaryDirectory() as tmp:
             context, output, _scripted = make_context(tmp)
-            with mock.patch.object(listening, "available", return_value=True):
-                with mock.patch.object(listening, "listen_once", side_effect=lambda *a, **k: next(said)):
-                    result = dispatch("listen", [], context)
+            hears, present = hears_in_turn(list(said))
+            with hears, present:
+                result = dispatch("listen", [], context)
         joined = "\n".join(output)
         self.assertIn("The microphone is open", joined)
         self.assertIn("I heard: what is the time", joined)
@@ -188,9 +220,9 @@ class ListenTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             context, output, _scripted = make_context(tmp)
-            with mock.patch.object(listening, "available", return_value=True):
-                with mock.patch.object(listening, "listen_once", side_effect=lambda *a, **k: next(said)):
-                    result = dispatch("listen", [], context)
+            hears, present = hears_in_turn(list(said))
+            with hears, present:
+                result = dispatch("listen", [], context)
         joined = "\n".join(output)
         self.assertIn("do not have a command for that yet", joined)
         self.assertTrue(result.ok)
@@ -200,18 +232,18 @@ class ListenTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             context, output, _scripted = make_context(tmp)
-            with mock.patch.object(listening, "available", return_value=True):
-                with mock.patch.object(listening, "listen_once", side_effect=lambda *a, **k: next(said)):
-                    result = dispatch("listen", [], context)
+            hears, present = hears_in_turn(list(said))
+            with hears, present:
+                result = dispatch("listen", [], context)
         self.assertIn("I did not catch that", "\n".join(output))
         self.assertTrue(result.ok)
 
     def test_a_microphone_that_never_answers_is_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
             context, output, _scripted = make_context(tmp)
-            with mock.patch.object(listening, "available", return_value=True):
-                with mock.patch.object(listening, "listen_once", return_value=""):
-                    result = dispatch("listen", [], context)
+            hears, present = hears_in_turn([""] * 6)
+            with hears, present:
+                result = dispatch("listen", [], context)
         self.assertFalse(result.ok)
         self.assertIn("did not answer three times", result.text)
         self.assertIn("nothing is listening", result.text)

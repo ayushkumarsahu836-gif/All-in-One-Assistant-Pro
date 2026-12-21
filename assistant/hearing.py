@@ -171,6 +171,7 @@ class Hearing:
     level: int = 0
     error: str = ""
     notes: list = field(default_factory=list)
+    fallback: bool = False
 
     @property
     def ok(self) -> bool:
@@ -189,6 +190,9 @@ class Hearing:
         if not self.ok:
             return "I did not hear any words in that."
         line = "I heard, through " + self.engine + ": " + self.text.strip()
+        if self.fallback:
+            line += (" (this is the weaker Windows engine, because the better one is not "
+                     "installed)")
         if self.confidence:
             line += " (sureness " + str(int(round(self.confidence * 100))) + " out of 100)"
         else:
@@ -359,13 +363,19 @@ def local_ready() -> Tuple[bool, str]:
 
 
 def _load_model(size: str, device: str = "cpu", compute: str = "int8"):
-    """One faster-whisper model, loaded once and kept."""
+    """One faster-whisper model, loaded once and kept.
+
+    A model downloaded by Install hearing lives in the app's own folder and is
+    used from there, so nothing is fetched from the network again.
+    """
     key = (size, device, compute)
     if key in _LOADED:
         return _LOADED[key]
     from faster_whisper import WhisperModel
 
-    model = WhisperModel(size, device=device, compute_type=compute)
+    local = os.path.join(model_folder(), size)
+    source = local if os.path.isdir(local) and os.listdir(local) else size
+    model = WhisperModel(source, device=device, compute_type=compute)
     _LOADED[key] = model
     return model
 
@@ -519,27 +529,141 @@ def hear(config, seconds: Optional[float] = None) -> Hearing:
         elif not first_error:
             first_error = why
 
-    if choice in ("auto", "windows"):
-        heard = transcribe_windows()
-        if heard.ok or choice == "windows":
-            return heard
-        if not first_error:
-            first_error = heard.error
+    if choice == "windows":
+        return Hearing(error="The Windows speech recogniser is no longer used for listening, "
+                             "because it does not understand an accent well enough. "
+                       + (engine_missing_message() or "")
+                       + " Nothing is listening.")
 
-    return Hearing(error=first_error or "no speech engine is available on this machine")
+    return Hearing(error=(first_error or "no speech engine is available on this machine")
+                   + " Nothing is listening. Install the hearing engine, or set a "
+                     "speech-to-text API in the settings.")
 
 
 def describe(config) -> str:
     """One line about how hearing will work here, for `doctor` and the window."""
     ready, why = local_ready()
     if ready:
+        installed = installed_models(config)
         return ("Hearing uses faster-whisper on this computer, the "
                 + model_size_of(config) + " model, language "
-                + str(config.get("stt_language") or "auto") + ".")
+                + str(config.get("stt_language") or "auto") + ", with "
+                + (", ".join(installed) if installed else "no model downloaded yet")
+                + ".")
     api, api_why = api_ready(config)
     if api:
-        return "Hearing uses the speech-to-text API at " + str(config.get("stt_api_url")) + "."
-    if listening.available():
-        return ("Hearing falls back to Windows speech recognition, the last resort. "
-                "faster-whisper would hear better: " + why)
-    return "Hearing is not available yet: " + why + "; and " + api_why + "."
+        return ("Hearing uses the speech-to-text API at " + str(config.get("stt_api_url"))
+                + ", because the engine is not installed here: " + why)
+    return ("Hearing is not available yet: " + why + "; and " + api_why
+            + ". The Windows speech recogniser is no longer used, so nothing is listening "
+              "until one of those two is set up.")
+
+
+# ------------------------------------------------------------------ installing
+
+#: The model faster-whisper downloads, by size. "small" is the default: it is
+#: the one that copes with an accent without needing a big machine.
+MODEL_REPOS = {
+    "tiny": "Systran/faster-whisper-tiny",
+    "base": "Systran/faster-whisper-base",
+    "small": "Systran/faster-whisper-small",
+    "medium": "Systran/faster-whisper-medium",
+    "large-v3": "Systran/faster-whisper-large-v3",
+}
+
+#: About how big each model is on disk, so the person knows before it starts.
+MODEL_SIZES = {"tiny": "about 75 MB", "base": "about 145 MB", "small": "about 480 MB",
+               "medium": "about 1.5 GB", "large-v3": "about 3 GB"}
+
+
+def engine_present() -> bool:
+    """Whether the hearing engine itself is part of this copy of the program."""
+    try:
+        import faster_whisper  # noqa: F401
+    except Exception:
+        return False
+    return True
+
+
+def microphone_present() -> bool:
+    """Whether the microphone can be read at all."""
+    try:
+        import sounddevice  # noqa: F401
+    except Exception:
+        return False
+    return True
+
+
+def engine_missing_message() -> str:
+    """Why the engine is not here, in plain words, with what to do instead."""
+    if not engine_present():
+        return ("The hearing engine is not part of this copy of the program. The 64-bit "
+                "Windows installer carries it; the 32-bit one cannot, because the engine has "
+                "no 32-bit build. Press Install hearing on the 64-bit version, or set a "
+                "speech-to-text API in the settings and that will be used instead.")
+    if not microphone_present():
+        return ("The hearing engine is here but the microphone cannot be read, because "
+                "sounddevice is missing from this copy of the program. Press Install hearing.")
+    return ""
+
+
+def model_folder(config=None) -> str:
+    """Where the downloaded models live, beside the settings and notes."""
+    try:
+        if config is not None and getattr(config, "path", None) is not None:
+            base = os.path.join(str(config.path.parent), "models")
+        else:
+            base = os.path.join(os.path.expanduser("~"), ".all-in-one-assistant", "models")
+    except Exception:
+        base = os.path.join(os.path.expanduser("~"), ".all-in-one-assistant", "models")
+    return base
+
+
+def install_engine(config=None, progress=None, size: str = "small") -> str:
+    """Download the model the engine needs, saying how far along it is.
+
+    The engine's own code is part of the program; what is downloaded here is the
+    model it reads, into the app's own folder. Nothing is installed with pip and
+    nothing has to be typed on a command line.
+    """
+    say = progress or (lambda _line: None)
+    missing = engine_missing_message()
+    if missing and not engine_present():
+        return missing
+    chosen = (size or model_size_of(config) or "small").strip()
+    repo = MODEL_REPOS.get(chosen, MODEL_REPOS["small"])
+    folder = os.path.join(model_folder(config), chosen)
+    if os.path.isdir(folder) and os.listdir(folder):
+        return "The " + chosen + " hearing model is already installed in " + folder + "."
+    say("Downloading the " + chosen + " hearing model, " + MODEL_SIZES.get(chosen, "a few "
+        "hundred megabytes") + ". This is the only download; it happens once.")
+    try:
+        from huggingface_hub import snapshot_download
+    except Exception:
+        try:
+            from faster_whisper.utils import download_model as snapshot_download  # type: ignore
+        except Exception:
+            return ("The hearing model cannot be downloaded because the downloader is not "
+                    "part of this copy of the program. " + missing)
+    try:
+        os.makedirs(folder, exist_ok=True)
+        snapshot_download(repo_id=repo, local_dir=folder, local_dir_use_symlinks=False)
+    except Exception as exc:
+        return ("The hearing model could not be downloaded: " + str(exc)
+                + ". Nothing was changed; the previous engine is still in use.")
+    say("The " + chosen + " hearing model is installed.")
+    return ("The " + chosen + " hearing model is installed in " + folder + ". Hearing will "
+            "use it from now on, on this computer, with no network.")
+
+
+def installed_models(config=None) -> List[str]:
+    """Which hearing models are already on this machine."""
+    root = model_folder(config)
+    found: List[str] = []
+    try:
+        for name in sorted(os.listdir(root)):
+            if os.path.isdir(os.path.join(root, name)) and os.listdir(os.path.join(root, name)):
+                found.append(name)
+    except OSError:
+        return []
+    return found

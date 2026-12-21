@@ -114,17 +114,17 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(heard.text, "read the time")
         self.assertEqual(heard.engine, hearing.ENGINE_API)
 
-    def test_the_windows_engine_is_the_last_resort(self):
+    def test_the_windows_recogniser_is_not_in_the_listening_path(self):
         with tempfile.TemporaryDirectory() as tmp:
             config = make_config(tmp, stt_engine="windows")
             with mock.patch.object(hearing, "transcribe_windows",
                                    return_value=hearing.Hearing(text="hello",
                                                                 engine=hearing.ENGINE_WINDOWS)):
                 heard = hearing.hear(config)
-        self.assertEqual(heard.text, "hello")
-        self.assertEqual(heard.engine, hearing.ENGINE_WINDOWS)
+        self.assertFalse(heard.ok)
+        self.assertIn("no longer used", heard.error)
 
-    def test_automatic_falls_back_when_the_better_engines_are_missing(self):
+    def test_automatic_does_not_fall_back_to_the_windows_recogniser(self):
         with tempfile.TemporaryDirectory() as tmp:
             config = make_config(tmp)
             with mock.patch.object(hearing, "local_ready", return_value=(False, "not installed")), \
@@ -132,18 +132,35 @@ class EngineTests(unittest.TestCase):
                                       return_value=hearing.Hearing(text="open notes",
                                                                    engine=hearing.ENGINE_WINDOWS)):
                 heard = hearing.hear(config)
-        self.assertEqual(heard.text, "open notes")
+        self.assertFalse(heard.ok)
+        self.assertEqual(heard.text, "")
+        self.assertIn("Nothing is listening", heard.error)
 
     def test_nothing_available_says_what_to_install(self):
         with tempfile.TemporaryDirectory() as tmp:
             config = make_config(tmp)
-            with mock.patch.object(hearing, "local_ready", return_value=(False, "no faster-whisper")), \
-                    mock.patch.object(hearing, "transcribe_windows",
-                                      return_value=hearing.Hearing(engine=hearing.ENGINE_WINDOWS,
-                                                                   error="no Windows speech")):
+            with mock.patch.object(hearing, "local_ready", return_value=(False, "no faster-whisper")):
                 heard = hearing.hear(config)
         self.assertFalse(heard.ok)
-        self.assertTrue(heard.error)
+        self.assertIn("Nothing is listening", heard.error)
+        self.assertIn("Install the hearing engine", heard.error)
+
+    def test_the_engine_missing_message_says_what_to_do(self):
+        said = hearing.engine_missing_message()
+        self.assertIn("not part of this copy", said)
+        self.assertIn("Install hearing", said)
+
+    def test_installing_without_the_engine_says_why(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = make_config(tmp)
+            said = hearing.install_engine(config)
+        self.assertIn("not part of this copy", said)
+
+    def test_the_models_folder_sits_beside_the_settings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = make_config(tmp)
+            self.assertIn("models", hearing.model_folder(config))
+        self.assertEqual(hearing.installed_models(config), [])
 
     def test_describe_says_which_engine_will_hear(self):
         with tempfile.TemporaryDirectory() as tmp:

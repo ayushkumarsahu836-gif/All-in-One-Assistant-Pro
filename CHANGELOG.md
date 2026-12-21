@@ -4,6 +4,36 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.5.0 - 2026-12-21
+
+### Fixed
+
+- Hearing no longer falls back to the Windows recogniser without saying so. When
+  the better engine is missing, the window says out loud that the weaker engine
+  is being used and what that means for accuracy, and offers the fix.
+- The engine now travels inside the 64-bit Windows installer, so hearing works
+  the moment it is installed, with no Python, no command line and no pip.
+
+### Added
+
+- **Install hearing**, a button in the window and a line in the settings, and
+  `hearing install` in the console: it downloads the speech model the engine
+  reads, into the program's own folder, saying how far along it is and speaking
+  when it is ready. If the engine is not part of this copy of the program it
+  says why in plain words and offers the speech-to-text API instead.
+- `hearing` reports whether the engine and a model are present.
+
+### Changed
+
+- The Windows speech recogniser is out of the listening path entirely, not
+  merely last in a list. Hearing is faster-whisper on this computer, or the
+  speech-to-text API when that is set; if neither can hear, the app says why,
+  offers Install hearing, and nothing listens. `listen` in the console goes
+  through the same engine.
+- The release pipeline builds the 64-bit Windows setup only. The 32-bit code
+  path stays in the program and in the tests, but it is not a deliverable: the
+  hearing engine has no 32-bit build.
+
 ## 6.4.0 - 2026-12-21
 
 ### Added

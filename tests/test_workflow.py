@@ -35,7 +35,8 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("if: matrix.arch == 'x64'", self.text)
 
     def test_every_artifact_name_carries_its_architecture(self):
-        for label in ("win-x64", "win-x86", "linux-x64", "linux-arm64", "macos-arm64"):
+        # The 32-bit Windows build is no longer a deliverable, so it is not here.
+        for label in ("win-x64", "linux-x64", "linux-arm64", "macos-arm64"):
             self.assertIn(label, self.text)
 
     def test_a_linux_package_is_built(self):
