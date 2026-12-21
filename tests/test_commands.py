@@ -410,9 +410,10 @@ class StopAndClearTests(unittest.TestCase):
 
     def test_every_shortcut_word_is_a_command(self):
         from assistant import shortcuts
+        from assistant.commands import load_all
         from assistant.registry import registry
 
         load_all()
         for key, entry in shortcuts.KEYS.items():
             command = entry[0] if isinstance(entry, tuple) else entry
-            self.assertIn(command, registry, key + " points at " + str(command))
+            self.assertIsNotNone(registry.get(command), key + " points at " + str(command))
