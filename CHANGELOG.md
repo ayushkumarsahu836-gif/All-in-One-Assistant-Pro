@@ -4,6 +4,14 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.5.3 - 2026-12-21
+
+### Changed
+
+- The slim setup leaves out the parts of the window toolkit the program never
+  uses, so it fits in a chat message as one file. Nothing in the program
+  changes; the window, the menus and the speech all use the same code.
+
 ## 6.5.2 - 2026-12-21
 
 ### Added

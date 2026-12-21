@@ -33,6 +33,9 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **6.5.3** makes the slim setup small enough to send as one file by leaving
+  out the parts of the window toolkit the program never uses.
+
 - **6.5.2** adds a second 64-bit setup, ending in `-slim`, without the hearing
   engine inside it so it is small enough to send as a file; Install hearing
   fetches the engine on first use. The full setup stays on the release too.
