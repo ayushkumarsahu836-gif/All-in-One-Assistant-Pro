@@ -45,6 +45,8 @@ def build_context(
             preferred=str(config.get("speech_backend") or ""),
             kokoro_model=str(config.get("kokoro_model") or ""),
             kokoro_voices=str(config.get("kokoro_voices") or ""),
+            piper_binary=str(config.get("piper_binary") or ""),
+            piper_model=str(config.get("piper_model") or ""),
         )
     context = Context(
         config=config,

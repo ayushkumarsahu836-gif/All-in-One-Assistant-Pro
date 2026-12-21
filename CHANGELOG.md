@@ -4,6 +4,32 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 1.6.0 - 2026-12-21
+
+### Added
+
+- Five more voice engines, all from programs that are already on the machine:
+  `espeak-ng`, `espeak`, `spd-say` and `say` are found on the path, and `piper`
+  uses a program and a voice file named in the settings. Nothing is downloaded
+  and no model weights ship with this project. A sentence goes to the program
+  as an argument or on standard input, never through a shell.
+- A failing voice program is reported with its reason, and a program that never
+  finishes is given up on, so a broken engine cannot freeze the assistant.
+- 26 more automated tests: twenty for those engines, using small fake programs
+  on the path, and six that read the workflow file and check that the three
+  systems are asked for, that every job runs the tests before building, and
+  that nothing in it starts the program it built. 327 in total.
+- A Linux job and a macOS job in the workflow: each runs the tests and builds a
+  single file with PyInstaller, and keeps it with the run. What that proves is
+  that the tests pass on that system and that the build tool produced a file.
+  It does not prove the program runs there; nothing in the workflow starts the
+  built program.
+
+### Changed
+
+- The workflow is now called "Build and test", and the Windows installer job
+  still attaches the installer to a tag's release.
+
 ## 1.5.0 - 2026-12-21
 
 ### Added

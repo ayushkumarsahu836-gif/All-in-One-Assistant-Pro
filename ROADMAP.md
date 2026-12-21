@@ -19,7 +19,10 @@ not when it has been written.
 - A Windows installer, built and attached to every release by GitHub Actions.
 - Skills: `propose` writes a candidate command into a staging folder,
   `skills install` puts it in place after the person has seen what it does.
-- 301 automated tests, run on Linux and on Windows.
+- Nine voice engines, five of them from programs already on the machine.
+- A Linux job and a macOS job in the workflow that run the tests and build a
+  single file, kept with the run.
+- 327 automated tests, run on Linux and on Windows.
 
 ## Next
 
@@ -33,8 +36,6 @@ not when it has been written.
 
 - An `install` command that runs an installer file the person names, after
   showing exactly what it will run and asking each time.
-- More local voice engines behind the same fallback chain.
-- A Linux build and a macOS build from the same workflow.
 
 ## Not going to happen
 

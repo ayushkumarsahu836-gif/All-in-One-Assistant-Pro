@@ -10,7 +10,7 @@ packages needed.
 
     python -m unittest discover -s tests -t . -v
 
-Result: 301 tests, all passing. One test is skipped when the send2trash
+Result: 327 tests, all passing. One test is skipped when the send2trash
 package happens to be installed, because that test checks the message shown
 when the package is missing.
 
@@ -66,6 +66,14 @@ when the package is missing.
 - The settings screen additions, in `tests/test_menu.py`: the engine list, an
   engine that is not ready, choosing an engine, the model list from the
   server, no model list, and the server address check.
+- The voice engines that come from other programs, in
+  `tests/test_voice_engines.py`: small fake programs on the path stand in for
+  `espeak-ng`, `spd-say`, `say` and `piper`, so the tests prove the assistant
+  finds the program, hands over the sentence as an argument or on standard
+  input, keeps shell characters as plain words, reports a failing program with
+  its reason, gives up on one that never finishes, and falls back to another
+  engine when the chosen one is missing. No real voice engine is installed
+  here and no sound is played.
 - Skills, in `tests/test_skills.py`: reading a candidate's header without
   running it, a bad name, an enormous file, a risky import being pointed out,
   code being taken out of a fenced answer, staging that never lands in the live

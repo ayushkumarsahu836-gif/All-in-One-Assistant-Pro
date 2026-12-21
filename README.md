@@ -65,7 +65,7 @@ Read this part before you trust the assistant with anything.
 
 ### Tested, and passing
 
-301 automated tests, run with Python 3.10.12 on Linux:
+327 automated tests, run with Python 3.10.12 on Linux:
 
 - the command registry: adding, aliases, duplicate protection, suggestions
 - the line parser, including Windows paths with backslashes and quoted words
@@ -279,16 +279,35 @@ starts again.
 
 ## Voice engines
 
-Four engines can speak, and the assistant picks the best one that works:
+Nine engines can speak. The assistant uses the first one that is ready on your
+machine, and falls back instead of going quiet:
 
 1. `windows-sapi`, the Windows voice through pywin32. The fastest.
-2. `pyttsx3`, if you installed that package.
-3. `windows-powershell`, the built-in Windows voice. No package needed.
+2. `windows-powershell`, the built-in Windows voice. No package needed.
+3. `pyttsx3`, if you installed that package.
 4. `kokoro`, an open source voice that runs on your own machine.
+5. `piper`, another voice that runs here, from a voice file you point it at.
+6. `espeak-ng`, and 7. `espeak`, the small voices that come with most Linux
+   systems.
+8. `spd-say`, the speech-dispatcher voice on Linux desktops.
+9. `say`, the voice built into macOS.
+
+The last five are programs that are already on the machine: nothing is
+downloaded and nothing is installed. If a program is not there, that engine
+says so and the assistant tries the next one. The sentence is handed to the
+program as an argument or on standard input, never through a shell, so nothing
+in a sentence can be read as a command.
 
 `voices` lists the engines and says which are ready, and why the others are
-not. `menu`, then 4, chooses one; automatic choice is the default, and if the
-chosen engine is not ready the assistant falls back instead of going quiet.
+not. `menu`, then 4, chooses one; automatic choice is the default.
+
+The Piper engine needs two paths in the settings file, `piper_binary` and
+`piper_model`, and the Kokoro engine needs `kokoro_model` and `kokoro_voices`.
+No model weights are included in this project and nothing is fetched for you.
+On the machine this was written on, none of the five program-based engines
+except the fake ones used in the tests was installed, so what is proven is that
+the assistant finds the program, hands over the sentence and handles a missing
+program or a failing one; not that any particular machine's voice sounds right.
 
 The Kokoro engine is written but has never been run here: the package and its
 model files were not on the machine it was written on, and no model weights are
