@@ -1,6 +1,7 @@
 """Asking a model that lives somewhere else, and choosing which one."""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from .. import ai, catalog, modeltools
@@ -51,7 +52,14 @@ def cmd_ask(ctx, args):
         else:
             answer, actions = ai.ask(question, ctx.config, _timeout(ctx)), []
     except ai.AIError as exc:
-        return fail("The model could not answer: " + str(exc) + ". " + ai.setup_hint(ctx.config) + " Nothing was invented.")
+        local = _without_the_model(ctx, question)
+        head = ("The model could not answer: " + str(exc) + ". "
+                + ai.setup_hint(ctx.config) + " Nothing was invented.")
+        if local:
+            return ok(head + "\n\nWhat I could do without it:\n" + local
+                      + "\n\nType the same question again to retry the model.")
+        return fail(head + " Type the same question again to retry, or type help for what works "
+                     "with no model at all.")
     model = str(ctx.config.get("ai_model") or "").strip()
     provider = ai.provider_of(ctx.config)
     which = "Answered by " + (model or "the provider's default model") + " at " + provider + "."
@@ -59,6 +67,72 @@ def cmd_ask(ctx, args):
         done = ["It ran " + name + ": " + words for name, words, _worked in actions]
         return ok(which + "\n" + "\n".join(done) + "\n\n" + answer)
     return ok(which + "\n\n" + answer)
+
+
+#: Commands that need no model, so they still work when it cannot be reached.
+LOCAL_FALLBACK = ("time", "today", "battery", "disk", "ip", "network", "processes",
+                  "note", "todo", "timers", "count", "calc", "version", "voices")
+
+
+def _without_the_model(ctx, question: str) -> str:
+    """Try the question as a local command, so a dead model is not a dead end."""
+    from ..cli import dispatch, resolve
+    from ..registry import parse_line
+
+    try:
+        name, args, raw = parse_line(question)
+        if not name:
+            return ""
+        name, args = resolve(name, args, raw, ctx)
+    except Exception:
+        return ""
+    if name not in LOCAL_FALLBACK:
+        return ""
+    try:
+        result = dispatch(name, list(args), ctx)
+    except Exception:
+        return ""
+    return result.text or ""
+
+
+@registry.command(
+    "code",
+    "Asks the model for code, shows it, and offers to save it to a file. It is never run.",
+    "code <what the code should do>",
+    category="ai",
+    aliases=("writecode", "generate"),
+    example="code a Python function that reverses a string",
+)
+def cmd_code(ctx, args):
+    request = " ".join(args).strip()
+    if not request:
+        return fail("What should the code do? For example: code a Python function that reverses a string")
+    if not str(ctx.config.get("ai_model") or "").strip():
+        return fail(_missing(ctx, "no model is chosen"))
+    prompt = (
+        "Write the code for this request, and nothing else. Put the code in one fenced block, "
+        "say which language on the first line of the block, and add one short sentence about what "
+        "it does before the block. The person cannot see the screen, so keep the code plain and "
+        "the explanation short. Request: " + request
+    )
+    try:
+        answer = ai.ask(prompt, ctx.config, _timeout(ctx))
+    except ai.AIError as exc:
+        return fail("The model could not answer: " + str(exc) + ". " + ai.setup_hint(ctx.config)
+                    + " Nothing was written to a file.")
+    ctx.emit(answer)
+    path = ctx.ask("Save it to a file? Type a full path and press Enter, or press Enter alone to keep it on screen only: ").strip()
+    if not path:
+        return ok("Not saved. The code is above, and nothing was run.")
+    target = Path(os.path.expanduser(path))
+    if target.exists() and not ctx.confirm(str(target) + " already exists. Replace it?"):
+        return ok("Not saved. The file was left alone.")
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(answer + "\n", encoding="utf-8")
+    except OSError as exc:
+        return fail("That file could not be written: " + str(exc))
+    return ok("Saved to " + str(target) + ". It was not run, and nothing in it was executed.")
 
 
 @registry.command(
@@ -185,6 +259,27 @@ def cmd_models(ctx, args):
     return ok(text, speak="The model list is on the screen.")
 
 
+OLLAMA_STEPS = """Ollama runs a model on this computer, offline, with no key at all.
+
+1. Open https://ollama.com/download in your browser and download the installer for
+   Windows. Run it, and press Next through the wizard; there is nothing to choose.
+2. When it finishes, Ollama is running in the background. To check, open a
+   terminal and type: ollama --version
+3. Download a model you have room for. In the terminal:
+     ollama pull gemma4:12b        (about 8 GB of disk, needs a machine with the memory for it)
+     ollama pull nvidia/NVIDIA-Nemotron-3.5-Bolt-E2B-2GB   (the small one, about 2 GB)
+4. In the assistant:
+     settings set ai_provider ollama
+     settings set ai_model gemma4:12b
+5. Check it: type models to see what is on this machine, then ask hello. If it
+   answers with the network unplugged, it is truly local.
+6. To go back to a remote provider: settings set ai_provider github
+
+You may not need Ollama at all: every other provider runs over the internet and
+works on a small laptop. Ollama is for when you want nothing to leave the
+machine."""
+
+
 @registry.command(
     "setup",
     "Walks you through the one thing the AI needs: a GitHub token. Free with the GitHub account you already have.",
@@ -194,6 +289,9 @@ def cmd_models(ctx, args):
     example="setup",
 )
 def cmd_setup(ctx, args):
+    if args and args[0].strip().lower() in {"ollama", "local"}:
+        ctx.emit(OLLAMA_STEPS)
+        return ok("The Ollama steps are on the screen. Nothing was installed or downloaded.")
     again = bool(args) and args[0].strip().lower() in {"again", "reset", "redo"}
     key = str(ctx.config.get("ai_key") or "").strip()
     model = str(ctx.config.get("ai_model") or "").strip()

@@ -10,7 +10,7 @@ packages needed.
 
     python -m unittest discover -s tests -t . -v
 
-Result: 441 tests, all passing. One test is skipped when the send2trash
+Result: 450 tests, all passing. One test is skipped when the send2trash
 package happens to be installed, because that test checks the message shown
 when the package is missing.
 
@@ -51,6 +51,11 @@ when the package is missing.
 - Repeating, in `tests/test_repeat.py`: nothing to repeat, repeating the last
   answer, repeating twice without losing the original, and every sentence in
   the `phrases` list being understood.
+- No dead ends and code, in `tests/test_ai.py`: a failed model still answers a
+  local question and offers a retry, a failed model with nothing local says how
+  to retry, code is shown and saved to a path, Enter alone saves nothing, and an
+  existing file is not replaced without a yes. `setup ollama` prints the steps
+  and installs nothing.
 - The build matrix, in `tests/test_workflow.py`: every runner is asked for,
   every artifact name carries its architecture, the `.deb` is built, and a cell
   that cannot build is allowed to fail instead of being faked.

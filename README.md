@@ -65,7 +65,7 @@ Read this part before you trust the assistant with anything.
 
 ### Tested, and passing
 
-441 automated tests, run with Python 3.10.12 on Linux:
+450 automated tests, run with Python 3.10.12 on Linux:
 
 - the command registry: adding, aliases, duplicate protection, suggestions
 - the line parser, including Windows paths with backslashes and quoted words
@@ -74,7 +74,7 @@ Read this part before you trust the assistant with anything.
 - timers: reading "10", "90s", "1h30m", counting down, cancelling
 - speech: the queue, the text fallback when no voice exists, and a voice that
   fails halfway
-- every one of the 61 commands answers with words and does not crash when run
+- every one of the 62 commands answers with words and does not crash when run
   with no arguments
 - the sentence layer: plain questions, timers in words, opening programs and
   folders, volume and voice, and a check that nothing destructive is ever
@@ -383,6 +383,10 @@ always printed.
   Talks with the model, remembering the conversation: chat how do I ...
   Also: `talk`, `baat`
 
+- `code <what the code should do>`
+  Asks the model for code, shows it, and offers to save it to a file. It is never run.
+  Also: `writecode`, `generate`
+
 - `keys`
   Lists, for each provider, the page a key comes from, what it costs, and whether the model runs remotely or here.
   Also: `keypages`, `wherekeys`
@@ -633,131 +637,7 @@ always printed.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 61 commands.
-
-## Offline, or over the internet
-
-Two different things, and the difference matters on a small laptop:
-
-- The **voice** always runs on your machine, offline, with no API and no key,
-  ever. Windows speaks with the voice built into Windows; Linux and macOS use
-  what is on the machine.
-- The **model that answers questions** runs either over the internet at a
-  provider, or offline on your machine if you install Ollama and download an
-  open model.
-
-Every model line in `models` starts with `[over the internet]` or
-`[offline, on this machine]`, and the open-weight ones also say so. The only
-models that can be downloaded and run offline with no account and no key are
-the open ones: Google's Gemma 4 family (`google/gemma-4-E2B-it`,
-`-E4B-it`, `-26B-A4B-it`, `-31B-it`, or `gemma4:12b` and `gemma4:26b-a4b`
-through Ollama) and Meta's open-weight Muse Glimmer 1.5
-(`meta/muse-glimmer-1.5`). You fetch those weights with your own tool; the
-assistant never downloads them.
-
-`voices` and `models` both say it plainly: no voice engine needs an API or a
-key.
-
-## Setting up a provider, written for a screen reader
-
-The step-by-step guide is in
-[docs/API-SETUP.md](docs/API-SETUP.md): one section per provider, each saying
-where the key comes from, where it is pasted, and how to check it worked with
-`aimodel`, `model` and `ask`. It is also reachable from the assistant itself
-with `keys`.
-
-## What is built, for which machine
-
-Every artifact name carries the platform and the architecture, so two files can
-never be mixed up, and `version` prints the architecture it is running on.
-
-| Platform | Architecture | What the run produces | Produced by a run so far |
-| --- | --- | --- | --- |
-| Windows | x64 | the setup wizard, and the single .exe | yes, up to 2.1.0; newer tags are queued |
-| Windows | x86 (32-bit) | the single .exe | not yet: the cell exists, no run has finished since it was added |
-| Windows | arm64 | the single .exe | not yet: the cell uses `windows-11-arm` and is allowed to fail without failing the run |
-| Linux | x64 | a single file and a `.deb` | the single file, yes; the `.deb` is new and has not finished a run |
-| Linux | arm64 | a single file and a `.deb` | not yet: the cell uses `ubuntu-24.04-arm` |
-| macOS | x64 (Intel) | a single file | not yet: the cell uses `macos-13` |
-| macOS | arm64 (Apple silicon) | a single file | the single file, yes, from an earlier `macos-latest` job |
-
-Nothing in that table is a claim about whether the program runs there. A green
-cell means the tests passed on that machine and the build tool produced a file.
-
-## The Windows setup program
-
-The installer is a normal Windows wizard, and it is keyboard only from start to
-finish: Tab moves, Space chooses, Enter goes on. Every page is a stock Inno Setup
-page, so nothing takes focus away from where a screen reader expects it.
-
-1. **Welcome**, with the program name and version in the title bar and on the
-   page.
-2. **Licence**: the MIT licence, with "I accept the agreement". Next stays
-   disabled until it is chosen.
-3. **Privacy policy**, the same words as [PRIVACY.md](PRIVACY.md): what stays on
-   your computer, what leaves it and when, and what the uninstaller keeps.
-4. **Install folder**, with a sensible default.
-5. **Start menu folder**.
-6. **Shortcuts**: a desktop icon if you want one.
-7. **Ready to install**, with the version in the summary.
-8. **Progress**, then **Finish**, with "Launch All-in-One Assistant Pro" ticked.
-
-It never installs silently unless you pass a silent switch yourself. The
-uninstaller removes the program and the documents it copied, and leaves your
-settings, notes, to-dos, timers, chats and skills where they are.
-
-## The Windows installer carries everything
-
-The installer is self-contained. **You do not need Python installed**, and you
-do not need any package: the build bundles the interpreter and the whole
-standard library into one program, and this project has no third-party
-dependencies at all. What it bundles, precisely: the Python runtime, the
-standard library, and the assistant's own modules. It does not bundle a voice
-engine, a model, or any weights, because none of those are needed.
-
-On a clean Windows machine, the voice it will use is the one built into Windows,
-through PowerShell's System.Speech (`windows-powershell`). The faster
-`windows-sapi` engine needs the pywin32 package, which is not bundled, so a
-clean machine uses the PowerShell voice and needs nothing installed.
-
-## Where a key comes from, and what runs where
-
-`keys` lists it in the assistant itself; this is the same thing on paper. Only
-one provider runs on your machine; the rest send the question away and bring
-back the answer, which is why they work on a laptop with 2 GB of memory.
-
-| Provider | Key page | Cost | Where the model runs |
-| --- | --- | --- | --- |
-| `github` (default) | https://github.com/settings/tokens | free with a GitHub account, within its rate limits | remotely, at GitHub Models |
-| `openrouter` | https://openrouter.ai/keys | pay as you go, some models have a free tier | remotely, at OpenRouter |
-| `gemini` | https://aistudio.google.com/apikey | a free tier, then pay as you go | remotely, at Google |
-| `openai` | whoever runs your gateway | depends on that gateway | wherever that gateway is |
-| `ollama` | https://ollama.com/download | free, no key | on this computer, and it needs enough memory |
-
-Every model in `models` carries a `[remote]` or `[local]` label, and says what it
-needs to run here. Where a model cannot run on a small laptop, the line says
-"cannot run on a small laptop" with the memory it would need, in every place the
-model appears - `models`, `model`, the README and the help.
-
-The local options each need something installed, and you install it yourself:
-the assistant never installs or downloads any of it.
-
-| Local option | What to install | Memory | Disk |
-| --- | --- | --- | --- |
-| `ollama` | Ollama, from https://ollama.com/download | 2 to 40 GB depending on the model | 2 to 40 GB |
-| `kokoro` | the kokoro-onnx package plus its model files | about 1 GB | about 350 MB |
-| `piper` | the Piper program plus one voice file | about 300 MB | about 60 MB per voice |
-| `coqui` | the TTS package from Coqui | about 2 GB | about 1 GB per model |
-| `f5tts` | the f5-tts package from https://github.com/SWivid/F5-TTS, plus PyTorch and its weights | about 4 GB | about 2 GB per model |
-| `pyttsx3` | the pyttsx3 package | under 100 MB | under 10 MB |
-| `espeak-ng` | the espeak-ng package from your system | under 100 MB | about 20 MB |
-| `espeak` | the espeak package from your system | under 100 MB | about 15 MB |
-| `festival` | the festival package from your system | about 200 MB | about 100 MB |
-| `flite` | the flite package from your system | under 100 MB | about 30 MB |
-| `mimic3` | mimic3, from Mycroft | about 500 MB | about 200 MB per voice |
-| `pico2wave` | the libttspico-utils package | under 50 MB | about 10 MB |
-| `spd-say` | speech-dispatcher, usually already there | under 100 MB | under 50 MB |
-| `say` | nothing, it is part of macOS | none | none |
+Total: 62 commands.
 
 ## Safety: what is off by default
 

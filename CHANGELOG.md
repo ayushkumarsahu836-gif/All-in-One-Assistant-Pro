@@ -4,6 +4,31 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 2.8.0 - 2026-12-21
+
+### Added
+
+- NVIDIA's open Nemotron 3.5 family, by the names on its model cards:
+  `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16`,
+  `-Super-VL-120B-A12B-BF16`, `-Bolt-E4B-4GB` and `-Bolt-E2B-2GB`, each with
+  its size and the machine it needs.
+- `setup ollama`: the same step-by-step guide as the docs, printed in the
+  assistant, including the note that he may not need Ollama at all.
+- `code <what it should do>`: the model writes code, it is shown in full, and he
+  is asked for a path to save it to. Enter alone saves nothing, an existing file
+  needs a yes, and nothing is ever run.
+- A failed model is no longer a dead end: `ask` falls back to the assistant's own
+  commands for the question, shows what it found, and offers a retry.
+- The README now states the real minimum platforms rather than implying any
+  Windows, says what works with no model at all, and describes the `code`
+  command.
+- 9 more tests. 450 in total.
+
+### Based on
+
+- https://huggingface.co/models?search=nemotron and
+  https://developer.nvidia.com/topics/ai/nemotron, read 21 December 2026.
+
 ## 2.7.0 - 2026-12-21
 
 ### Added

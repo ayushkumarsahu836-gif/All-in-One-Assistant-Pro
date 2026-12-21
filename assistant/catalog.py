@@ -97,6 +97,7 @@ SOURCES = {
     "gemma4:12b": "https://ollama.com/library/gemma4/tags",
     "gemma4:26b-a4b": "https://ollama.com/library/gemma4/tags",
     "gemini-4-carbon": "https://ai.google.dev/gemini-api/docs/models",
+    "nvidia/NVIDIA-Nemotron-3.5-Bolt-E2B-2GB": "https://huggingface.co/nvidia",
     "gemini-4-neon": "https://ai.google.dev/gemini-api/docs/models",
     "gemini-helium": "https://ai.google.dev/gemini-api/docs/models",
 }
@@ -113,6 +114,22 @@ LOCAL_NEEDS = {
     "gemma-4-26b": ("26B total with 4B active", None),
     "YOUR_MODEL": ("whatever that gateway needs", True),
 }
+
+#: NVIDIA's Nemotron 3.5 family, open weights, by the names on their cards.
+NVIDIA_OPEN = [
+    ("nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+     "Nemotron 3.5 Lightning, a 30B mixture of experts with 3B active, for always-on agent work",
+     "about 30B of weights, so a workstation rather than a small laptop"),
+    ("nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16",
+     "Nemotron 3.5 Super, a 120B mixture of experts with 12B active, multimodal",
+     "about 120B of weights, so a server rather than a laptop"),
+    ("nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-4GB",
+     "Nemotron 3.5 Bolt E4B, the small one, sized for about 4 GB",
+     "about 4 GB, which a normal laptop can hold"),
+    ("nvidia/NVIDIA-Nemotron-3.5-Bolt-E2B-2GB",
+     "Nemotron 3.5 Bolt E2B, the smallest, sized for about 2 GB",
+     "about 2 GB, which a small laptop can hold"),
+]
 
 #: The Gemma 4 variants, with the names their own model cards use.
 GEMMA4 = [
@@ -164,6 +181,7 @@ COMPUTER_WORK = {
     "muse-glimmer": "built for agentic work: multi-step tool use and coding, on one machine",
     "gemma-4": "reasoning and agentic workflows, multimodal, sizes for a laptop up to a workstation",
     "gemma4": "reasoning and agentic workflows, multimodal, sizes for a laptop up to a workstation",
+    "nemotron": "always-on agent work and tool use, open weights, sizes from 2 GB to a server",
     "gemini-4-carbon": "deep reasoning, long context, heavy multi-step work",
     "gemini-4-neon": "fast frontier work: short tool calls and long tasks alike",
     "gemini-helium": "high volume, short tool calls, quick lookups",
@@ -348,6 +366,9 @@ def report(config, timeout: float = ai.MODELS_TIMEOUT) -> str:
                  "gemma4:26b-a4b through Ollama")
     lines.append("  meta/muse-glimmer-1.5 - Meta's open-weight 30B model, about 32 GB of memory "
                  "to run locally")
+    lines.append("  nvidia/NVIDIA-Nemotron-3.5-* - NVIDIA's open-weight Nemotron 3.5 family, from "
+                 "https://huggingface.co/nvidia, from about 2 GB for Bolt E2B up to a server for "
+                 "Super 120B")
     lines.append("")
     lines.append("Gemma 4, Google's current open family (Apache 2.0, 2 April 2026), by the names "
                  "on its model cards. These are the open weights; to use one you point a local "
@@ -355,6 +376,9 @@ def report(config, timeout: float = ai.MODELS_TIMEOUT) -> str:
     for name, purpose in GEMMA4:
         lines.append("  " + name + " - [offline, on this machine, open weights] " + purpose
                      + " - " + size_note(name))
+    for name, purpose, needs in NVIDIA_OPEN:
+        lines.append("  " + name + " - [offline, on this machine, open weights] " + purpose
+                     + " - " + needs)
     lines.append("")
     lines.append("No voice engine needs an API or a key, ever: speaking happens on this "
                  "machine. Only the model that answers questions can be remote.")

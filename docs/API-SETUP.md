@@ -79,6 +79,11 @@ line `gh auth token` prints a token you can paste.
 
 ## Ollama: the one that runs on your own machine, offline
 
+You may not need this at all. Every other provider on this page runs over the
+internet and works on a small laptop; Ollama is for when you want nothing to
+leave the machine, and it is the only option that needs a machine with the
+memory for it. In the assistant, `setup ollama` prints these same steps.
+
 This is the only option that needs no key and sends nothing away. It also needs
 a machine with enough memory, and you install it yourself: the assistant never
 downloads it.
@@ -86,7 +91,8 @@ downloads it.
 1. Open https://ollama.com/download and install it as you would any program.
 2. Start it. In a terminal, `ollama pull gemma4:12b` downloads a model; that is
    the only download in this whole page, it is several gigabytes, and you choose
-   it.
+   it. If your machine is small, `ollama pull nvidia/NVIDIA-Nemotron-3.5-Bolt-E2B-2GB`
+   is about 2 GB.
 3. In the assistant: `settings set ai_provider ollama`, then
    `settings set ai_model gemma4:12b`.
 4. Check: `models` lists what is on your machine, and `ask hello` answers with

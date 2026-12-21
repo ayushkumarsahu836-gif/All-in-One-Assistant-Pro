@@ -16,6 +16,10 @@ Generated from the code with `python tools/make_command_list.py`.
   Talks with the model, remembering the conversation: chat how do I ...
   Also: `talk`, `baat`
 
+- `code <what the code should do>`
+  Asks the model for code, shows it, and offers to save it to a file. It is never run.
+  Also: `writecode`, `generate`
+
 - `keys`
   Lists, for each provider, the page a key comes from, what it costs, and whether the model runs remotely or here.
   Also: `keypages`, `wherekeys`
@@ -266,4 +270,4 @@ Generated from the code with `python tools/make_command_list.py`.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 61 commands.
+Total: 62 commands.

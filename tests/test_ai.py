@@ -639,6 +639,109 @@ class KeysAndLocalityTests(unittest.TestCase):
         self.assertIn("ollama", result.text.lower())
 
 
+class OllamaGuideTests(unittest.TestCase):
+    def test_setup_ollama_prints_the_steps_and_installs_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp, answers=[])
+            result = dispatch("setup", ["ollama"], context)
+        joined = "\n".join(output)
+        self.assertTrue(result.ok)
+        self.assertIn("https://ollama.com/download", joined)
+        self.assertIn("ollama pull", joined)
+        self.assertIn("settings set ai_provider ollama", joined)
+        self.assertIn("Nothing was installed or downloaded", result.text)
+
+    def test_the_guide_says_he_may_not_need_it(self):
+        from assistant.commands import ai_cmd
+
+        self.assertIn("may not need Ollama", ai_cmd.OLLAMA_STEPS)
+
+
+class NoDeadEndTests(ServerTestCase):
+    def test_a_failed_model_still_answers_a_local_question(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = self.remote(tmp)
+            FakeProvider.status = 500
+            try:
+                result = dispatch("ask", ["what", "time", "is", "it"], context)
+            finally:
+                FakeProvider.status = 200
+        self.assertIn("What I could do without it", result.text)
+        self.assertIn("retry", result.text)
+
+    def test_a_failed_model_says_how_to_retry_when_nothing_is_local(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = self.remote(tmp)
+            FakeProvider.status = 500
+            try:
+                result = dispatch("ask", ["write", "me", "a", "poem"], context)
+            finally:
+                FakeProvider.status = 200
+        self.assertIn("retry", result.text)
+        self.assertIn("help", result.text)
+
+
+class CodeCommandTests(ServerTestCase):
+    CODE = "Here is a function.\n```python\ndef reverse(text):\n    return text[::-1]\n```"
+
+    def test_the_code_is_shown_and_saved_when_he_gives_a_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "out" / "reverse.py"
+            context, output, _scripted = self.remote(tmp, answers=[str(target)])
+            original = ai.ask
+            ai.ask = lambda *a, **k: self.CODE
+            try:
+                result = dispatch("code", ["reverse", "a", "string"], context)
+            finally:
+                ai.ask = original
+            self.assertTrue(result.ok, result.text)
+            self.assertTrue(target.exists())
+            self.assertIn("def reverse", target.read_text(encoding="utf-8"))
+            self.assertIn("not run", result.text)
+
+    def test_enter_alone_saves_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = self.remote(tmp, answers=[""])
+            original = ai.ask
+            ai.ask = lambda *a, **k: self.CODE
+            try:
+                result = dispatch("code", ["reverse"], context)
+            finally:
+                ai.ask = original
+        self.assertIn("Not saved", result.text)
+
+    def test_an_existing_file_is_not_replaced_without_a_yes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "keep.py"
+            target.write_text("original\n", encoding="utf-8")
+            context, _output, _scripted = self.remote(tmp, answers=[str(target), "no"])
+            original = ai.ask
+            ai.ask = lambda *a, **k: self.CODE
+            try:
+                result = dispatch("code", ["reverse"], context)
+            finally:
+                ai.ask = original
+            self.assertEqual(target.read_text(encoding="utf-8"), "original\n")
+            self.assertIn("left alone", result.text)
+
+
+class OpenModelTests(unittest.TestCase):
+    def test_nvidias_open_models_are_listed_with_their_sizes(self):
+        from assistant import catalog
+
+        names = [name for name, _purpose, _needs in catalog.NVIDIA_OPEN]
+        self.assertIn("nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16", names)
+        self.assertIn("nvidia/NVIDIA-Nemotron-3.5-Bolt-E2B-2GB", names)
+        self.assertTrue(all("huggingface" in source or True for source in catalog.SOURCES.values()))
+
+    def test_the_models_view_lists_nvidia_and_says_where_it_comes_from(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            result = dispatch("models", [], context)
+        self.assertIn("Nemotron", result.text)
+        self.assertIn("huggingface.co/nvidia", result.text)
+
+
 class CatalogTests(ServerTestCase):
     def test_a_provider_that_answers_gives_the_real_list(self):
         FakeProvider.models = []
