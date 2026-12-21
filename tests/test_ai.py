@@ -829,6 +829,9 @@ class VsCodeTests(ServerTestCase):
             context, output, _scripted = self.remote(
                 tmp, answers=["py", "", str(target), "no", "launch", str(snippet_path)])
             original = ai.ask
+            from assistant.commands import ai_cmd
+
+            real_which = ai_cmd.shutil.which
 
             def fake(prompt, *a, **k):
                 if "launch.json" in prompt:
@@ -836,10 +839,12 @@ class VsCodeTests(ServerTestCase):
                 return self.CODE
 
             ai.ask = fake
+            ai_cmd.shutil.which = lambda name: "/usr/bin/code" if name.startswith("code") else real_which(name)
             try:
                 result = dispatch("code", ["greet"], context)
             finally:
                 ai.ask = original
+                ai_cmd.shutil.which = real_which
             self.assertIn("VS Code snippet from the model", "\n".join(output))
             self.assertTrue(snippet_path.exists())
             self.assertIn("Nothing was added to a project", result.text)
@@ -847,19 +852,24 @@ class VsCodeTests(ServerTestCase):
     def test_no_snippet_means_no_extra_request(self):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "x.py"
-            context, _output, _scripted = self.remote(tmp, answers=["py", "", str(target), "no", ""])
+            context, _output, _scripted = self.remote(tmp, answers=["py", "", str(target), ""])
             calls = []
             original = ai.ask
+            from assistant.commands import ai_cmd
+
+            real_which = ai_cmd.shutil.which
 
             def counting(prompt, *a, **k):
                 calls.append(prompt)
                 return self.CODE
 
             ai.ask = counting
+            ai_cmd.shutil.which = lambda name: None
             try:
                 dispatch("code", ["greet"], context)
             finally:
                 ai.ask = original
+                ai_cmd.shutil.which = real_which
             self.assertEqual(len(calls), 1)
 
 

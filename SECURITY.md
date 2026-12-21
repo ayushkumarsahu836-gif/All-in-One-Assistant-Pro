@@ -38,3 +38,8 @@ it anywhere, because it includes the last thing you typed and the last answer.
 It does not change its own code, download code and run it, or install anything
 by itself. That is on purpose: an assistant that can rewrite itself cannot be
 checked by the person using it.
+
+## Reporting a problem
+
+Please write privately to ayushkumarsahu836@gmail.com with what you found and
+how to repeat it. Please do not open a public issue for a security problem.

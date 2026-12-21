@@ -1057,6 +1057,15 @@ is on the screen before you type INSTALL.
   a security problem privately.
 - CHANGELOG.md says what changed in each version.
 
+## Maintainer and contact
+
+Maintained by Ayush Kumar Sahu, who can be reached at
+ayushkumarsahu836@gmail.com. That address is public on purpose: it is where a
+developer, a teacher or anyone using this should write.
+
+For a security problem, please use the address in [SECURITY.md](SECURITY.md)
+rather than a public issue.
+
 ## Contributing
 
 Yes please. See CONTRIBUTING.md. Bug reports are as welcome as code, especially

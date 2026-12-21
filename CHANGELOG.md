@@ -4,6 +4,20 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 3.2.0 - 2026-12-21
+
+### Added
+
+- A Maintainer and contact section in the README, and the same public address in
+  SECURITY.md for private reports: ayushkumarsahu836@gmail.com. Nothing else
+  about him is in the repository.
+
+### Fixed
+
+- Two VS Code tests assumed a `code` command was on the path, which it is not on
+  a clean runner, so the Linux job went red for a test that was wrong rather than
+  a program that was. They now set the path themselves.
+
 ## 3.1.0 - 2026-12-21
 
 ### Added
