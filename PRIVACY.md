@@ -70,11 +70,6 @@ chats, skills or log. If you want those gone too, delete
 
 ## Who to ask
 
-Questions or a correction: open an issue at
-https://github.com/ayushkumarsahu836-gif/All-in-One-Assistant-Pro/issues
-
-## Who to ask
-
 The person who makes this program is Ayush Kumar Sahu, and the address for
 anything about privacy, your data, or this policy is
 **ayushkumarsahu836@gmail.com**. The project is at

@@ -4,6 +4,27 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 5.8.0 - 2026-12-21
+
+### Added
+
+- Help and feedback inside the window: a Help menu item that shows the address
+  ayushkumarsahu836@gmail.com, the project page and the issues page, with a
+  button that opens the GitHub issues page in the browser, which is the one
+  window-opening action that was asked for.
+- Licence and Privacy policy items in the same Help menu, each showing the full
+  text inside the window, in a read-only box a screen reader can read.
+- The licence and the privacy policy now travel inside the program, generated
+  into `assistant/documents.py` by `tools/make_documents.py`, so a packaged
+  build can show them without a folder of documents beside it. A test fails if
+  the embedded copies and the files disagree.
+- `feedback` now opens the issues page as well as printing the address, and
+  `licence` and `privacy` print the embedded text.
+
+### Fixed
+
+- The privacy policy had two sections both called "Who to ask"; there is one.
+
 ## 5.7.0 - 2026-12-21
 
 ### Added

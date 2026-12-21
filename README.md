@@ -33,6 +33,11 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **5.8.0** puts Help and feedback, the licence and the privacy policy inside the
+  window's Help menu, each shown in the app, with the issues page a button away
+  and the address ayushkumarsahu836@gmail.com. Both documents travel inside the
+  program now, so every build can show them.
+
 - **5.7.0** wires Qwen's voice: `qwen-tts` speaks through Alibaba's service with
   a key of your own, on any laptop, and CosyVoice speaks locally once its
   package and model folder are installed.
