@@ -6,7 +6,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 ## Top level
 
 - .gitignore (22 lines, 236 bytes): Files Git must never upload: caches, build output, and the settings the assistant writes.
-- CHANGELOG.md (582 lines, 27435 bytes): What changed in each version.
+- CHANGELOG.md (599 lines, 28040 bytes): What changed in each version.
 - CONTRIBUTING.md (99 lines, 3578 bytes): The rules for changes, and how to add a command.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
 - MANIFEST.md (115 lines, 7919 bytes): This file list.
@@ -60,7 +60,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - assistant/registry.py (150 lines, 4768 bytes): The command registry and the line parser.
 - assistant/result.py (33 lines, 943 bytes): What a command hands back: text, spoken text, and whether it worked.
 - assistant/safety.py (16 lines, 688 bytes): The yes or no question, and the typed confirmation word.
-- assistant/shortcuts.py (187 lines, 6417 bytes)
+- assistant/shortcuts.py (195 lines, 6722 bytes)
 - assistant/skills.py (244 lines, 8846 bytes)
 - assistant/speech.py (691 lines, 24970 bytes): The voice, its queue, and the fallbacks when no voice exists.
 - assistant/timers.py (195 lines, 6850 bytes): Countdown timers and the words used to describe a duration.
@@ -97,7 +97,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/test_registry.py (85 lines, 3521 bytes): Tests for the registry and the line parser.
 - tests/test_repeat.py (74 lines, 3061 bytes): Tests for repeating the last answer, and for the sentence list.
 - tests/test_report.py (90 lines, 3962 bytes)
-- tests/test_shortcuts.py (184 lines, 7699 bytes)
+- tests/test_shortcuts.py (193 lines, 8017 bytes)
 - tests/test_skills.py (344 lines, 15656 bytes)
 - tests/test_speech.py (105 lines, 3497 bytes): Tests for the voice queue and its fallbacks.
 - tests/test_timer_restore.py (108 lines, 4352 bytes): Tests for timers that survive a restart.
@@ -112,4 +112,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_command_list.py (39 lines, 1179 bytes): Rebuilds the command list in README.md and docs/COMMANDS.md from the code.
 - tools/make_manifest.py (134 lines, 7682 bytes): Rebuilds this file.
 
-Total: 88 files, 15302 lines.
+Total: 88 files, 15336 lines.

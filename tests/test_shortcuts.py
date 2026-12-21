@@ -82,6 +82,15 @@ class LoopTests(unittest.TestCase):
             run_loop(context)
         self.assertIn("All-in-One Assistant Pro", "\n".join(output))
 
+    def test_reading_keys_never_blocks_without_a_terminal(self):
+        import time
+
+        if sys.stdin.isatty():
+            self.skipTest("a terminal is attached here")
+        started = time.monotonic()
+        self.assertIsNone(shortcuts.read_line(""))
+        self.assertLess(time.monotonic() - started, 2.0)
+
     def test_reading_keys_is_skipped_when_there_is_no_terminal(self):
         if sys.stdin.isatty():
             self.skipTest("a terminal is attached here")

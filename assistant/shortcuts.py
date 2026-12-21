@@ -71,6 +71,14 @@ def _read_windows(prompt: str) -> Optional[str]:
         import msvcrt  # type: ignore
     except Exception:
         return None
+    # Without a real terminal there is nothing to read: msvcrt would block
+    # forever waiting for a keypress that never comes. A pipe, a redirected file
+    # and a test runner all land here.
+    try:
+        if not sys.stdin.isatty():
+            return None
+    except Exception:
+        return None
     sys.stdout.write(prompt)
     sys.stdout.flush()
     buffer: List[str] = []

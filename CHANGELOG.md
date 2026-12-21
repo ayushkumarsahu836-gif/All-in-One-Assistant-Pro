@@ -4,6 +4,23 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 3.5.0 - 2026-12-21
+
+### Fixed
+
+- The hang on the Windows runner, found and fixed: the shortcut reader called
+  `msvcrt.getwch()` without first checking that there is a terminal, and with no
+  terminal that call waits forever for a keypress. A pipe, a redirected file and
+  a test runner all hit it, which is why the Windows job sat in "Run the tests".
+  It now returns "no keys here" when there is no terminal, and the ordinary
+  prompt is used, exactly as on Linux.
+- A test proves the reader returns at once and does not block when there is no
+  terminal.
+
+### Changed
+
+- 1 more test. 461 in total.
+
 ## 3.4.0 - 2026-12-21
 
 ### Changed
