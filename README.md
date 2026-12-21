@@ -33,7 +33,8 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
-- **4.2.2** swept the documentation: the command count, a shortcut table with
+- **4.3.0** put the update check on the settings screen as number 9 and on F8,
+  and fixed F7, F9 and F10 never firing on Windows. **4.2.2** swept the documentation: the command count, a shortcut table with
   the typed command beside each key, this section, the model requirements and
   both routes, the OpenClaw bridge and connect flow, and 15 tests that check
   the docs against the code. **4.2.1** fixed a test that asked for the Linux install line on every system.
@@ -824,6 +825,7 @@ does exactly the same thing, so nothing depends on a key working.
 | F3 | stops the voice at once | `stop` |
 | F5 | clears the screen and says so | `clear` |
 | F7 | opens the settings screen | `menu` |
+| F8 | checks for a newer version and says what it found | `update` |
 | F9 | reads the version, the voice and where the settings live | `version` |
 | F10 | closes the assistant | `quit` |
 
@@ -987,8 +989,9 @@ as well as printed:
 6. AI provider: which service answers, and whether its key is set
 7. What it calls itself
 8. What you mostly do here: student, developer, writer, researcher, general
-9. Read out every setting, with what each one does
-10. Close the settings screen
+9. Check for updates
+10. Read out every setting, with what each one does
+11. Close the settings screen
 
 Type a number, press Enter. Every choice is confirmed out loud, and an empty
 answer closes the screen without changing anything. `voices` lists the voices
@@ -1039,7 +1042,8 @@ That is the part only you can write.
 
 ## Checking for a newer version
 
-Type `update`. The assistant reads the project's public releases on GitHub,
+Type `update`, press F8, or choose 9 on the settings screen (`menu`). The
+assistant reads the project's public releases on GitHub,
 compares the newest one with the version you are running, and answers in one
 of three ways:
 

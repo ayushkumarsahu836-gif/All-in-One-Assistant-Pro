@@ -77,7 +77,10 @@ not when it has been written.
   yes, its gateway started only on a second yes, and the steps only the person
   can take (a Telegram bot token, WhatsApp QR pairing) named plainly.
 - Both model routes offered wherever a model is needed, not only in setup.
-- 543 automated tests, run on Linux and on Windows.
+- A "Check for updates" choice on the settings screen and on F8, so the check
+  can be asked for by hand, and a fix for F7, F9 and F10 never firing on
+  Windows.
+- 563 automated tests, run on Linux and on Windows.
 
 ## Next
 

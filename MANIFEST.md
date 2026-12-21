@@ -7,13 +7,13 @@ Regenerate this list with `python tools/make_manifest.py`.
 
 - .gitignore (22 lines, 236 bytes): Files Git must never upload: caches, build output, and the settings the assistant writes.
 - All-in-One-Assistant-Pro.spec (42 lines, 811 bytes)
-- CHANGELOG.md (796 lines, 38030 bytes): What changed in each version.
+- CHANGELOG.md (817 lines, 38968 bytes): What changed in each version.
 - CONTRIBUTING.md (99 lines, 3578 bytes): The rules for changes, and how to add a command.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
 - MANIFEST.md (124 lines, 8355 bytes): This file list.
 - PRIVACY.md (74 lines, 3222 bytes)
-- README.md (1332 lines, 59108 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
-- ROADMAP.md (114 lines, 6655 bytes)
+- README.md (1336 lines, 59384 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
+- ROADMAP.md (117 lines, 6817 bytes)
 - SECURITY.md (45 lines, 1911 bytes)
 - build_exe.bat (53 lines, 1300 bytes): Builds All-in-One-Assistant-Pro.exe with PyInstaller on Windows.
 - main.py (14 lines, 305 bytes): The start button. `python main.py` opens the prompt; `python main.py battery` runs one command and exits.
@@ -41,7 +41,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - assistant/commands/doctor_cmd.py (159 lines, 5921 bytes): The self-check: what works on this machine, and what to install.
 - assistant/commands/files_cmd.py (152 lines, 5472 bytes): Listing folders, finding files, and careful deletion.
 - assistant/commands/install_cmd.py (238 lines, 9078 bytes)
-- assistant/commands/menu_cmd.py (370 lines, 14371 bytes): The settings screen, and the list of voices.
+- assistant/commands/menu_cmd.py (385 lines, 14807 bytes): The settings screen, and the list of voices.
 - assistant/commands/notes_cmd.py (68 lines, 2696 bytes): The note commands.
 - assistant/commands/openclo_cmd.py (201 lines, 9990 bytes)
 - assistant/commands/report_cmd.py (106 lines, 3808 bytes)
@@ -63,7 +63,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - assistant/result.py (33 lines, 943 bytes): What a command hands back: text, spoken text, and whether it worked.
 - assistant/roles.py (126 lines, 4930 bytes)
 - assistant/safety.py (16 lines, 688 bytes): The yes or no question, and the typed confirmation word.
-- assistant/shortcuts.py (195 lines, 6722 bytes)
+- assistant/shortcuts.py (217 lines, 7503 bytes)
 - assistant/skills.py (244 lines, 8846 bytes)
 - assistant/speech.py (691 lines, 24970 bytes): The voice, its queue, and the fallbacks when no voice exists.
 - assistant/timers.py (195 lines, 6850 bytes): Countdown timers and the words used to describe a duration.
@@ -95,10 +95,10 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/test_cli.py (160 lines, 6218 bytes): Tests for the command loop and the one-command mode.
 - tests/test_commands.py (388 lines, 17779 bytes): Runs every command, and checks every safety gate.
 - tests/test_config.py (141 lines, 5506 bytes): Tests for settings and notes.
-- tests/test_docs.py (116 lines, 4877 bytes)
+- tests/test_docs.py (132 lines, 5624 bytes)
 - tests/test_doctor.py (97 lines, 3969 bytes): Tests for the self-check.
 - tests/test_install.py (178 lines, 7657 bytes)
-- tests/test_menu.py (226 lines, 11138 bytes): Tests for the settings screen and the voice list.
+- tests/test_menu.py (234 lines, 11519 bytes): Tests for the settings screen and the voice list.
 - tests/test_nlu.py (210 lines, 8916 bytes): Tests for the sentence layer.
 - tests/test_openclo.py (373 lines, 18102 bytes)
 - tests/test_registry.py (85 lines, 3521 bytes): Tests for the registry and the line parser.
@@ -121,4 +121,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_command_list.py (39 lines, 1179 bytes): Rebuilds the command list in README.md and docs/COMMANDS.md from the code.
 - tools/make_manifest.py (134 lines, 7682 bytes): Rebuilds this file.
 
-Total: 97 files, 17970 lines.
+Total: 97 files, 18059 lines.

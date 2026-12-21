@@ -12,7 +12,7 @@ from .. import ai, speech
 from ..registry import registry
 from ..result import fail, ok
 
-CHOICES = 10
+CHOICES = 11
 
 
 def voice_state(ctx) -> str:
@@ -67,8 +67,9 @@ def screen_text(ctx) -> str:
             "  6. AI provider: " + provider_name(ctx),
             "  7. What it calls itself: " + name_now(ctx),
             "  8. What you mostly do here: " + role_now(ctx),
-            "  9. Read out every setting",
-            "  10. Close the settings screen",
+            "  9. Check for updates",
+            "  10. Read out every setting",
+            "  11. Close the settings screen",
         ]
     )
 
@@ -275,6 +276,18 @@ def _choose_role(ctx) -> str:
     return "Set up for " + chosen + ": " + roles.ROLES[chosen] + ". " + message
 
 
+def _check_for_updates(ctx) -> str:
+    """Check for a newer version, and say plainly what was found."""
+    from .core import cmd_update
+
+    result = cmd_update(ctx, [])
+    if result.text:
+        ctx.emit(result.text)
+    if result.spoken:
+        ctx.speaker.say(result.spoken)
+    return "That was the update check."
+
+
 def _read_everything(ctx) -> str:
     from .core import SETTING_HELP
 
@@ -302,7 +315,7 @@ def cmd_menu(ctx, args):
     while True:
         ctx.emit(screen_text(ctx))
         answer = ctx.ask("Number: ").strip().lower()
-        if answer in {"", "10", "close", "exit", "quit", "band"}:
+        if answer in {"", "11", "close", "exit", "quit", "band"}:
             break
         made_a_change = answer in {"1", "2", "3", "4", "5", "6", "7", "8"}
         if answer == "1":
@@ -322,6 +335,8 @@ def cmd_menu(ctx, args):
         elif answer == "8":
             said = _choose_role(ctx)
         elif answer == "9":
+            said = _check_for_updates(ctx)
+        elif answer == "10":
             said = _read_everything(ctx)
         else:
             said = "Please type a number from 1 to " + str(CHOICES) + "."

@@ -36,6 +36,22 @@ class ShortcutTableTests(unittest.TestCase):
             self.assertIn(key, listed)
 
 
+class ShortcutReachabilityTests(unittest.TestCase):
+    def test_every_shortcut_has_a_key_code_on_both_systems(self):
+        windows = set(shortcuts.WINDOWS_FUNCTION_KEYS.values())
+        posix = set(shortcuts.POSIX_FUNCTION_KEYS.values())
+        for key in shortcuts.KEYS:
+            self.assertIn(key, windows, key + " has no Windows key code")
+            self.assertIn(key, posix, key + " has no terminal key code")
+
+    def test_the_update_check_has_a_key(self):
+        self.assertEqual(shortcuts.command_for("F8"), "update")
+
+    def test_the_function_keys_and_the_arrows_are_not_confused(self):
+        self.assertEqual(shortcuts.WINDOWS_FUNCTION_KEYS["D"], "F10")
+        self.assertEqual(shortcuts.WINDOWS_ARROW_KEYS["D"], "LEFT")
+
+
 class CountClaimTests(unittest.TestCase):
     def test_the_voice_engine_claim_matches_the_code(self):
         self.assertEqual(len(catalog.SPEECH_LINES), 15)

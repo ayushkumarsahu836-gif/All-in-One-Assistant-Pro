@@ -23,6 +23,7 @@ KEYS: Dict[str, Tuple[str, str]] = {
     "F3": ("stop", "Stopped speaking."),
     "F5": ("clear", "Screen cleared."),
     "F7": ("menu", "Opening the settings screen."),
+    "F8": ("update", "Checking for updates."),
     "F9": ("version", "Reading the version."),
     "F10": ("quit", "Closing."),
 }
@@ -34,6 +35,7 @@ DESCRIPTIONS = {
     "F3": "stop: stops the voice at once",
     "F5": "clear: clears the screen and says so",
     "F7": "menu: opens the settings screen, the same as typing menu",
+    "F8": "update: checks for a newer version and says what it found",
     "F9": "version: reads the version, the voice in use and where the settings live",
     "F10": "quit: closes the assistant, the same as typing exit",
 }
@@ -57,6 +59,25 @@ def describe() -> str:
                  "here is the only way to do it.")
     lines.append("These keys are unmodified on purpose: " + "; ".join(SCREEN_READER_KEYS) + ".")
     return "\n".join(lines)
+
+
+#: The second byte of a Windows function key, after the 0x00 prefix.
+WINDOWS_FUNCTION_KEYS = {
+    ";": "F1", "<": "F2", "=": "F3", ">": "F4", "?": "F5",
+    "@": "F6", "A": "F7", "B": "F8", "C": "F9", "D": "F10",
+}
+
+#: The second byte of a Windows arrow or editing key, after the 0xE0 prefix.
+WINDOWS_ARROW_KEYS = {
+    "A": "UP", "B": "DOWN", "C": "RIGHT", "D": "LEFT",
+    "G": "HOME", "H": "END", "S": "DELETE",
+}
+
+#: The final byte of a terminal escape sequence, after ESC [.
+POSIX_FUNCTION_KEYS = {
+    "11": "F1", "12": "F2", "13": "F3", "14": "F4", "15": "F5",
+    "17": "F6", "18": "F7", "19": "F8", "20": "F9", "21": "F10",
+}
 
 
 def command_for(key: str) -> str:
@@ -92,17 +113,19 @@ def _read_windows(prompt: str) -> Optional[str]:
             return "\x1b"
         if char in ("\x00", "\xe0"):
             code = msvcrt.getwch()
-            names = {
-                ";": "F1", "<": "F2", "=": "F3", "?": "F5",
-                "A": "UP", "B": "DOWN", "C": "RIGHT", "D": "LEFT",
-                "G": "HOME", "H": "END", "S": "DELETE",
-            }
-            if code == "D":
+            if char == "\x00":
+                # A function key. F7 to F10 share their codes with the arrows,
+                # and the prefix is what tells them apart.
+                name = WINDOWS_FUNCTION_KEYS.get(code, "")
+                if name:
+                    return "<" + name + ">"
+                continue
+            name = WINDOWS_ARROW_KEYS.get(code, "")
+            if name == "LEFT":
                 buffer = []
                 sys.stdout.write("\r" + prompt + " " * 60 + "\r" + prompt)
                 sys.stdout.flush()
                 continue
-            name = names.get(code, "")
             if name:
                 return "<" + name + ">"
             continue
@@ -146,8 +169,7 @@ def _read_posix(prompt: str) -> Optional[str]:
                 if _wait_for_input(0.05):
                     rest = sys.stdin.read(2)
                 if rest.startswith("["):
-                    name = {"11": "F1", "12": "F2", "13": "F3", "15": "F5",
-                            "18": "F7", "20": "F9", "21": "F10"}.get(rest[1:], "")
+                    name = POSIX_FUNCTION_KEYS.get(rest[1:], "")
                     if name:
                         return "<" + name + ">"
                     continue

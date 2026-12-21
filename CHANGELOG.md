@@ -4,6 +4,27 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 4.3.0 - 2026-12-21
+
+### Added
+
+- A "Check for updates" choice on the settings screen, number 9, so the check
+  can be asked for by hand and not only when a notice appears. It says out loud
+  and on the screen whether a newer version exists, which version it is, and
+  where to get it, and it never downloads or installs anything.
+- F8 checks for updates from the prompt, with `update` beside it in the
+  shortcut table, so nothing depends on a key working.
+
+### Fixed
+
+- F7, F9 and F10 never fired on Windows. The reader treated the function-key
+  byte and the arrow-key byte as the same thing, so F7 was read as Up, F9 as
+  Right and F10 as Left. The two are now told apart by their prefix, and a test
+  checks that every shortcut in the list has a real key code on Windows and in
+  a terminal. F4, F6 and F8 were missing from the terminal map and are there
+  now.
+- 4 tests over the menu option and the key codes. 563 tests in all.
+
 ## 4.2.2 - 2026-12-21
 
 ### Changed
