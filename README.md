@@ -65,7 +65,7 @@ Read this part before you trust the assistant with anything.
 
 ### Tested, and passing
 
-430 automated tests, run with Python 3.10.12 on Linux:
+438 automated tests, run with Python 3.10.12 on Linux:
 
 - the command registry: adding, aliases, duplicate protection, suggestions
 - the line parser, including Windows paths with backslashes and quoted words
@@ -666,6 +666,28 @@ where the key comes from, where it is pasted, and how to check it worked with
 `aimodel`, `model` and `ask`. It is also reachable from the assistant itself
 with `keys`.
 
+## The Windows setup program
+
+The installer is a normal Windows wizard, and it is keyboard only from start to
+finish: Tab moves, Space chooses, Enter goes on. Every page is a stock Inno Setup
+page, so nothing takes focus away from where a screen reader expects it.
+
+1. **Welcome**, with the program name and version in the title bar and on the
+   page.
+2. **Licence**: the MIT licence, with "I accept the agreement". Next stays
+   disabled until it is chosen.
+3. **Privacy policy**, the same words as [PRIVACY.md](PRIVACY.md): what stays on
+   your computer, what leaves it and when, and what the uninstaller keeps.
+4. **Install folder**, with a sensible default.
+5. **Start menu folder**.
+6. **Shortcuts**: a desktop icon if you want one.
+7. **Ready to install**, with the version in the summary.
+8. **Progress**, then **Finish**, with "Launch All-in-One Assistant Pro" ticked.
+
+It never installs silently unless you pass a silent switch yourself. The
+uninstaller removes the program and the documents it copied, and leaves your
+settings, notes, to-dos, timers, chats and skills where they are.
+
 ## The Windows installer carries everything
 
 The installer is self-contained. **You do not need Python installed**, and you
@@ -937,6 +959,8 @@ shown when that package is missing.
 - `assistant/catalog.py` groups the generation models and the speech models for
   the `models` command, with a line on what computer work each model suits.
 - `assistant/shortcuts.py` is the function-key handling for the prompt.
+- `PRIVACY.md` is what the installer's privacy page shows.
+- `installer/All-in-One-Assistant-Pro.iss` is the Windows setup program.
 - `assistant/openclo.py` is the thin bridge to OpenClaw, and
   `assistant/commands/openclo_cmd.py` is the `openclo` command.
 - `assistant/commands/install_cmd.py` is `install`, which runs an installer you

@@ -42,5 +42,57 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("workflow_dispatch:", self.text)
 
 
+INSTALLER = pathlib.Path(__file__).resolve().parent.parent / "installer" / "All-in-One-Assistant-Pro.iss"
+
+
+class InstallerScriptTests(unittest.TestCase):
+    """The Inno Setup script: a stock wizard, keyboard only, no silent default."""
+
+    def setUp(self):
+        self.text = INSTALLER.read_text(encoding="utf-8")
+
+    def test_the_licence_must_be_accepted(self):
+        self.assertIn("LicenseFile=", self.text)
+
+    def test_there_is_a_privacy_page(self):
+        self.assertIn("InfoBeforeFile=..\\PRIVACY.md", self.text)
+        privacy = pathlib.Path(__file__).resolve().parent.parent / "PRIVACY.md"
+        self.assertTrue(privacy.exists())
+        body = privacy.read_text(encoding="utf-8")
+        for needed in ("settings", "notes", "timers", "chats", "skills", "key", "Ollama"):
+            self.assertIn(needed, body)
+
+    def test_the_version_is_in_the_title_and_the_pages(self):
+        self.assertIn("WindowTitle={#MyAppName} {#MyAppVersion} Setup", self.text)
+        self.assertIn("WelcomeLabel1=", self.text)
+        self.assertIn("FinishedHeadingLabel=", self.text)
+
+    def test_the_wizard_pages_are_all_there(self):
+        self.assertIn("DisableWelcomePage=no", self.text)
+        self.assertIn("DisableReadyPage=no", self.text)
+        self.assertIn("DisableFinishedPage=no", self.text)
+        self.assertIn("DisableProgramGroupPage=no", self.text)
+
+    def test_there_is_an_optional_desktop_icon_and_a_launch_checkbox(self):
+        self.assertIn('Name: "desktopicon"', self.text)
+        self.assertIn("postinstall", self.text)
+
+    def test_no_custom_pages(self):
+        for forbidden in ("CreateInputOptionPage", "CreateInputQueryPage",
+                          "CreateCustomPage", "CreateOutputMsgPage"):
+            self.assertNotIn(forbidden, self.text)
+
+    def test_it_never_installs_silently_by_default(self):
+        self.assertNotIn("/SILENT", self.text)
+        self.assertNotIn("/VERYSILENT", self.text)
+
+    def test_the_uninstaller_leaves_the_persons_data_alone(self):
+        self.assertIn("[UninstallDelete]", self.text)
+        section = self.text.split("[UninstallDelete]")[1]
+        self.assertNotIn("APPDATA", section)
+        self.assertIn("settings", self.text.lower())
+        self.assertIn("UninstallDisplayIcon=", self.text)
+
+
 if __name__ == "__main__":
     unittest.main()

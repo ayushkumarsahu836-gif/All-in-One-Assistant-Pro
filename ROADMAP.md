@@ -45,7 +45,9 @@ not when it has been written.
   marked unknown instead of guessed.
 - A screen-reader setup guide per provider in docs/API-SETUP.md.
 - A `doctor` check that runs the read-only model tools and reports them.
-- 430 automated tests, run on Linux and on Windows.
+- A Windows setup wizard with a licence page, a privacy page and an
+  uninstaller that keeps the person's data.
+- 438 automated tests, run on Linux and on Windows.
 
 ## Next
 

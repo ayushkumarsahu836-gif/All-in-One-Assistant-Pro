@@ -10,7 +10,7 @@ packages needed.
 
     python -m unittest discover -s tests -t . -v
 
-Result: 430 tests, all passing. One test is skipped when the send2trash
+Result: 438 tests, all passing. One test is skipped when the send2trash
 package happens to be installed, because that test checks the message shown
 when the package is missing.
 
@@ -51,6 +51,10 @@ when the package is missing.
 - Repeating, in `tests/test_repeat.py`: nothing to repeat, repeating the last
   answer, repeating twice without losing the original, and every sentence in
   the `phrases` list being understood.
+- The setup program, in `tests/test_workflow.py`: the licence page, the privacy
+  page and PRIVACY.md, the version in the title, every wizard page enabled, the
+  desktop icon and the launch entry, no custom pages, no silent default, and an
+  uninstall list that never names the person's data folder.
 - The tool self-check, in `tests/test_shortcuts.py`: the read-only tools are
   really run and return words, `doctor` reports them, and the models view says
   no voice engine needs a key.

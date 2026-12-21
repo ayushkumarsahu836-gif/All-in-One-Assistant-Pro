@@ -4,6 +4,28 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 2.6.0 - 2026-12-21
+
+### Changed
+
+- The Windows setup program is a proper wizard now: welcome, licence with "I
+  accept the agreement" before Next is enabled, a privacy policy page, the
+  install folder, the start menu folder, an optional desktop icon, a ready page
+  with the version, progress, and a finish page with "Launch All-in-One
+  Assistant Pro". The version is in the window title and on the welcome and
+  finish pages, read from the same version the code reports.
+- `PRIVACY.md` added, and the installer's privacy page is that file: what stays
+  on your computer, that keys stay on your machine, what leaves it and only when
+  a remote provider is used, and what the uninstaller keeps.
+- Every page is a stock Inno Setup page, so nothing steals focus from a screen
+  reader, and it never installs silently by default.
+- The uninstaller removes the program and the documents it copied, and leaves
+  the person's settings, notes, to-dos, timers, chats and skills alone.
+- 8 more tests that read the setup script: licence page, privacy page, version
+  in the title, the wizard pages, the desktop icon and launch entry, no custom
+  pages, no silent default, and an uninstall list that never names the person's
+  data folder. 438 in total.
+
 ## 2.5.0 - 2026-12-21
 
 ### Added

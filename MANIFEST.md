@@ -6,12 +6,13 @@ Regenerate this list with `python tools/make_manifest.py`.
 ## Top level
 
 - .gitignore (22 lines, 236 bytes): Files Git must never upload: caches, build output, and the settings the assistant writes.
-- CHANGELOG.md (419 lines, 20289 bytes): What changed in each version.
+- CHANGELOG.md (441 lines, 21538 bytes): What changed in each version.
 - CONTRIBUTING.md (99 lines, 3578 bytes): The rules for changes, and how to add a command.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
-- MANIFEST.md (112 lines, 7784 bytes): This file list.
-- README.md (1026 lines, 43194 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
-- ROADMAP.md (79 lines, 4329 bytes)
+- MANIFEST.md (114 lines, 7866 bytes): This file list.
+- PRIVACY.md (74 lines, 3222 bytes)
+- README.md (1050 lines, 44423 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
+- ROADMAP.md (81 lines, 4441 bytes)
 - SECURITY.md (40 lines, 1732 bytes)
 - build_exe.bat (53 lines, 1322 bytes): Builds All-in-One-Assistant-Pro.exe with PyInstaller on Windows.
 - main.py (14 lines, 305 bytes): The start button. `python main.py` opens the prompt; `python main.py battery` runs one command and exits.
@@ -73,11 +74,11 @@ Regenerate this list with `python tools/make_manifest.py`.
 - docs/INSTALLER.md (92 lines, 3822 bytes): How the Windows installer is built, and the one manual step.
 - docs/PUSH-TO-GITHUB.md (96 lines, 3553 bytes): How to publish the project on GitHub, with the keyboard.
 - docs/README.md (22 lines, 955 bytes)
-- docs/TESTING.md (206 lines, 12312 bytes): What has been tested, what has not, and how to check the Windows parts.
+- docs/TESTING.md (210 lines, 12612 bytes): What has been tested, what has not, and how to check the Windows parts.
 
 ## installer/
 
-- installer/All-in-One-Assistant-Pro.iss (63 lines, 2280 bytes): The Inno Setup script that builds the Windows installer.
+- installer/All-in-One-Assistant-Pro.iss (111 lines, 5096 bytes): The Inno Setup script that builds the Windows installer.
 
 ## tests/
 
@@ -103,11 +104,11 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/test_tools.py (243 lines, 10283 bytes): Tests for the everyday tools and the to-do list.
 - tests/test_updates.py (123 lines, 5142 bytes): Tests for the update check, with no network.
 - tests/test_voice_engines.py (250 lines, 10043 bytes)
-- tests/test_workflow.py (46 lines, 1746 bytes)
+- tests/test_workflow.py (98 lines, 4029 bytes)
 
 ## tools/
 
 - tools/make_command_list.py (39 lines, 1179 bytes): Rebuilds the command list in README.md and docs/COMMANDS.md from the code.
 - tools/make_manifest.py (134 lines, 7682 bytes): Rebuilds this file.
 
-Total: 86 files, 14094 lines.
+Total: 87 files, 14322 lines.
