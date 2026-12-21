@@ -240,7 +240,7 @@ Not "any Windows". The real minimums:
 
 | Platform | Minimum | What is built |
 | --- | --- | --- |
-| Windows | Windows 10 version 1809 or newer, or Windows 11; x64 or x86 | the setup wizard on x64 with the window; a single .exe on x64 and x86, the x86 one being the console because the window toolkit has no 32-bit build |
+| Windows | Windows 10 version 1809 or newer, or Windows 11; x64 or x86 | the setup wizard on x64 with the window; a single .exe on x64 and x86, both with the window (Qt6 on x64, Qt5 on x86, which is the only Qt with a 32-bit package) |
 | Linux | a 64-bit distribution from about 2020 onwards (glibc 2.28 or newer), x64 or arm64 | a single file, and a .deb |
 | macOS | macOS 11 or newer, Apple silicon | a single file |
 

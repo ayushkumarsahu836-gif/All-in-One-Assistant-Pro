@@ -104,9 +104,14 @@ executable's PE subsystem is 2 (Windows GUI) and no console window opens with
 it. The build job reads that byte out of the file it just made and fails if it
 is 3, so a console build cannot reach a release by accident.
 
-The 32-bit build is still made with `--console`, because PySide6 has no 32-bit
-Windows package. A 32-bit machine therefore gets the console version, and the
-setup for it is not built.
+The 32-bit build is a window too, and this is how. PySide6 has no 32-bit
+Windows package, but PySide2 (Qt5) 5.15.2.1 does, up to Python 3.10. The 32-bit
+job therefore uses Python 3.10 x86 and installs PySide2, and the program imports
+PySide6 first and falls back to PySide2, so the same code and the same settings
+dialog run on both. A step before the build prints which Qt was found, and the
+PE subsystem check then applies to the 32-bit exe as well, so neither build can
+reach a release as a console program. The 32-bit setup file is not published yet;
+only the single .exe.
 
 The Start menu entry, the desktop shortcut, the Program Files folder and the
 uninstall entry all read All-in-One Assistant Pro, with no version after it.
