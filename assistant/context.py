@@ -10,6 +10,7 @@ from .result import Result
 from .speech import Speaker
 from .timers import TimerManager
 from .updates import fetch_json
+from .whatsnew import fetch_text as fetch_changelog
 
 
 @dataclass
@@ -24,6 +25,8 @@ class Context:
     debug: bool = False
     #: How the update check reaches the network. Tests replace it.
     fetch: Callable[..., object] = fetch_json
+    #: How the what-is-new notice reads this project's CHANGELOG. Tests replace it.
+    fetch_text: Callable[..., str] = fetch_changelog
     #: The last answer, so `repeat` can say it again.
     last_answer: Optional[Result] = None
     #: The last line that was typed, for the problem report.

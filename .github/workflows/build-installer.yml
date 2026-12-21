@@ -70,6 +70,7 @@ jobs:
         shell: pwsh
         run: >
           python -m PyInstaller --noconfirm --clean --onefile
+          --collect-submodules assistant
           --name All-in-One-Assistant-Pro --console main.py
 
       - name: Keep the exe with this run
@@ -146,6 +147,7 @@ jobs:
       - name: Build the program
         run: >
           python -m PyInstaller --noconfirm --clean --onefile
+          --collect-submodules assistant
           --name All-in-One-Assistant-Pro --console main.py
 
       - name: Keep the single file with this run
@@ -222,6 +224,7 @@ jobs:
       - name: Build the program
         run: >
           python -m PyInstaller --noconfirm --clean --onefile
+          --collect-submodules assistant
           --name All-in-One-Assistant-Pro --console main.py
 
       - name: Keep the build with this run

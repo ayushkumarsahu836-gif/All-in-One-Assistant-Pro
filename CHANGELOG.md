@@ -4,6 +4,34 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 4.0.1 - 2026-12-21
+
+### Fixed
+
+- The built program could not start: the command modules are imported by name
+  at run time, and the single-file build was made without them, so it stopped
+  with "No module named 'assistant.commands.core'". Every installer built so
+  far has this fault. The build now passes `--collect-submodules assistant` in
+  the workflow and in build_exe.bat, and the same build was made and started
+  here to prove the modules are inside it.
+- The first-run question can no longer stop the assistant from starting. It is
+  asked only when a person is at a keyboard and no command was given on the
+  command line, and a closed console, a Control C or a settings file that
+  cannot be written all leave the general role in place and carry on.
+
+### Added
+
+- A what-is-new notice. When the update check finds a newer version, the
+  assistant shows and speaks a short summary of that release, taken from this
+  project's own CHANGELOG at that tag, and offers three choices: copy the
+  notes, close the notice, or open the download page. Nothing is downloaded or
+  installed unless one of those is chosen, a closed notice is not shown again
+  in the same session, and `update notes` shows it again on purpose.
+- 12 tests over the notice: the right changelog section, Markdown turned into
+  words, notes that cannot be read, a release with no entry, dismissal for the
+  session, copying, a copy that fails, and the download page opening only when
+  chosen. 512 tests in all.
+
 ## 4.0.0 - 2026-12-21
 
 ### Added

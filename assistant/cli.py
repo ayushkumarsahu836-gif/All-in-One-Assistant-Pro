@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
+import sys
 import time
 import traceback
 from datetime import datetime
@@ -41,6 +42,7 @@ def build_context(
     input_func: Callable[[str], str] = input,
     debug: bool = False,
     fetch: Optional[Callable[..., object]] = None,
+    fetch_text: Optional[Callable[..., str]] = None,
 ) -> Context:
     """Build the object every command receives."""
     if speaker is None:
@@ -69,6 +71,8 @@ def build_context(
     )
     if fetch is not None:
         context.fetch = fetch
+    if fetch_text is not None:
+        context.fetch_text = fetch_text
     context.timers = TimerManager(context.emit, config.path.parent / "timers.json")
     return context
 
@@ -174,19 +178,38 @@ def _next_line(context: Context, prompt: str) -> str:
     return line
 
 
+def _interactive() -> bool:
+    """Whether a person is at a keyboard, so a question will be answered."""
+    try:
+        return bool(sys.stdin is not None and sys.stdin.isatty())
+    except (AttributeError, ValueError, OSError):
+        return False
+
+
 def _first_run(context: Context) -> None:
-    """Ask the one role question the first time, and never again unless asked."""
+    """Ask the one role question the first time, and never again unless asked.
+
+    Nothing here may stop the assistant from starting: a closed console, a
+    keyboard interrupt or a settings file that cannot be written all leave the
+    general role in place and carry on.
+    """
     if str(context.config.get("role") or "").strip():
         return
-    context.out(roles.role_question())
-    answer = context.ask("Number: ")
+    try:
+        context.out(roles.role_question())
+        answer = context.ask("Number: ")
+    except (EOFError, KeyboardInterrupt, OSError):
+        answer = ""
     chosen = roles.role_from_number(answer) or roles.DEFAULT_ROLE
     try:
         context.config.set("role", chosen)
     except Exception:
         return
-    context.out("Set up for " + chosen + ". You can change it with: settings set role <name>")
-    context.speaker.say("Set up for " + chosen + ".")
+    try:
+        context.out("Set up for " + chosen + ". You can change it with: settings set role <name>")
+        context.speaker.say("Set up for " + chosen + ".")
+    except Exception:
+        return
 
 
 def set_window_title(config) -> None:
@@ -323,7 +346,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     load_user_skills(config)
     set_window_title(config)
     context = build_context(config, debug=arguments.debug)
-    if first_run:
+    if first_run and not [word for word in arguments.command if word] and _interactive():
         _first_run(context)
 
     words = [word for word in arguments.command if word]

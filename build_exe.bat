@@ -24,7 +24,7 @@ if errorlevel 1 goto failed
 
 echo.
 echo Step 3 of 3: building the exe. This takes a minute or two.
-%PYTHON% -m PyInstaller --noconfirm --clean --onefile --name All-in-One-Assistant-Pro --console main.py
+%PYTHON% -m PyInstaller --noconfirm --clean --onefile --collect-submodules assistant --name All-in-One-Assistant-Pro --console main.py
 if errorlevel 1 goto failed
 
 echo.

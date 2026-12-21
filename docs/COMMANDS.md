@@ -177,8 +177,8 @@ Generated from the code with `python tools/make_command_list.py`.
   Turns the voice on or off, or shows whether it is on.
   Also: `voice`
 
-- `update`
-  Checks GitHub for a newer version and gives you the link. Installs nothing.
+- `update [notes]`
+  Checks for a newer version, shows what changed, and installs nothing.
   Also: `upgrade`, `updatecheck`
 
 - `voices`

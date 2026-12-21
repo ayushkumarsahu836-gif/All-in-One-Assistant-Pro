@@ -84,6 +84,33 @@ def looks_like_url(target: str) -> bool:
     return (target or "").strip().lower().startswith(URL_PREFIXES)
 
 
+def copy_text(text: str) -> Tuple[bool, str]:
+    """Put words on the clipboard. Returns (worked, what to say)."""
+    body = text or ""
+    if not body.strip():
+        return False, "there was nothing to copy"
+    if is_windows():
+        try:
+            done = subprocess.run(["clip"], input=body, text=True, timeout=15)
+        except (OSError, subprocess.SubprocessError):
+            return False, "the clipboard program could not be started"
+        if done.returncode == 0:
+            return True, "copied"
+        return False, "the clipboard program answered with code " + str(done.returncode)
+    for program in ("wl-copy", "xclip", "pbcopy"):
+        found = shutil.which(program)
+        if not found:
+            continue
+        command = [found, "-selection", "clipboard"] if program == "xclip" else [found]
+        try:
+            done = subprocess.run(command, input=body, text=True, timeout=15)
+        except (OSError, subprocess.SubprocessError):
+            continue
+        if done.returncode == 0:
+            return True, "copied"
+    return False, "no clipboard program was found on this machine"
+
+
 def open_target(target: str) -> Tuple[bool, str]:
     """Open a file, folder or web address with the desktop default handler."""
     target = (target or "").strip()

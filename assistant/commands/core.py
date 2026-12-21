@@ -345,18 +345,76 @@ def cmd_mic(ctx, args):
     )
 
 
+#: The three choices offered with a what-is-new notice.
+NOTICE_CHOICES = (
+    "What next?\n"
+    "  1. Copy these notes\n"
+    "  2. Close the notice\n"
+    "  3. Open the download page\n"
+    "Type a number and press Enter. An empty answer closes the notice. "
+    "Nothing is downloaded or installed unless you choose it."
+)
+
+
+def _notice_choice(ctx, tag: str, link: str, notes_text: str, opener) -> str:
+    """One choice about a what-is-new notice, and what to say about it."""
+    from .. import whatsnew, winutil
+
+    try:
+        answer = ctx.ask("Number: ").strip().lower()
+    except (EOFError, KeyboardInterrupt):
+        answer = ""
+    if answer in {"1", "copy", "c"}:
+        worked, said = winutil.copy_text(notes_text)
+        if worked:
+            return "The notes are on the clipboard. Nothing was downloaded."
+        return ("The notes could not be put on the clipboard: " + said
+                + ". They are on the screen above. Nothing was downloaded.")
+    if answer in {"3", "open", "o", "download"}:
+        try:
+            did_open, said = opener(link)
+        except Exception as exc:
+            did_open, said = False, str(exc)
+        if did_open:
+            return "The download page is open in your browser. Nothing was installed."
+        return ("The page did not open: " + (said or "the browser said no")
+                + ". The address is above. Nothing was downloaded.")
+    whatsnew.dismiss(tag)
+    return "The notice is closed, and it will not come back in this session. Nothing was downloaded."
+
+
 @registry.command(
     "update",
-    "Checks GitHub for a newer version and gives you the link. Installs nothing.",
-    "update",
+    "Checks for a newer version, shows what changed, and installs nothing.",
+    "update [notes]",
     category="settings",
     aliases=("upgrade", "updatecheck"),
     example="update",
 )
 def cmd_update(ctx, args):
-    """Read the project's releases or tags and compare them with this copy."""
-    from .. import winutil
+    """Read the project's releases, then offer what changed and three choices."""
+    from .. import whatsnew, winutil
 
     reader = getattr(ctx, "fetch", None) or updates.fetch_json
     opener = getattr(ctx, "open_page", None) or winutil.open_target
-    return ok(updates.check(reader, opener))
+    words = [word.lower() for word in args]
+    asked_for_notes = bool(words) and words[0] in {"notes", "whatsnew", "changes"}
+
+    kind, tag, link, message = updates.result(reader)
+    if kind != "newer":
+        return ok(message)
+
+    version = tag.lstrip("vV")
+    if whatsnew.was_dismissed(tag) and not asked_for_notes:
+        return ok(message + " You closed the notice for this version earlier in this session. "
+                  "Type update notes to read it again. Nothing was downloaded.")
+
+    notes_text = whatsnew.notes_for(tag, version,
+                                    getattr(ctx, "fetch_text", None) or whatsnew.fetch_text)
+    ctx.emit(message + "\n\n" + notes_text + "\n\n" + NOTICE_CHOICES)
+    spoken = message + " " + notes_text.splitlines()[0]
+    if len(notes_text.splitlines()) > 1:
+        spoken += " " + " ".join(notes_text.splitlines()[1:3])
+    ctx.speaker.say(spoken + " Type 1 to copy the notes, 2 to close, or 3 to open the download page.")
+    said = _notice_choice(ctx, tag, link, notes_text, opener)
+    return ok(said)

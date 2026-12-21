@@ -693,8 +693,8 @@ always printed.
   Turns the voice on or off, or shows whether it is on.
   Also: `voice`
 
-- `update`
-  Checks GitHub for a newer version and gives you the link. Installs nothing.
+- `update [notes]`
+  Checks for a newer version, shows what changed, and installs nothing.
   Also: `upgrade`, `updatecheck`
 
 - `voices`
@@ -914,10 +914,16 @@ Type `update`. The assistant reads the project's public releases on GitHub,
 compares the newest one with the version you are running, and answers in one
 of three ways:
 
-- a newer version exists, with its exact link, and the release page opens in
-  your browser
+- a newer version exists, with its exact link, a short summary of what changed
+  in that release, and three choices: copy the notes, close the notice, or open
+  the download page
 - you have the newest version, with the project page
 - it could not check, because there is no network, and it says so
+
+The summary comes from this project's own `CHANGELOG.md`, read at that
+release's tag, so it matches the release rather than a second description
+written by hand. Once you close a notice it does not come back in that session;
+`update notes` shows it again on purpose.
 
 Nothing is downloaded, nothing is replaced, and nothing is installed. When
 there is something newer, install it the same way you installed this copy: run
@@ -1018,6 +1024,15 @@ Notes:
   itself. That is normal.
 - The exe has not been built or run here. If it fails, the console window
   shows why; put that text in an issue.
+
+## Building the .exe: one flag that matters
+
+The command modules are imported by name at run time, so a single-file build
+made without `--collect-submodules assistant` starts and then stops with
+`No module named 'assistant.commands.core'`. The workflow and `build_exe.bat`
+both pass it. If you build by hand, pass it too:
+
+    python -m PyInstaller --noconfirm --clean --onefile --collect-submodules assistant --name All-in-One-Assistant-Pro --console main.py
 
 ## Running the tests
 

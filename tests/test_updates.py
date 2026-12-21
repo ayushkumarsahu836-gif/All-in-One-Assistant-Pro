@@ -4,7 +4,7 @@ import unittest
 import urllib.error
 from unittest import mock
 
-from assistant import __version__, updates
+from assistant import __version__, updates, whatsnew
 from assistant.cli import dispatch
 from assistant.updates import UpdateError
 from tests.helpers import make_context
@@ -130,6 +130,9 @@ class FetchTests(unittest.TestCase):
 
 
 class UpdateCommandTests(unittest.TestCase):
+    def tearDown(self):
+        whatsnew.forget()
+
     def test_the_command_uses_the_context_fetch(self):
         with tempfile.TemporaryDirectory() as tmp:
             context, _output, _scripted = make_context(tmp)
@@ -139,10 +142,150 @@ class UpdateCommandTests(unittest.TestCase):
 
     def test_the_command_reports_a_newer_version(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, _output, _scripted = make_context(tmp, fetch=release("v9.9.9", "https://example.invalid/x"))
+            context, output, _scripted = make_context(tmp, fetch=release("v9.9.9", "https://example.invalid/x"),
+                                                      answers=["2"])
             result = dispatch("update", [], context)
-        self.assertIn("9.9.9", result.text)
-        self.assertIn("https://example.invalid/x", result.text)
+        joined = "\n".join(output)
+        self.assertIn("9.9.9", joined)
+        self.assertIn("https://example.invalid/x", joined)
+        self.assertTrue(result.ok)
+        self.assertIn("notice is closed", result.text)
+
+
+
+CHANGELOG_TEXT = """# Changelog
+
+## 9.9.9 - 2026-12-21
+
+### Added
+
+- A spoken notice that says what changed.
+- A copy of the notes on the clipboard.
+
+## 9.9.8 - 2026-12-20
+
+- An older change that must not appear.
+"""
+
+
+def read_notes(url, timeout=1.0):
+    return CHANGELOG_TEXT
+
+
+class WhatsNewTests(unittest.TestCase):
+    def tearDown(self):
+        whatsnew.forget()
+
+    def test_the_notes_come_from_that_versions_changelog_section(self):
+        text = whatsnew.notes_for("v9.9.9", "9.9.9", read_notes)
+        self.assertIn("A spoken notice that says what changed", text)
+        self.assertNotIn("An older change", text)
+
+    def test_the_changelog_is_read_at_the_release_tag(self):
+        asked = []
+
+        def reader(url, timeout=1.0):
+            asked.append(url)
+            return CHANGELOG_TEXT
+
+        whatsnew.notes_for("v9.9.9", "9.9.9", reader)
+        self.assertIn("/v9.9.9/CHANGELOG.md", asked[0])
+
+    def test_markdown_is_turned_into_words(self):
+        lines = whatsnew.notes("## 1.0.0\n- A `code` word and a [link](https://example.invalid)\n", "1.0.0")
+        self.assertEqual(lines, ["A code word and a link"])
+
+    def test_notes_that_cannot_be_read_say_so(self):
+        def broken(url, timeout=1.0):
+            raise UpdateError("the network could not be reached")
+
+        text = whatsnew.notes_for("v9.9.9", "9.9.9", broken)
+        self.assertIn("could not be read", text)
+        self.assertIn("release page", text)
+
+    def test_a_release_with_no_entry_says_so(self):
+        text = whatsnew.notes_for("v9.9.9", "9.9.9", lambda url, timeout=1.0: "## 1.0.0\n- old\n")
+        self.assertIn("no changelog entry", text)
+
+    def test_a_dismissed_notice_does_not_come_back_in_the_session(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(
+                tmp, fetch=release("v9.9.9", "https://example.invalid/x"),
+                fetch_text=read_notes, answers=["2"])
+            dispatch("update", [], context)
+            first = "\n".join(output)
+            del output[:]
+            again = dispatch("update", [], context)
+        self.assertIn("What is new in 9.9.9", first)
+        self.assertIn("earlier in this session", again.text)
+        self.assertEqual(output, [])
+
+    def test_update_notes_shows_it_again_when_asked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(
+                tmp, fetch=release("v9.9.9", "https://example.invalid/x"),
+                fetch_text=read_notes, answers=["2", "2"])
+            dispatch("update", [], context)
+            del output[:]
+            dispatch("update", ["notes"], context)
+        self.assertIn("What is new in 9.9.9", "\n".join(output))
+
+    def test_the_notice_offers_three_choices_and_installs_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(
+                tmp, fetch=release("v9.9.9", "https://example.invalid/x"),
+                fetch_text=read_notes, answers=["2"])
+            result = dispatch("update", [], context)
+        joined = "\n".join(output)
+        for choice in ("1. Copy these notes", "2. Close the notice", "3. Open the download page"):
+            self.assertIn(choice, joined)
+        self.assertIn("Nothing was downloaded", result.text)
+        self.assertIn("Nothing is downloaded or installed unless you choose it", joined)
+
+    def test_the_notes_can_be_copied(self):
+        copied = []
+
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(
+                tmp, fetch=release("v9.9.9", "https://example.invalid/x"),
+                fetch_text=read_notes, answers=["1"])
+            with mock.patch("assistant.winutil.copy_text",
+                            side_effect=lambda text: copied.append(text) or (True, "copied")):
+                result = dispatch("update", [], context)
+        self.assertTrue(copied)
+        self.assertIn("What is new in 9.9.9", copied[0])
+        self.assertIn("on the clipboard", result.text)
+
+    def test_a_copy_that_fails_says_so_and_keeps_the_words_on_screen(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(
+                tmp, fetch=release("v9.9.9", "https://example.invalid/x"),
+                fetch_text=read_notes, answers=["1"])
+            with mock.patch("assistant.winutil.copy_text", return_value=(False, "no clipboard program")):
+                result = dispatch("update", [], context)
+        self.assertIn("could not be put on the clipboard", result.text)
+        self.assertIn("on the screen above", result.text)
+
+    def test_the_download_page_opens_only_when_chosen(self):
+        opened = []
+
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(
+                tmp, fetch=release("v9.9.9", "https://example.invalid/x"),
+                fetch_text=read_notes, answers=["3"])
+            with mock.patch("assistant.winutil.open_target",
+                            side_effect=lambda url: opened.append(url) or (True, "Opening " + url)):
+                result = dispatch("update", [], context)
+        self.assertEqual(opened, ["https://example.invalid/x"])
+        self.assertIn("Nothing was installed", result.text)
+
+    def test_an_empty_answer_closes_the_notice(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(
+                tmp, fetch=release("v9.9.9", "https://example.invalid/x"),
+                fetch_text=read_notes, answers=[""])
+            result = dispatch("update", [], context)
+        self.assertIn("notice is closed", result.text)
 
 
 if __name__ == "__main__":

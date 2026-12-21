@@ -57,7 +57,12 @@ def offline(url: str, timeout: float = 1.0):
     raise UpdateError("the network could not be reached")
 
 
-def make_context(tmpdir, answers=None, speech=True, fetch=None):
+def offline_text(url: str, timeout: float = 1.0) -> str:
+    """Stand-in for reading the changelog: there is never a network in the tests."""
+    raise UpdateError("the network could not be reached")
+
+
+def make_context(tmpdir, answers=None, speech=True, fetch=None, fetch_text=None):
     """A context that writes to a list instead of the screen."""
     config = Config.load(str(Path(tmpdir) / "config.json"))
     speaker = Speaker(backend=RecordingBackend(), enabled=speech)
@@ -69,5 +74,6 @@ def make_context(tmpdir, answers=None, speech=True, fetch=None):
         out=output.append,
         input_func=scripted,
         fetch=fetch or offline,
+        fetch_text=fetch_text or offline_text,
     )
     return context, output, scripted

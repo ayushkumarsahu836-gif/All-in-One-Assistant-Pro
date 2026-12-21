@@ -108,6 +108,45 @@ def latest(fetch: Optional[Callable[[str], Any]] = None) -> Tuple[str, str]:
     return best, RELEASES_PAGE
 
 
+def result(fetch: Optional[Callable[[str], Any]] = None):
+    """(kind, tag, link, message). kind is newer, newest, none or error."""
+    try:
+        tag, link = latest(fetch)
+    except NoRelease:
+        return (
+            "none",
+            "",
+            PROJECT_URL,
+            "There is no published release yet, so there is nothing newer to offer. "
+            "You are on version " + __version__ + ". The project page is "
+            + PROJECT_URL + ". " + NO_AUTOMATIC,
+        )
+    except UpdateError as exc:
+        return (
+            "error",
+            "",
+            RELEASES_PAGE,
+            "I could not check for a new version: " + str(exc)
+            + ". You are on version " + __version__ + ". Nothing was downloaded. "
+            + NO_AUTOMATIC,
+        )
+    if is_newer(tag):
+        return (
+            "newer",
+            tag,
+            link,
+            "A newer version is available: " + tag.lstrip("vV")
+            + ". You are on version " + __version__ + ". Get it here: " + link + ".",
+        )
+    return (
+        "newest",
+        tag,
+        PROJECT_URL,
+        "You have the newest version, " + __version__ + ". The project page is "
+        + PROJECT_URL + ". " + NO_AUTOMATIC,
+    )
+
+
 def check(fetch: Optional[Callable[[str], Any]] = None,
           open_page: Optional[Callable[[str], Tuple[bool, str]]] = None) -> str:
     """One answer for the user: newer, newest, or could not check.
@@ -115,57 +154,17 @@ def check(fetch: Optional[Callable[[str], Any]] = None,
     When there is something newer, the release page is opened for the person,
     and nothing else happens: no download, no replacement, no install.
     """
-    try:
-        tag, link = latest(fetch)
-    except NoRelease:
-        return (
-            "There is no published release yet, so there is nothing newer to offer. "
-            "You are on version "
-            + __version__
-            + ". The project page is "
-            + PROJECT_URL
-            + ". "
-            + NO_AUTOMATIC
-        )
-    except UpdateError as exc:
-        return (
-            "I could not check for a new version: "
-            + str(exc)
-            + ". You are on version "
-            + __version__
-            + ". Nothing was downloaded. "
-            + NO_AUTOMATIC
-        )
-    if is_newer(tag):
-        opened = ""
-        if open_page is not None:
-            try:
-                did_open, said = open_page(link)
-            except Exception:
-                did_open, said = False, ""
-            if did_open:
-                opened = " The release page is open in your browser."
-            elif said:
-                opened = " The browser did not open it: " + said + "."
-        return (
-            "A newer version is available: "
-            + tag.lstrip("vV")
-            + ". You are on version "
-            + __version__
-            + ". Get it here: "
-            + link
-            + "."
-            + opened
-            + " "
-            + KEEPS_SETTINGS
-            + " "
-            + NO_AUTOMATIC
-        )
-    return (
-        "You have the newest version, "
-        + __version__
-        + ". The project page is "
-        + PROJECT_URL
-        + ". "
-        + NO_AUTOMATIC
-    )
+    kind, _tag, link, message = result(fetch)
+    if kind != "newer":
+        return message
+    opened = ""
+    if open_page is not None:
+        try:
+            did_open, said = open_page(link)
+        except Exception:
+            did_open, said = False, ""
+        if did_open:
+            opened = " The release page is open in your browser."
+        elif said:
+            opened = " The browser did not open it: " + said + "."
+    return message + opened + " " + KEEPS_SETTINGS + " " + NO_AUTOMATIC

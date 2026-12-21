@@ -62,7 +62,14 @@ not when it has been written.
 - An update check that opens the release page when there is something newer,
   and a README note that installing the newer setup over the old one keeps the
   person's settings.
-- 500 automated tests, run on Linux and on Windows.
+- A what-is-new notice inside the assistant, read from this project's own
+  CHANGELOG at the release tag, with copy, close and open-the-download-page as
+  its only three choices.
+- A single-file build that actually contains the command modules: the missing
+  `--collect-submodules assistant` flag is what stopped every earlier
+  installer from starting, and the flag is now in the workflow and in
+  build_exe.bat.
+- 512 automated tests, run on Linux and on Windows.
 
 ## Next
 
