@@ -28,7 +28,12 @@ not when it has been written.
   INSTALL each time.
 - Five providers: GitHub Models by default, OpenRouter, Gemini, any
   OpenAI-compatible address, and local Ollama.
-- 363 automated tests, run on Linux and on Windows.
+- A `models` view that groups generation models and speech models, with one
+  line about each and a note when the list came from documentation.
+- A `setup` command that walks through the one GitHub token, once.
+- A model may run eight safe assistant commands from an answer, and nothing
+  else.
+- 385 automated tests, run on Linux and on Windows.
 
 ## Next
 

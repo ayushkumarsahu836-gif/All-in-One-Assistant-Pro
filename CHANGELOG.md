@@ -4,6 +4,37 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 2.0.0 - 2026-12-21
+
+### Added
+
+- `models` now shows both kinds of model in one place: the generation models,
+  each with one plain line saying what it is for, and the speech models that
+  read answers out loud on this computer. Where the provider can list its
+  models, that is the provider's list; where it cannot, the names come from the
+  documentation and the screen says so.
+- `setup`: the whole first-run path once. It says GitHub Models is free with
+  the GitHub account he already has, gives the token page and the one line that
+  prints a token, takes the token, saves it, chooses a model, and shows the key
+  masked. If a token is already saved it says so and stops; `setup again` goes
+  through it once more.
+- A model may now run eight of the assistant's own commands from an answer:
+  `read_time`, `read_battery`, `read_disk`, `add_note`, `set_timer`,
+  `open_app`, `open_folder`, `find_files`. The answer says what was run. The
+  list has no delete, no shutdown, no restart, no lock, no typing, no install,
+  no settings change and no download, a name outside it is refused and the
+  refusal is shown, and anything needing a typed confirmation is not in it at
+  all. `settings set allow_model_commands no` turns it off, and the local
+  Ollama provider is never given the list.
+- 22 more tests: the allowlist and its refusals, a fake model's tool call being
+  run and its words going back to the model, a model that only asks for tools,
+  the allowance being switched off, `setup` and `models`. 385 in total.
+
+### Not added, on purpose
+
+- The model still cannot touch anything destructive or system-changing, and
+  nothing it says is executed as a shell command.
+
 ## 1.9.0 - 2026-12-21
 
 ### Added

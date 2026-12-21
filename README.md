@@ -65,7 +65,7 @@ Read this part before you trust the assistant with anything.
 
 ### Tested, and passing
 
-363 automated tests, run with Python 3.10.12 on Linux:
+385 automated tests, run with Python 3.10.12 on Linux:
 
 - the command registry: adding, aliases, duplicate protection, suggestions
 - the line parser, including Windows paths with backslashes and quoted words
@@ -74,7 +74,7 @@ Read this part before you trust the assistant with anything.
 - timers: reading "10", "90s", "1h30m", counting down, cancelling
 - speech: the queue, the text fallback when no voice exists, and a voice that
   fails halfway
-- every one of the 56 commands answers with words and does not crash when run
+- every one of the 57 commands answers with words and does not crash when run
   with no arguments
 - the sentence layer: plain questions, timers in words, opening programs and
   folders, volume and voice, and a check that nothing destructive is ever
@@ -370,12 +370,16 @@ always printed.
   Also: `talk`, `baat`
 
 - `models`
-  Lists the models on this computer, when the provider is the local one.
+  Lists what each model is for: the generation models from the provider, and the speech models on this machine.
   Also: `aimodels`, `llms`
 
 - `pull <model name>`
   Downloads a model onto this computer. Only for the local provider, and it asks first.
   Also: `downloadmodel`, `getmodel`
+
+- `setup [again]`
+  Walks you through the one thing the AI needs: a GitHub token. Free with the GitHub account you already have.
+  Also: `firstrun`, `getstarted`
 
 ### Apps
 
@@ -599,7 +603,48 @@ always printed.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 56 commands.
+Total: 57 commands.
+
+## Which model does what, and the one screen that sets it up
+
+`models` shows both kinds of model in one place: the generation models that
+answer questions, with one line saying what each is for, and the speech models
+that read the answers out loud on this computer. Where the provider can list its
+models, the list is the provider's own; where it cannot, the names come from the
+provider's documentation and the list says so, so a documented name is never
+mistaken for a live one.
+
+`setup` is the whole first-run path, once:
+
+    setup
+
+It says that GitHub Models is free with the GitHub account you already have,
+gives the one page where the token is made (https://github.com/settings/tokens)
+and the one line that prints a token if you have the GitHub command line tool
+(`gh auth token`), then takes the token, saves it, and chooses a model for you.
+If a token is already saved, `setup` says so and does nothing; `setup again`
+goes through it once more.
+
+### What a model is allowed to do on this computer
+
+`ask` can let the model run a few of the assistant's own commands, so an answer
+can use a fact from this machine instead of guessing:
+
+    ask how much battery do I have left
+    ask remind me in 10 minutes to stretch
+    ask save a note that the plumber comes on Thursday
+
+The model may choose only from this list: `read_time`, `read_battery`,
+`read_disk`, `add_note`, `set_timer`, `open_app`, `open_folder`, `find_files`.
+Each of those is a command the assistant already had. The answer says what was
+run, for example "It ran read_time: ...".
+
+Nothing else is reachable. There is no delete, no shutdown, no restart, no lock,
+no typing into other windows, no install, no settings change and no download in
+that list, so a model cannot reach them however it asks. A name outside the list
+is refused and the refusal is shown. Anything that would need a typed
+confirmation is not in the list at all. `settings set allow_model_commands no`
+turns the whole thing off; the local Ollama provider is never given the list.
 
 ## Safety: what is off by default
 
@@ -617,6 +662,9 @@ Off until you turn it on, and each still asks for a typed word:
 - Nothing installs itself. `install` only runs an installer file you name, shows
   the exact line and the file's SHA-256 first, and asks you to type INSTALL
   every time.
+- A model may run only the eight safe commands named above, and the answer says
+  what it ran. Nothing that deletes, changes a setting, spends money or shuts
+  down is on that list.
 
 One boundary, stated once: this assistant does not change its own source code,
 does not download code and run it, and does not install anything by itself. It
@@ -809,6 +857,10 @@ shown when that package is missing.
 - `assistant/skills.py` loads the skills you install, and stages what a model
   writes.
 - `assistant/commands/skills_cmd.py` is `skills` and `propose`.
+- `assistant/modeltools.py` is the short list of commands a model may run,
+  and the check that refuses anything else.
+- `assistant/catalog.py` groups the generation models and the speech models for
+  the `models` command.
 - `assistant/commands/install_cmd.py` is `install`, which runs an installer you
   name after showing the exact line and asking for the word INSTALL.
 - `assistant/cli.py` is the prompt, the loop and the error handling.

@@ -205,6 +205,92 @@ def ask(question: str, config, timeout: Optional[float] = None) -> str:
     return answer
 
 
+def _message_of(data: Any) -> Dict[str, Any]:
+    """The assistant's message out of an OpenAI-compatible answer."""
+    if not isinstance(data, dict):
+        raise AIError("the answer could not be read")
+    choices = data.get("choices") or []
+    if not choices or not isinstance(choices[0], dict):
+        raise AIError("the answer had no choices in it")
+    message = choices[0].get("message")
+    if not isinstance(message, dict):
+        raise AIError("the answer had no message in it")
+    return message
+
+
+def _chat_request(messages: List[Dict[str, Any]], config, wait: float,
+                  tools: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
+    model = str(config.get("ai_model") or "").strip()
+    key = str(config.get("ai_key") or "").strip()
+    if not model:
+        raise AIError("no model is chosen yet")
+    if provider_of(config) != "ollama" and not key:
+        raise AIError("no key is set for " + provider_of(config))
+    payload: Dict[str, Any] = {"model": model, "messages": messages}
+    if tools:
+        payload["tools"] = tools
+        payload["tool_choice"] = "auto"
+    return _request(base_url_of(config) + "/chat/completions", payload, wait, key)
+
+
+def ask_with_tools(question: str, config, runner, timeout: Optional[float] = None,
+                   rounds: int = 4):
+    """Ask, letting the model call the few safe functions it is given.
+
+    ``runner(name, arguments)`` returns ``(worked, words)``. Returns the answer
+    and the list of ``(tool, words, worked)`` that were run on the way. Only the
+    names in ``assistant.modeltools`` can be run; anything else is refused there.
+    """
+    from . import modeltools
+
+    question = (question or "").strip()
+    if not question:
+        raise AIError("there was no question to ask")
+    if provider_of(config) == "ollama":
+        return ask(question, config, timeout), []
+    wait = float(timeout if timeout is not None else config.get("ai_timeout") or DEFAULT_TIMEOUT)
+    messages: List[Dict[str, Any]] = [
+        {"role": "system", "content": modeltools.SYSTEM},
+        {"role": "user", "content": question},
+    ]
+    actions = []
+    for _round in range(max(1, int(rounds))):
+        data = _chat_request(messages, config, wait, modeltools.SCHEMAS)
+        message = _message_of(data)
+        calls = message.get("tool_calls") or []
+        if not calls:
+            answer = str(message.get("content") or "").strip()
+            if not answer:
+                raise AIError("the model answered with nothing")
+            return answer, actions
+        messages.append({
+            "role": "assistant",
+            "content": message.get("content") or "",
+            "tool_calls": calls,
+        })
+        for call in calls:
+            function = (call or {}).get("function") or {}
+            name = str(function.get("name") or "")
+            raw = function.get("arguments")
+            if isinstance(raw, str):
+                try:
+                    arguments = json.loads(raw or "{}")
+                except ValueError:
+                    arguments = {}
+            else:
+                arguments = raw or {}
+            if not isinstance(arguments, dict):
+                arguments = {}
+            worked, words = runner(name, arguments)
+            actions.append((name, words, bool(worked)))
+            messages.append({
+                "role": "tool",
+                "tool_call_id": str((call or {}).get("id") or name),
+                "content": words,
+            })
+    raise AIError("the model kept asking to run commands and never gave an answer")
+
+
 def chat(messages: List[Dict[str, str]], config, timeout: Optional[float] = None) -> str:
     """One turn of a conversation: the whole history goes, one reply comes back."""
     if not messages:

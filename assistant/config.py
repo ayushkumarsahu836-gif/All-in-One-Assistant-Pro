@@ -21,6 +21,7 @@ DEFAULTS: Dict[str, Any] = {
     "ai_key": "",
     "ai_model": "",
     "ai_timeout": 30,
+    "allow_model_commands": True,
     "speech_backend": "",
     "kokoro_model": "",
     "kokoro_voices": "",

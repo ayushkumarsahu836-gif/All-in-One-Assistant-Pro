@@ -14,7 +14,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from assistant import ai
+from assistant import ai, catalog, modeltools
 from assistant.cli import dispatch
 from tests.helpers import make_context
 
@@ -314,6 +314,270 @@ class NewProviderTests(ServerTestCase):
         self.assertNotIn("very-secret", result.text)
 
 
+class ModelToolTests(unittest.TestCase):
+    """The list a model may run, and what happens to anything outside it."""
+
+    def test_the_safe_commands_are_the_only_ones(self):
+        names = set(modeltools.ALLOWED)
+        for expected in ("read_time", "read_battery", "read_disk", "add_note",
+                         "set_timer", "open_app", "open_folder", "find_files"):
+            self.assertIn(expected, names)
+
+    def test_nothing_dangerous_is_reachable(self):
+        commands = {command for command, _text in modeltools.ALLOWED.values()}
+        for forbidden in ("delete", "shutdown", "restart", "lock", "type", "install",
+                          "settings", "pull", "exit"):
+            self.assertNotIn(forbidden, commands)
+
+    def test_an_unknown_tool_is_refused(self):
+        allowed, args, name = modeltools.command_for("format_disk", {})
+        self.assertFalse(allowed)
+        self.assertEqual(name, "format_disk")
+        self.assertEqual(args, [])
+
+    def test_the_arguments_become_a_command_line(self):
+        allowed, args, _name = modeltools.command_for("add_note", {"text": "buy milk"})
+        self.assertTrue(allowed)
+        self.assertEqual(args, ["add", "buy milk"])
+        allowed, args, _name = modeltools.command_for("set_timer", {"length": "10", "label": "tea"})
+        self.assertEqual(args, ["10", "tea"])
+
+    def test_a_tool_with_no_text_is_refused(self):
+        allowed, _args, _name = modeltools.command_for("add_note", {"text": "  "})
+        self.assertFalse(allowed)
+
+    def test_the_runner_runs_a_real_command_and_refuses_the_rest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            runner = modeltools.runner_for(dispatch, context)
+            worked, words = runner("read_time", {})
+            self.assertTrue(worked)
+            self.assertTrue(words)
+            refused, message = runner("delete_everything", {})
+            self.assertFalse(refused)
+            self.assertIn("not one of the commands", message)
+
+    def test_the_runner_can_add_a_note(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            runner = modeltools.runner_for(dispatch, context)
+            worked, _words = runner("add_note", {"text": "milk and bread"})
+            self.assertTrue(worked)
+            listed = dispatch("note", ["list"], context)
+            self.assertIn("milk and bread", listed.text)
+
+    def test_the_help_line_names_each_tool(self):
+        text = modeltools.describe()
+        for name in modeltools.ALLOWED:
+            self.assertIn(name, text)
+
+
+class ToolCallTests(ServerTestCase):
+    """A fake model asks for a tool, gets the words, then answers."""
+
+    def setUp(self):
+        super().setUp()
+        self.actions = []
+
+    def runner(self, name, arguments):
+        self.actions.append((name, arguments))
+        if name == "read_time":
+            return True, "Monday, 21 December 2026, 11:00"
+        return False, "not allowed"
+
+    def answer_after_tool(self):
+        """The fake server answers with a tool call first, then with words."""
+        FakeProvider.body = {
+            "choices": [{
+                "message": {
+                    "role": "assistant",
+                    "content": None,
+                    "tool_calls": [{
+                        "id": "call_1",
+                        "type": "function",
+                        "function": {"name": "read_time", "arguments": "{}"},
+                    }],
+                }
+            }]
+        }
+
+    def test_a_tool_is_run_and_its_words_come_back_to_the_model(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = self.remote(tmp)
+            self.answer_after_tool()
+            calls = []
+
+            def runner(name, arguments):
+                calls.append(name)
+                if len(calls) == 1:
+                    return self.runner(name, arguments)
+                return True, "done"
+
+            original = FakeProvider.do_POST
+
+            def do_post(handler):
+                original(handler)
+                if len(FakeProvider.seen) >= 2:
+                    FakeProvider.body = None
+
+            FakeProvider.do_POST = do_post
+            try:
+                answer, actions = ai.ask_with_tools("what time is it", context.config, runner)
+            finally:
+                FakeProvider.do_POST = original
+        self.assertEqual(answer, FakeProvider.reply)
+        self.assertEqual(actions[0][0], "read_time")
+        self.assertIn("11:00", actions[0][1])
+
+    def test_the_tools_are_offered_to_the_model(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = self.remote(tmp)
+            ai.ask_with_tools("what time is it", context.config, self.runner)
+        payload = FakeProvider.seen[-1]["payload"]
+        self.assertIn("tools", payload)
+        names = [tool["function"]["name"] for tool in payload["tools"]]
+        self.assertIn("read_time", names)
+        self.assertNotIn("delete", names)
+
+    def test_the_local_provider_gets_no_tools(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = self.local(tmp)
+            answer, actions = ai.ask_with_tools("hello", context.config, self.runner)
+        self.assertEqual(answer, FakeProvider.reply)
+        self.assertEqual(actions, [])
+
+    def test_a_model_that_only_asks_for_tools_gives_up(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = self.remote(tmp)
+            self.answer_after_tool()
+            try:
+                with self.assertRaises(ai.AIError):
+                    ai.ask_with_tools("loop", context.config, self.runner, rounds=2)
+            finally:
+                FakeProvider.body = None
+
+
+class AskWithToolsCommandTests(ServerTestCase):
+    def test_the_answer_says_what_was_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = self.remote(tmp)
+            FakeProvider.body = {
+                "choices": [{
+                    "message": {
+                        "role": "assistant",
+                        "content": None,
+                        "tool_calls": [{
+                            "id": "call_1",
+                            "type": "function",
+                            "function": {"name": "read_time", "arguments": "{}"},
+                        }],
+                    }
+                }]
+            }
+            original = FakeProvider.do_POST
+
+            def do_post(handler):
+                original(handler)
+                if len(FakeProvider.seen) >= 2:
+                    FakeProvider.body = None
+
+            FakeProvider.do_POST = do_post
+            try:
+                result = dispatch("ask", ["what", "time", "is", "it"], context)
+            finally:
+                FakeProvider.do_POST = original
+        self.assertTrue(result.ok, result.text)
+        self.assertIn("It ran read_time", result.text)
+
+    def test_the_allowance_can_be_turned_off(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = self.remote(tmp)
+            context.config.set("allow_model_commands", False)
+            result = dispatch("ask", ["hello"], context)
+        self.assertTrue(result.ok)
+        self.assertNotIn("tools", FakeProvider.seen[-1]["payload"])
+
+
+class SetupCommandTests(unittest.TestCase):
+    def test_it_shows_the_link_and_saves_the_token(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp, answers=["ghp_pasted_token"])
+            result = dispatch("setup", [], context)
+            self.assertTrue(result.ok, result.text)
+            self.assertEqual(context.config.get("ai_key"), "ghp_pasted_token")
+            self.assertEqual(context.config.get("ai_model"), ai.EXAMPLES["github"])
+            joined = "\n".join(output)
+            self.assertIn("https://github.com/settings/tokens", joined)
+            self.assertIn("gh auth token", joined)
+            self.assertNotIn("ghp_pasted_token", result.text)
+            self.assertIn("hidden", result.text)
+
+    def test_enter_alone_saves_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp, answers=[""])
+            result = dispatch("setup", [], context)
+            self.assertEqual(context.config.get("ai_key"), "")
+            self.assertIn("Nothing was saved", result.text)
+
+    def test_a_token_already_set_is_not_asked_for_again(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, scripted = make_context(tmp, answers=[])
+            context.config.set("ai_key", "ghp_already_there")
+            context.config.set("ai_model", "openai/gpt-4o-mini")
+            result = dispatch("setup", [], context)
+        self.assertIn("Nothing to do", result.text)
+        self.assertIn("hidden", result.text)
+        self.assertEqual(scripted.prompts, [])
+        self.assertFalse(any("github.com/settings/tokens" in line for line in output))
+
+    def test_setup_again_goes_through_it_once_more(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp, answers=["ghp_second"])
+            context.config.set("ai_key", "ghp_first")
+            context.config.set("ai_model", "openai/gpt-4o-mini")
+            result = dispatch("setup", ["again"], context)
+        self.assertTrue(result.ok, result.text)
+        self.assertEqual(context.config.get("ai_key"), "ghp_second")
+
+
+class CatalogTests(ServerTestCase):
+    def test_a_provider_that_answers_gives_the_real_list(self):
+        FakeProvider.models = []
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = self.remote(tmp)
+            source, rows = catalog.generation_rows(context.config)
+        self.assertIn(source, {"provider", "documented"})
+        self.assertTrue(rows)
+
+    def test_a_provider_that_cannot_be_reached_falls_back_to_the_documented_names(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            context.config.set("ai_provider", "openrouter")
+            context.config.set("ai_base_url", "http://127.0.0.1:9/v1")
+            source, rows = catalog.generation_rows(context.config, timeout=0.5)
+        self.assertEqual(source, "documented")
+        names = [name for name, _purpose in rows]
+        self.assertIn("meta-llama/llama-3.1-70b-instruct", names)
+        self.assertIn("google/gemma-2-9b-it", names)
+
+    def test_the_report_says_where_the_list_came_from(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            context.config.set("ai_provider", "gemini")
+            context.config.set("ai_base_url", "http://127.0.0.1:9/v1")
+            text = catalog.report(context.config)
+        self.assertIn("Generation models", text)
+        self.assertIn("Speech models", text)
+        self.assertIn("documentation", text)
+        self.assertIn("gemini-2.0-flash", text)
+
+    def test_every_speech_engine_has_one_line(self):
+        from assistant import speech
+
+        for name in speech.BACKENDS:
+            self.assertIn(name, catalog.SPEECH_LINES)
+
+
 class AskCommandTests(ServerTestCase):
     def test_the_answer_is_given(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -402,12 +666,14 @@ class StatusTests(ServerTestCase):
             result = dispatch("aimodel", [], context)
         self.assertIn("llama3.2", result.text)
 
-    def test_models_explains_itself_for_a_remote_provider(self):
+    def test_models_groups_generation_and_speech(self):
         with tempfile.TemporaryDirectory() as tmp:
             context, _output, _scripted = self.remote(tmp)
             result = dispatch("models", [], context)
         self.assertTrue(result.ok)
-        self.assertIn("keeps its own list of models", result.text)
+        self.assertIn("Generation models", result.text)
+        self.assertIn("Speech models", result.text)
+        self.assertIn("openai", result.text)
 
     def test_models_lists_the_local_ones(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -17,12 +17,16 @@ Generated from the code with `python tools/make_command_list.py`.
   Also: `talk`, `baat`
 
 - `models`
-  Lists the models on this computer, when the provider is the local one.
+  Lists what each model is for: the generation models from the provider, and the speech models on this machine.
   Also: `aimodels`, `llms`
 
 - `pull <model name>`
   Downloads a model onto this computer. Only for the local provider, and it asks first.
   Also: `downloadmodel`, `getmodel`
+
+- `setup [again]`
+  Walks you through the one thing the AI needs: a GitHub token. Free with the GitHub account you already have.
+  Also: `firstrun`, `getstarted`
 
 ### Apps
 
@@ -246,4 +250,4 @@ Generated from the code with `python tools/make_command_list.py`.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 56 commands.
+Total: 57 commands.

@@ -10,7 +10,7 @@ packages needed.
 
     python -m unittest discover -s tests -t . -v
 
-Result: 363 tests, all passing. One test is skipped when the send2trash
+Result: 385 tests, all passing. One test is skipped when the send2trash
 package happens to be installed, because that test checks the message shown
 when the package is missing.
 
@@ -51,6 +51,18 @@ when the package is missing.
 - Repeating, in `tests/test_repeat.py`: nothing to repeat, repeating the last
   answer, repeating twice without losing the original, and every sentence in
   the `phrases` list being understood.
+- The model's own commands, in `tests/test_ai.py`: the allowlist contains only
+  the eight safe names, nothing destructive is reachable from it, an unknown
+  tool is refused, arguments become a command line, the runner really runs a
+  command and really adds a note, the tools are offered to the model in the
+  request, a fake model's tool call is run and its words go back to the model,
+  a model that only asks for tools gives up, the allowance can be switched off,
+  and the local provider is never given the list.
+- `setup` and `models`, in `tests/test_ai.py`: the token page and the one-line
+  command are shown, a pasted token is saved and masked, Enter alone saves
+  nothing, an existing token is not asked for again, `setup again` does go
+  through it, and the model list falls back to the documented names with a note
+  saying where the list came from.
 - The two newer providers, in `tests/test_ai.py`: their addresses, their setup
   lines and where each key comes from, the key arriving as a bearer token at a
   fake server, a refused key being a plain message, and the key staying masked
@@ -96,7 +108,7 @@ when the package is missing.
 - The loop, in `tests/test_cli.py`: blank lines, unknown commands, exceptions,
   exit, one-command mode, and Control C pressed once and twice.
 
-The commands test is the important one. It runs all 56 commands with no
+The commands test is the important one. It runs all 57 commands with no
 arguments and fails if any of them raises an exception or answers with
 nothing. That is how "no silent failures" is enforced.
 

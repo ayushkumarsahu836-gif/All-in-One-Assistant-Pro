@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .. import ai
+from .. import ai, catalog, modeltools
 from ..registry import registry
 from ..result import fail, ok
 
@@ -41,10 +41,20 @@ def cmd_ask(ctx, args):
         return fail("What should I ask? For example: ask what is a good way to practise typing")
     if not str(ctx.config.get("ai_model") or "").strip():
         return fail(_missing(ctx, "no model is chosen"))
+    allowed = bool(ctx.config.get("allow_model_commands", True)) and ai.provider_of(ctx.config) != "ollama"
     try:
-        answer = ai.ask(question, ctx.config, _timeout(ctx))
+        if allowed:
+            from ..cli import dispatch
+
+            runner = modeltools.runner_for(dispatch, ctx)
+            answer, actions = ai.ask_with_tools(question, ctx.config, runner, _timeout(ctx))
+        else:
+            answer, actions = ai.ask(question, ctx.config, _timeout(ctx)), []
     except ai.AIError as exc:
         return fail("The model could not answer: " + str(exc) + ". " + ai.setup_hint(ctx.config) + " Nothing was invented.")
+    if actions:
+        done = ["It ran " + name + ": " + words for name, words, _worked in actions]
+        return ok("\n".join(done) + "\n\n" + answer)
     return ok(answer)
 
 
@@ -123,34 +133,64 @@ def cmd_aimodel(ctx, args):
 
 @registry.command(
     "models",
-    "Lists the models on this computer, when the provider is the local one.",
+    "Lists what each model is for: the generation models from the provider, and the speech models on this machine.",
     "models",
     category="ai",
     aliases=("aimodels", "llms"),
 )
 def cmd_models(ctx, args):
+    text = catalog.report(ctx.config)
+    return ok(text, speak="The model list is on the screen.")
+
+
+@registry.command(
+    "setup",
+    "Walks you through the one thing the AI needs: a GitHub token. Free with the GitHub account you already have.",
+    "setup [again]",
+    category="ai",
+    aliases=("firstrun", "getstarted"),
+    example="setup",
+)
+def cmd_setup(ctx, args):
+    again = bool(args) and args[0].strip().lower() in {"again", "reset", "redo"}
+    key = str(ctx.config.get("ai_key") or "").strip()
+    model = str(ctx.config.get("ai_model") or "").strip()
     provider = ai.provider_of(ctx.config)
-    if provider != "ollama":
+    if key and model and not again:
         return ok(
-            "The provider is "
-            + provider
-            + ", which keeps its own list of models. The chosen model is "
-            + (str(ctx.config.get("ai_model") or "none yet"))
-            + ". Type aimodel to see the whole setup. "
-            + ai.setup_hint(ctx.config)
+            "Nothing to do: a key is already set for " + provider + " (" + ai.mask(key)
+            + ") and the model is " + model + ". Type ask followed by a question to use it. "
+            "To go through this again, type: setup again"
         )
-    try:
-        available = ai.models(ctx.config)
-    except ai.AIError as exc:
-        return fail(_missing(ctx, str(exc)))
-    if not available:
-        return fail(_missing(ctx, "the server has no model downloaded"))
-    lines = ["Models on this computer:"]
-    for name in available:
-        lines.append("  " + name)
-    lines.append("")
-    lines.append("Choose one with menu, item 5, or: settings set ai_model " + available[0])
-    return ok("\n".join(lines), speak=str(len(available)) + " models are available. The list is on the screen.")
+    ctx.emit(
+        "You already have GitHub, so this works without paying for anything.\n"
+        "GitHub Models answers questions with the account you have, and the key is a "
+        "GitHub token that you make once.\n\n"
+        "1. Open this page, signed in as yourself: https://github.com/settings/tokens\n"
+        "2. Choose Generate new token, and tick the box that mentions models.\n"
+        "3. Copy the token it shows you. It is shown once, so keep it somewhere safe.\n\n"
+        "If you have the GitHub command line tool, one line prints a token you can paste:\n"
+        "  gh auth token\n\n"
+        "The token is kept in your settings file, is shown only masked, and is never "
+        "written to the log or to the report. It is visible on the screen while you paste it."
+    )
+    pasted = ctx.ask("Paste the token and press Enter, or just press Enter to leave it for later: ").strip()
+    if not pasted:
+        return ok(
+            "Nothing was saved. When you have the token: settings set ai_key YOUR_TOKEN, "
+            "then settings set ai_model openai/gpt-4o-mini, or run setup again."
+        )
+    if provider == "ollama":
+        ctx.config.set("ai_provider", ai.DEFAULT_PROVIDER)
+    ctx.config.set("ai_key", pasted)
+    if not model:
+        ctx.config.set("ai_model", ai.EXAMPLES[ai.DEFAULT_PROVIDER])
+    return ok(
+        "Saved. The key is " + ai.mask(pasted) + " and the model is "
+        + str(ctx.config.get("ai_model")) + ". "
+        "aimodel shows the whole setup, and ask tests it for real. "
+        "For example: ask what is a good way to practise typing"
+    )
 
 
 @registry.command(

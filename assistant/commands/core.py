@@ -103,6 +103,7 @@ SETTING_HELP = {
     "ai_endpoint": "The address of the local model server. Ollama uses http://localhost:11434.",
     "ai_model": "Which local model answers the ask command. Empty means ask the server.",
     "ai_timeout": "How many seconds to wait for the model before giving up, 5 to 300.",
+    "allow_model_commands": "Let a model run the assistant's safe read-and-add commands, such as time, battery, disk, note add, timer, app, folder and find. It can never reach anything that deletes, changes a setting or shuts down.",
     "allow_power_actions": "Allow shutdown, restart and lock. Off by default.",
     "allow_file_delete": "Allow the delete command. Off by default.",
     "allow_typing": "Allow typing into other windows. Off by default.",
