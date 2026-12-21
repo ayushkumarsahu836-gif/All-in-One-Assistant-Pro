@@ -65,7 +65,7 @@ Read this part before you trust the assistant with anything.
 
 ### Tested, and passing
 
-399 automated tests, run with Python 3.10.12 on Linux:
+417 automated tests, run with Python 3.10.12 on Linux:
 
 - the command registry: adding, aliases, duplicate protection, suggestions
 - the line parser, including Windows paths with backslashes and quoted words
@@ -74,7 +74,7 @@ Read this part before you trust the assistant with anything.
 - timers: reading "10", "90s", "1h30m", counting down, cancelling
 - speech: the queue, the text fallback when no voice exists, and a voice that
   fails halfway
-- every one of the 58 commands answers with words and does not crash when run
+- every one of the 60 commands answers with words and does not crash when run
   with no arguments
 - the sentence layer: plain questions, timers in words, opening programs and
   folders, volume and voice, and a check that nothing destructive is ever
@@ -369,6 +369,10 @@ always printed.
   Talks with the model, remembering the conversation: chat how do I ...
   Also: `talk`, `baat`
 
+- `model`
+  Says which provider and model would answer, and whether that name was confirmed live or only read in the docs.
+  Also: `whichmodel`, `currentmodel`
+
 - `models`
   Lists what each model is for: the generation models from the provider, and the speech models on this machine.
   Also: `aimodels`, `llms`
@@ -467,6 +471,10 @@ always printed.
 - `report`
   Builds a short report about a problem, ready to paste into a GitHub issue.
   Also: `problem`, `bug`, `bugreport`
+
+- `shortcuts`
+  Lists the keyboard shortcuts that work in the prompt, and reads them aloud.
+  Also: `keys`, `hotkeys`
 
 - `version`
   Shows the version, the voice in use and where the settings live.
@@ -607,41 +615,55 @@ always printed.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 58 commands.
+Total: 60 commands.
 
-## OpenClaw, if you already run it
+## Which model answers, and what a model is allowed to do
 
-OpenClaw is a separate program: a self-hosted gateway that runs on your own
-machine and connects chat apps to an AI agent. It is not part of this
-assistant, this assistant never installs it, and nothing here needs it. If you
-already have it, `openclo` looks at it and hands it a task.
+`model` is the one-line answer: the provider, the model name, and whether that
+name was confirmed live or only read in the documentation.
 
-    openclo
-    openclo ask what is on my calendar tomorrow
+    Provider: github
+    Model: openai/gpt-4o-mini
+    State: live: the provider listed it just now.
 
-`openclo` on its own reports what it can see: whether the `openclaw` program is
-on the path, what `openclaw --version` says, whether the gateway answers on
-`127.0.0.1:18789` (its documented default), and whether a gateway token is set,
-shown only masked. It never starts, stops or installs anything.
+The state is one of three. "live" means the provider listed that exact name a
+moment ago. "unconfirmed" means the provider answered but did not list that
+name. "documented" means the provider did not answer, so the name comes from the
+documentation and nothing has confirmed it. With nothing chosen, it says that
+plainly instead of guessing.
 
-`openclo ask <task>` sends your words to the gateway's own
-`/v1/chat/completions` address on that loopback port and shows what OpenClaw
-answers. It only works when the gateway is already running and its token is
-already in this assistant's settings (`settings set openclo_token YOUR_TOKEN`,
-the token from `gateway.auth.token` in `~/.openclaw/openclaw.json`) or in your
-own `OPENCLAW_GATEWAY_TOKEN`. With no token, or with nothing listening, it says
-exactly that, says nothing was sent, and tells you the command that starts the
-gateway. Nothing of yours is copied to OpenClaw, and the task OpenClaw runs is
-OpenClaw's business, not this assistant's.
+`models` also lists what the assistant can ask a model to do, one line each,
+saying whether that thing acts on the machine:
 
-What this is based on: OpenClaw's own documentation, read on 21 December 2026,
-at docs.openclaw.ai. The gateway page gives the default port `18789` and lists
-`/v1/models`, `/v1/chat/completions`, `/v1/responses` and `/tools/invoke` on
-that one port, and says authentication is required by default through
-`gateway.auth.token` or `OPENCLAW_GATEWAY_TOKEN`; the install page gives
-`openclaw --version`, `openclaw doctor` and `openclaw gateway status` as the
-way to check it, and https://openclaw.ai/install.sh as the install route. The
-install route is yours to run; the assistant will not run it for you.
+- answer a question, and hold a conversation: changes nothing
+- call a read command (time, battery, disk, find a file): reads only, and the
+  answer says what it read
+- call an add command (save a note, start a timer): adds only
+- open a program or folder, write a skill file, hand work to OpenClaw: these
+  act, so they need his permission - the allowlist, the single yes, or his own
+  OpenClaw gateway
+
+## Keyboard shortcuts
+
+In the prompt, these keys work while you type. They are unmodified function
+keys on purpose: NVDA owns its modifier plus a key, JAWS owns Insert plus a key,
+and Windows owns Alt and Control with the function keys, so none of these are
+taken by a screen reader or the system.
+
+| Key | What it does |
+| --- | --- |
+| F1 | help |
+| F2 | say the last answer again |
+| F3 | stop the voice at once |
+| F5 | clear the screen |
+| F7 | open the settings screen |
+| F9 | read the version and where the settings live |
+| F10 | quit |
+
+`shortcuts` prints and speaks the same list. Every shortcut has a command that
+does the same thing, so none of them is the only way to do anything. If the keys
+cannot be read (a pipe, a redirected file, a terminal that does not answer), the
+assistant falls back to the ordinary line prompt and nothing breaks.
 
 ## Safety: what is off by default
 
@@ -860,6 +882,7 @@ shown when that package is missing.
   and the check that refuses anything else.
 - `assistant/catalog.py` groups the generation models and the speech models for
   the `models` command, with a line on what computer work each model suits.
+- `assistant/shortcuts.py` is the function-key handling for the prompt.
 - `assistant/openclo.py` is the thin bridge to OpenClaw, and
   `assistant/commands/openclo_cmd.py` is the `openclo` command.
 - `assistant/commands/install_cmd.py` is `install`, which runs an installer you

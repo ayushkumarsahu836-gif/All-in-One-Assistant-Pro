@@ -4,6 +4,24 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 2.2.0 - 2026-12-21
+
+### Added
+
+- `model`: one line saying the provider, the model name, and whether that name
+  is live (the provider listed it just now), unconfirmed (the provider answered
+  without listing it), or documented (the provider did not answer, so the name
+  comes from the docs). With nothing chosen it says so plainly.
+- `models` now lists what the assistant can ask a model to do, one line each,
+  and says which of those act on the machine and need his permission.
+- `shortcuts`: the function keys that work in the prompt - F1 help, F2 repeat,
+  F3 stop the voice, F5 clear, F7 settings, F9 version, F10 quit - listed and
+  spoken. They are unmodified function keys because NVDA, JAWS and Windows all
+  use a modifier with their own keys, and every one has a command that does the
+  same thing. When keys cannot be read, the ordinary prompt is used.
+- The README now says what OpenClaw itself can do, so the choice is informed.
+- 18 more tests. 417 in total.
+
 ## 2.1.0 - 2026-12-21
 
 ### Added

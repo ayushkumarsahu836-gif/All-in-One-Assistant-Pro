@@ -43,6 +43,20 @@ def format_one(command: Command) -> str:
 
 
 @registry.command(
+    "shortcuts",
+    "Lists the keyboard shortcuts that work in the prompt, and reads them aloud.",
+    "shortcuts",
+    category="help",
+    aliases=("keys", "hotkeys"),
+)
+def cmd_shortcuts(ctx, args):
+    from .. import shortcuts
+
+    text = shortcuts.describe()
+    return ok(text, speak="The shortcuts are on the screen.")
+
+
+@registry.command(
     "help",
     "Lists every command, or explains one command.",
     "help [command | all]",

@@ -511,6 +511,21 @@ class Speaker:
                 if self._queue.unfinished_tasks == 0:
                     self._idle.set()
 
+    def stop(self) -> None:
+        """Stop speaking now, and drop anything still queued."""
+        while True:
+            try:
+                self._queue.get_nowait()
+            except queue.Empty:
+                break
+            else:
+                self._queue.task_done()
+        try:
+            self.backend.stop()
+        except Exception:
+            pass
+        self._idle.set()
+
     def wait(self, timeout: float = 30.0) -> None:
         """Wait until everything queued has been spoken (used before exit)."""
         self._idle.wait(timeout)

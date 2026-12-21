@@ -10,7 +10,7 @@ packages needed.
 
     python -m unittest discover -s tests -t . -v
 
-Result: 399 tests, all passing. One test is skipped when the send2trash
+Result: 417 tests, all passing. One test is skipped when the send2trash
 package happens to be installed, because that test checks the message shown
 when the package is missing.
 
@@ -51,6 +51,12 @@ when the package is missing.
 - Repeating, in `tests/test_repeat.py`: nothing to repeat, repeating the last
   answer, repeating twice without losing the original, and every sentence in
   the `phrases` list being understood.
+- Shortcuts and the model line, in `tests/test_shortcuts.py`: the keys are the
+  documented ones, they are unmodified function keys only, the list says why,
+  F2 repeats, F3 stops, F5 clears, F10 quits, a key with no command is ignored,
+  reading keys is skipped when there is no terminal, and `model` says live,
+  unconfirmed, documented or nothing chosen. No real keypress was sent: the loop
+  was driven with the key names it reads.
 - The OpenClaw bridge, in `tests/test_openclo.py`: nothing installed is reported
   as not found with the documentation link, a reachable gateway is reported with
   the models it lists, a closed port is not answering, a fake `openclaw` program
@@ -117,7 +123,7 @@ when the package is missing.
 - The loop, in `tests/test_cli.py`: blank lines, unknown commands, exceptions,
   exit, one-command mode, and Control C pressed once and twice.
 
-The commands test is the important one. It runs all 58 commands with no
+The commands test is the important one. It runs all 60 commands with no
 arguments and fails if any of them raises an exception or answers with
 nothing. That is how "no silent failures" is enforced.
 

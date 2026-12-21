@@ -7,6 +7,7 @@ import traceback
 from datetime import datetime
 from typing import Callable, List, Optional, Sequence
 
+from . import shortcuts
 from . import __version__
 from . import nlu
 from .commands import load_all
@@ -152,6 +153,19 @@ def resolve(name: str, args: List[str], raw: str, context: Context):
     return name, list(args)
 
 
+def _next_line(context: Context, prompt: str) -> str:
+    """One line from the person, with the function keys working if they can be read."""
+    try:
+        line = shortcuts.read_line(prompt)
+    except (KeyboardInterrupt, EOFError):
+        raise
+    except Exception:
+        line = None
+    if line is None:
+        return context.input_func(prompt)
+    return line
+
+
 def run_loop(context: Context, prompt: str = PROMPT) -> int:
     context.out(GREETING)
     context.speaker.say(GREETING)
@@ -161,9 +175,10 @@ def run_loop(context: Context, prompt: str = PROMPT) -> int:
             message += ": " + label
         context.emit(message + ".")
     last_interrupt = 0.0
+    last_answer = ""
     while True:
         try:
-            line = context.input_func(prompt)
+            line = _next_line(context, prompt)
         except KeyboardInterrupt:
             now = time.monotonic()
             if now - last_interrupt < 3.0:
@@ -181,9 +196,30 @@ def run_loop(context: Context, prompt: str = PROMPT) -> int:
             context.out("Goodbye.")
             context.speaker.say("Goodbye.")
             break
+        if line.startswith("<") and line.endswith(">"):
+            key = line[1:-1].upper()
+            if key == "STOP":
+                context.speaker.stop()
+                continue
+            if key == "CLEAR":
+                context.out("\n" * 3 + "Screen cleared.")
+                continue
+            name = shortcuts.command_for(key)
+            if not name:
+                continue
+            if name == "repeat" and not last_answer:
+                context.out("There is no answer to repeat yet.")
+                context.speaker.say("There is no answer to repeat yet.")
+                continue
+            if name == "stop":
+                context.speaker.stop()
+                context.out("Stopped.")
+                continue
+            line = name
         result = run_line(line, context)
         if result.text:
             context.out(result.text)
+            last_answer = result.text
         speech = spoken_text(result)
         if speech:
             context.speaker.say(speech)

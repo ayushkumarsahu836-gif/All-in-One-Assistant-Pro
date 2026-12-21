@@ -135,6 +135,34 @@ def cmd_aimodel(ctx, args):
 
 
 @registry.command(
+    "model",
+    "Says which provider and model would answer, and whether that name was confirmed live or only read in the docs.",
+    "model",
+    category="ai",
+    aliases=("whichmodel", "currentmodel"),
+)
+def cmd_model(ctx, args):
+    provider = ai.provider_of(ctx.config)
+    chosen = str(ctx.config.get("ai_model") or "").strip()
+    if not chosen:
+        return ok(
+            "No model is chosen yet, so nothing would answer. Provider: " + provider + ". "
+            "Set one up with: setup, or choose one with: settings set ai_model <name>. "
+            "Type models to see the names."
+        )
+    source, rows = catalog.generation_rows(ctx.config)
+    names = [name for name, _purpose in rows]
+    if source == "provider" and chosen in names:
+        state = "live: the provider listed it just now."
+    elif source == "provider":
+        state = "not in the provider's list just now, so it is unconfirmed."
+    else:
+        state = "documented: the provider did not answer, so this name comes from the docs, not from a live check."
+    return ok("Provider: " + provider + "\nModel: " + chosen + "\nState: " + state,
+              speak="The model is " + chosen + " at " + provider + ". " + state)
+
+
+@registry.command(
     "models",
     "Lists what each model is for: the generation models from the provider, and the speech models on this machine.",
     "models",

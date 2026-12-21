@@ -35,7 +35,10 @@ not when it has been written.
   else.
 - An optional `openclo` bridge that checks a separately installed OpenClaw
   gateway and hands it a task over its own loopback API.
-- 399 automated tests, run on Linux and on Windows.
+- A one-line `model` command that says which model answers and whether that
+  name is live or only documented.
+- A documented set of function-key shortcuts that no screen reader claims.
+- 417 automated tests, run on Linux and on Windows.
 
 ## Next
 

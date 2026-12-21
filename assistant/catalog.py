@@ -130,6 +130,27 @@ def speech_rows(rate: int = 0, volume: int = 100, voice: str = "",
              "" if ready else reason) for name, ready, reason in rows]
 
 
+#: What a model can be asked to do here, in plain words, and whether it acts.
+CAPABILITIES = [
+    ("answer a question", "writes an answer to what he asked; changes nothing", False),
+    ("hold a conversation", "keeps the last turns in chat.json so it can follow on", False),
+    ("call a read command", "reads the time, the battery, the disk or finds a file, and the answer says so", False),
+    ("call an add command", "saves a note or starts a timer he asked for; adds only", False),
+    ("open a program or folder", "opens one of the known programs, or a folder by name", True),
+    ("write a skill file", "propose writes a candidate into the staging folder; it runs only after his yes", True),
+    ("hand work to OpenClaw", "sends the words he typed to a separately installed OpenClaw gateway", True),
+]
+
+
+def capabilities() -> list:
+    """One line per capability, saying plainly whether it acts on the machine."""
+    lines = []
+    for name, text, acts in CAPABILITIES:
+        lines.append(name + ": " + text + (" It acts, so it needs his permission." if acts
+                                           else " It only reads or adds, and the answer says what it did."))
+    return lines
+
+
 def report(config, timeout: float = ai.MODELS_TIMEOUT) -> str:
     """The whole thing as words on the screen."""
     provider = ai.provider_of(config)
@@ -162,6 +183,10 @@ def report(config, timeout: float = ai.MODELS_TIMEOUT) -> str:
             lines.append("  " + name + " - " + note + " Ready on this machine.")
         else:
             lines.append("  " + name + " - " + note + " Not ready: " + (reason or "not on this machine") + ".")
+    lines.append("")
+    lines.append("What the assistant can ask a model to do, one line each:")
+    for line in capabilities():
+        lines.append("  " + line)
     lines.append("")
     lines.append("Choose a generation model with: settings set ai_model <name>. "
                  "Choose a voice with menu, item 4, or: settings set speech_backend <name>.")
