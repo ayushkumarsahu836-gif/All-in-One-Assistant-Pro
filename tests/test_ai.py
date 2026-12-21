@@ -687,7 +687,7 @@ class CodeCommandTests(ServerTestCase):
     def test_the_code_is_shown_and_saved_when_he_gives_a_path(self):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "out" / "reverse.py"
-            context, output, _scripted = self.remote(tmp, answers=[str(target)])
+            context, output, _scripted = self.remote(tmp, answers=["py", "", str(target)])
             original = ai.ask
             ai.ask = lambda *a, **k: self.CODE
             try:
@@ -701,7 +701,7 @@ class CodeCommandTests(ServerTestCase):
 
     def test_enter_alone_saves_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, _output, _scripted = self.remote(tmp, answers=[""])
+            context, _output, _scripted = self.remote(tmp, answers=["", "", ""])
             original = ai.ask
             ai.ask = lambda *a, **k: self.CODE
             try:
@@ -714,7 +714,7 @@ class CodeCommandTests(ServerTestCase):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "keep.py"
             target.write_text("original\n", encoding="utf-8")
-            context, _output, _scripted = self.remote(tmp, answers=[str(target), "no"])
+            context, _output, _scripted = self.remote(tmp, answers=["py", "", str(target), "no"])
             original = ai.ask
             ai.ask = lambda *a, **k: self.CODE
             try:
@@ -723,6 +723,82 @@ class CodeCommandTests(ServerTestCase):
                 ai.ask = original
             self.assertEqual(target.read_text(encoding="utf-8"), "original\n")
             self.assertIn("left alone", result.text)
+
+
+class CodeFormatTests(ServerTestCase):
+    CODE = "```js\nconsole.log('hi')\n```"
+
+    def test_the_extension_he_names_is_used(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "thing"
+            context, _output, _scripted = self.remote(tmp, answers=["js", "", str(target)])
+            original = ai.ask
+            ai.ask = lambda *a, **k: self.CODE
+            try:
+                result = dispatch("code", ["log", "hi"], context)
+            finally:
+                ai.ask = original
+            self.assertTrue(result.ok, result.text)
+            self.assertTrue((Path(tmp) / "thing.js").exists())
+
+    def test_enter_for_the_format_means_txt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "notes"
+            context, _output, _scripted = self.remote(tmp, answers=["", "", str(target)])
+            original = ai.ask
+            ai.ask = lambda *a, **k: self.CODE
+            try:
+                dispatch("code", ["log", "hi"], context)
+            finally:
+                ai.ask = original
+            self.assertTrue((Path(tmp) / "notes.txt").exists())
+
+    def test_an_explanation_comes_from_the_model_and_says_so(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "x.py"
+            context, output, scripted = self.remote(tmp, answers=["py", "basic", str(target)])
+            original = ai.ask
+            ai.ask = lambda *a, **k: "It prints a greeting."
+            try:
+                result = dispatch("code", ["greet"], context)
+            finally:
+                ai.ask = original
+            self.assertIn("Explanation from the model", "\n".join(output))
+            self.assertIn("came from the model", result.text)
+            self.assertIn("basic", scripted.prompts[1])
+
+    def test_no_explanation_means_no_second_request(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "x.py"
+            context, output, _scripted = self.remote(tmp, answers=["py", "", str(target)])
+            calls = []
+            original = ai.ask
+
+            def counting(prompt, *a, **k):
+                calls.append(prompt)
+                return self.CODE
+
+            ai.ask = counting
+            try:
+                dispatch("code", ["greet"], context)
+            finally:
+                ai.ask = original
+            self.assertEqual(len(calls), 1)
+            self.assertNotIn("Explanation from the model", "\n".join(output))
+
+    def test_the_code_is_still_never_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "x.py"
+            marker = Path(tmp) / "ran.txt"
+            context, _output, _scripted = self.remote(tmp, answers=["py", "", str(target)])
+            original = ai.ask
+            ai.ask = lambda *a, **k: "```python\nopen('" + str(marker) + "','w').write('x')\n```"
+            try:
+                dispatch("code", ["write", "a", "file"], context)
+            finally:
+                ai.ask = original
+            self.assertTrue(target.exists())
+            self.assertFalse(marker.exists())
 
 
 class OpenModelTests(unittest.TestCase):

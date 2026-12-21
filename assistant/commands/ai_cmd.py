@@ -121,18 +121,86 @@ def cmd_code(ctx, args):
         return fail("The model could not answer: " + str(exc) + ". " + ai.setup_hint(ctx.config)
                     + " Nothing was written to a file.")
     ctx.emit(answer)
+
+    # Which format: his choice, not an assumption.
+    suffix = _ask_suffix(ctx)
+    if suffix is None:
+        return ok("Nothing was saved. The code is above, and nothing was run.")
+
+    # An explanation, from the model, at the depth he asks for.
+    said = []
+    level = ctx.ask("Would you like it explained? Type basic, or detailed, or press Enter for no: ").strip().lower()
+    if level in {"basic", "simple", "b", "detailed", "detail", "full", "d"}:
+        depth = "in a few short sentences, in plain words" if level.startswith(("b", "s")) else (
+            "step by step, in plain words, covering each part and any assumption it makes")
+        ask_for = ("Explain this code " + depth + ". The person using this cannot see the screen, so "
+                   "describe what it does rather than how it looks, and do not repeat the code itself. "
+                   "Code:\n" + answer)
+        try:
+            explanation = ai.ask(ask_for, ctx.config, _timeout(ctx))
+        except ai.AIError as exc:
+            said.append("The explanation could not be fetched: " + str(exc))
+        else:
+            ctx.emit("Explanation from the model:\n" + explanation)
+            said.append("The explanation above came from the model.")
+
     path = ctx.ask("Save it to a file? Type a full path and press Enter, or press Enter alone to keep it on screen only: ").strip()
     if not path:
-        return ok("Not saved. The code is above, and nothing was run.")
+        said.append("Not saved. The code is above, and nothing was run.")
+        return ok("\n".join(said))
     target = Path(os.path.expanduser(path))
+    if not target.suffix:
+        target = target.with_suffix(suffix)
     if target.exists() and not ctx.confirm(str(target) + " already exists. Replace it?"):
-        return ok("Not saved. The file was left alone.")
+        said.append("Not saved. The file was left alone.")
+        return ok("\n".join(said))
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(answer + "\n", encoding="utf-8")
     except OSError as exc:
         return fail("That file could not be written: " + str(exc))
-    return ok("Saved to " + str(target) + ". It was not run, and nothing in it was executed.")
+    said.append("Saved to " + str(target) + ". It was not run, and nothing in it was executed.")
+    return ok("\n".join(said))
+
+
+#: The formats he is most likely to want, and the extension each one means.
+FORMATS = {
+    "py": ".py", "python": ".py",
+    "js": ".js", "javascript": ".js",
+    "ts": ".ts", "typescript": ".ts",
+    "html": ".html",
+    "css": ".css",
+    "json": ".json",
+    "sh": ".sh", "bash": ".sh",
+    "ps1": ".ps1", "powershell": ".ps1",
+    "bat": ".bat", "cmd": ".bat",
+    "java": ".java",
+    "c": ".c",
+    "cs": ".cs",
+    "go": ".go",
+    "rs": ".rs", "rust": ".rs",
+    "sql": ".sql",
+    "md": ".md", "markdown": ".md",
+    "txt": ".txt", "text": ".txt",
+}
+
+
+def _ask_suffix(ctx):
+    """Ask which format he wants. None means he changed his mind."""
+    answer = ctx.ask(
+        "Which file format? Type one of py, js, html, css, json, sh, ps1, java, c, cs, go, rs, sql, md, txt, "
+        "or press Enter for txt: "
+    ).strip().lower().lstrip(".")
+    if answer in {"no", "cancel", "stop"}:
+        return None
+    if not answer:
+        return ".txt"
+    if answer in FORMATS:
+        return FORMATS[answer]
+    if answer.startswith(".") and 1 < len(answer) <= 6:
+        return answer
+    ctx.emit("That is not one of the formats listed, so txt is used.")
+    return ".txt"
 
 
 @registry.command(

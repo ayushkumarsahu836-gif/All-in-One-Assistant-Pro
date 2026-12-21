@@ -52,7 +52,7 @@ not when it has been written.
 - NVIDIA's open Nemotron 3.5 family in the catalogue, and a `code` command
   that shows code and saves it without ever running it.
 - A fallback so a failed model still answers a local question and offers a retry.
-- 450 automated tests, run on Linux and on Windows.
+- 455 automated tests, run on Linux and on Windows.
 
 ## Next
 

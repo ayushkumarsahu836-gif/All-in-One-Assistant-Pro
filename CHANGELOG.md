@@ -4,6 +4,20 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 2.9.0 - 2026-12-21
+
+### Changed
+
+- `code` asks which format he wants before saving - py, js, ts, html, css, json,
+  sh, ps1, bat, java, c, cs, go, rs, sql, md or txt - and uses that extension,
+  even when the path he types has none. Enter means txt.
+- `code` offers an explanation after showing the code: basic for a few plain
+  sentences, detailed for a step-by-step walk through each part, or Enter for
+  none. The explanation comes from the model and the reply says so.
+- Generated code is still never executed, and a test now checks that code which
+  would create a file does not create one.
+- 5 more tests. 455 in total.
+
 ## 2.8.0 - 2026-12-21
 
 ### Added
