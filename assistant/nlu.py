@@ -25,7 +25,7 @@ from typing import Callable, List, Optional, Sequence, Tuple
 #: Words that are both commands and the start of a sentence. For these the
 #: sentence layer is asked first, because "open notepad" means the app, not a
 #: file called notepad.
-OPENERS = frozenset({"open", "kholo", "start", "launch", "run", "find", "search", "note"})
+OPENERS = frozenset({"open", "kholo", "start", "launch", "run", "find", "search", "note", "say"})
 
 #: Commands the intent layer must never reach, whatever the sentence says.
 NEVER = frozenset({"delete", "remove", "shutdown", "poweroff", "restart", "reboot", "lock", "type", "typeinto"})
@@ -237,14 +237,18 @@ def _open(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
 
 
 PATTERNS: Tuple[Tuple[re.Pattern, Callable[[re.Match, str], Optional[Mapping]]], ...] = (
-    (re.compile(r"^(?:what(?:'s| is)? the time(?: now)?|what time is it|(?:the )?time(?: now| please)?|current time|tell the time|kitne baje(?: hain?)?|samay kya hai)$"), _plain("time")),
+    (re.compile(r"^(?:what(?:'s| is)? the (?:time|date)(?: now)?|what time is it|what(?:'s| is)? today(?:\'s date)?|(?:the )?(?:time|date)(?: now| please)?|current (?:time|date)|tell the time|kitne baje(?: hain?)?|samay kya hai)$"), _plain("time")),
     (re.compile(r"^(?:what(?:'s| is)? the battery(?: level| percentage| status| charge)?|how much battery(?: is left| do i have| percentage)?|battery(?: level| status| percentage| charge)?|battery kitni(?: hai)?)$"), _plain("battery")),
     (re.compile(r"^(?:how much (?:disk )?space(?: is (?:there )?(?:free|left))?|how much (?:free )?space(?: is (?:free|left))?|(?:free )?disk space|free space|storage(?: space)?)$"), _plain("disk")),
     (re.compile(r"^(?:what(?:'s| is)? my (?:ip|ip address|network address)|my ip(?: address)?|network address)$"), _plain("ip")),
     (re.compile(r"^(?:what(?:'s| is)? (?:the |my )?version|which version(?: is this)?|what version is this|version number)$"), _plain("version")),
     (re.compile(r"^(?:check (?:for )?(?:an? )?(?:update|updates|new version)|is there (?:a )?new(?:er)? version|any (?:new )?updates?|update check)$"), _plain("update")),
     (re.compile(r"^(?:what can you do|what do you do|show (?:the )?(?:commands|command list)|list (?:the )?commands|what are (?:your|the) commands)$"), _plain("help")),
-    (re.compile(r"^(?:list (?:my )?timers|show (?:my )?timers|what timers(?: are running)?|timers? running)$"), _plain("timers")),
+    (re.compile(r"^(?:what can i say|what (?:sentences|phrases)(?: can i say| work)?|which sentences(?: work)?|list (?:the )?(?:sentences|phrases))$"), _plain("phrases")),
+    (re.compile(r"^(?:check everything|run (?:a )?(?:checkup|self ?test)|what works(?: here| on this machine)?|self ?test|checkup)$"), _plain("doctor")),
+    (re.compile(r"^(?:repeat(?: that)?|say that again|say it again|again|what did you say|kya kaha)$"), _plain("repeat")),
+    (re.compile(r"^(?:list (?:my )?timers|show (?:my )?timers|what timers(?: are running)?|timers? running|how (?:much|long) (?:time )?(?:is )?left(?: on (?:my|the) timers?)?|time left on (?:my|the) timers?|what(?:\'s| is)? left(?: on (?:my|the) timers?)?)$"), _plain("timers")),
+    (re.compile(r"^(?:cancel|stop|delete) (?:the|my) timers?$"), _plain("canceltimer")),
     (re.compile(r"^(?:list (?:my )?notes|show (?:my )?notes|read (?:my )?notes|what are my notes|any notes)$"), _plain("note", ("list",))),
     (re.compile(r"^(?:open (?:the )?settings(?: menu| screen)?|settings (?:menu|screen)|change (?:the )?settings|configure(?: the assistant)?|menu)$"), _plain("menu")),
     (re.compile(r"^(?:search(?: the web)? for|search|google for|google|look up|dhundo)\s+(.+)$"), _search),
@@ -279,23 +283,33 @@ def interpret(line: str, registry=None) -> Optional[Mapping]:
 
 
 def examples() -> List[Tuple[str, str]]:
-    """Sentences that work, for the help text and the documentation."""
+    """Sentences that work, and the command each one runs."""
     return [
         ("what is the time", "time"),
+        ("what is the date", "time"),
         ("what's the battery", "battery"),
+        ("how much battery is left", "battery"),
         ("how much disk space is free", "disk"),
         ("what is my ip address", "ip"),
         ("what version is this", "version"),
         ("check for updates", "update"),
         ("what can you do", "help"),
+        ("what can i say", "phrases"),
+        ("check everything", "doctor"),
         ("open notepad", "app notepad"),
+        ("launch calculator", "app calculator"),
         ("open the downloads folder", "files Downloads"),
         ("search for train times", "search train times"),
+        ("look up how to tie a tie", "search how to tie a tie"),
         ("set a timer for ten minutes", "timer 10"),
         ("remind me in half an hour", "timer 30"),
+        ("what timers are running", "timers"),
+        ("cancel the timer", "canceltimer"),
         ("make a note that the exam is on Monday", "note add ..."),
         ("list my notes", "note list"),
         ("turn the volume up", "volume up"),
+        ("louder", "volume up"),
         ("stop talking", "speak off"),
+        ("say that again", "repeat"),
         ("open settings", "menu"),
     ]

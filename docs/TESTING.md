@@ -10,7 +10,7 @@ packages needed.
 
     python -m unittest discover -s tests -t . -v
 
-Result: 167 tests, all passing. One test is skipped when the send2trash
+Result: 199 tests, all passing. One test is skipped when the send2trash
 package happens to be installed, because that test checks the message shown
 when the package is missing.
 
@@ -41,10 +41,20 @@ when the package is missing.
   offline, an unreadable answer, a 404 and a 500 from GitHub, and version
   comparison. The network is replaced in every test, so the suite still runs
   with no connection.
+- Timers that survive a restart, in `tests/test_timer_restore.py`: written
+  down when started, removed when cancelled, picked up again, reported when
+  they finished while the assistant was closed, the next number after a
+  restore, a broken file ignored, and a restored timer that really fires.
+- The self-check, in `tests/test_doctor.py`: every line of the report, a voice
+  that is missing, a settings folder that cannot be written, GitHub
+  unreachable, no release yet, and a reachable GitHub with a version.
+- Repeating, in `tests/test_repeat.py`: nothing to repeat, repeating the last
+  answer, repeating twice without losing the original, and every sentence in
+  the `phrases` list being understood.
 - The loop, in `tests/test_cli.py`: blank lines, unknown commands, exceptions,
   exit, one-command mode, and Control C pressed once and twice.
 
-The commands test is the important one. It runs all 37 commands with no
+The commands test is the important one. It runs all 40 commands with no
 arguments and fails if any of them raises an exception or answers with
 nothing. That is how "no silent failures" is enforced.
 
@@ -69,6 +79,8 @@ Everything below needs Windows. None of it has been executed:
     from PowerShell, and the chosen name is passed to the Windows voice.
 11. `update` on Windows. The reading of GitHub's answer is tested here with a
     replaced network, but the request itself has only been made from Linux.
+12. `doctor` on Windows. Every line is tested here with the real checks, but
+    the voice line can only say something useful where a voice exists.
 
 The code paths are written to fail with words rather than exceptions, and the
 tests prove that on Linux. They do not prove that Windows does what the code

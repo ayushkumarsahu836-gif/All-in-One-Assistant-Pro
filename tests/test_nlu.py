@@ -83,6 +83,22 @@ class InterpretTests(unittest.TestCase):
         mapping = interpret("remind me in half an hour", registry)
         self.assertEqual(mapping.args[0], "1800s")
 
+    def test_questions_about_timers(self):
+        self.check("what is left on my timer", "timers")
+        self.check("how much time is left", "timers")
+        self.check("what timers are running", "timers")
+        self.check("cancel the timer", "canceltimer")
+
+    def test_the_assistants_own_commands(self):
+        self.check("say that again", "repeat")
+        self.check("again", "repeat")
+        self.check("what can i say", "phrases")
+        self.check("check everything", "doctor")
+
+    def test_the_date_is_the_time_command(self):
+        self.check("what is the date", "time")
+        self.check("what's today's date", "time")
+
     def test_volume_and_voice(self):
         self.check("turn the volume up", "volume", ("up",))
         self.check("louder", "volume", ("up",))

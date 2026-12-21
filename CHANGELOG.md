@@ -4,6 +4,33 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 1.2.0 - 2026-12-21
+
+### Added
+
+- Timers that survive a restart. A running timer is written to `timers.json`
+  as soon as it starts, picked up again on the next start with the time that
+  is really left, and a timer that finished while the assistant was closed is
+  announced instead of being forgotten.
+- `doctor`, a self-check: Python, the voice, the optional packages, the
+  settings folder, the update check and the command count, each marked OK,
+  WARNING or MISSING with what to do about it. GitHub is the only check that
+  needs a connection, and it is only a warning.
+- `repeat`, to hear the last answer again, and `phrases`, which reads out the
+  sentences that work. Both are for the moments when the voice was missed.
+- More sentences are understood: the date, what is left on a timer, cancelling
+  a timer, "say that again", "what can i say", "check everything".
+- 32 more automated tests: timer persistence, the self-check, repeating, and
+  the sentence list. 199 in total.
+
+### Changed
+
+- The sentence layer is now asked first for words that are both a command and
+  the start of a sentence, so "open notepad" opens the program rather than
+  looking for a file called notepad, and "search for BBC News" drops the word
+  "for" and keeps the capitals.
+- A search or a note keeps the capitals that were typed.
+
 ## 1.1.0 - 2026-12-21
 
 ### Added

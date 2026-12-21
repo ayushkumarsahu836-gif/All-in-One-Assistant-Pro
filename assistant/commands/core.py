@@ -1,9 +1,9 @@
 """Help, settings and leaving."""
 from __future__ import annotations
 
-from .. import __version__, updates
+from .. import __version__, nlu, updates
 from ..registry import Command, registry
-from ..result import fail, leave, ok
+from ..result import Result, fail, leave, ok
 
 
 def format_short_list() -> str:
@@ -166,6 +166,40 @@ def cmd_speak(ctx, args):
     if ctx.speaker.enabled:
         return ok("The voice is on, using " + ctx.speaker.backend.name + ".")
     return ok("The voice is off. Answers are printed as text only.")
+
+
+@registry.command(
+    "repeat",
+    "Says the last answer again.",
+    "repeat",
+    category="help",
+    aliases=("again", "saythatagain"),
+)
+def cmd_repeat(ctx, args):
+    last = getattr(ctx, "last_answer", None)
+    if last is None or not last.text:
+        return fail("There is nothing to repeat yet. Type a command first.")
+    return Result(text=last.text, speak=last.spoken, ok=last.ok, echo=True)
+
+
+@registry.command(
+    "phrases",
+    "Lists the sentences you can say instead of commands.",
+    "phrases",
+    category="help",
+    aliases=("sentences", "whatcanisay"),
+)
+def cmd_phrases(ctx, args):
+    lines = ["Sentences you can say. The command each one runs is beside it.", ""]
+    for sentence, effect in nlu.examples():
+        lines.append("  " + sentence)
+        lines.append("      runs: " + effect)
+    lines.append("")
+    lines.append("Type help for the command list itself.")
+    return ok(
+        "\n".join(lines),
+        speak="The sentence list is on the screen. Type help for the command list.",
+    )
 
 
 @registry.command(

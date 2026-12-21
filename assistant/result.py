@@ -13,6 +13,8 @@ class Result:
     speak: Optional[str] = None
     ok: bool = True
     exit_requested: bool = False
+    #: This answer repeats an earlier one, so it must not replace it.
+    echo: bool = False
 
     @property
     def spoken(self) -> str:

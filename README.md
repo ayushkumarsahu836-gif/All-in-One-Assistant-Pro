@@ -22,13 +22,21 @@ to see the screen.
 - Understands ordinary sentences as well as command words: "what is the
   time", "set a timer for ten minutes", "open notepad", "how much disk space
   is free".
-- 37 commands: help, notes, timers, opening programs, listing folders,
+- 40 commands: help, notes, timers, opening programs, listing folders,
   searching the web, battery, disk space, network address, volume, the
-  settings screen, the update check, and carefully guarded power actions.
+  settings screen, the update check, a self-check, and carefully guarded power
+  actions.
 - A settings screen driven by numbers: voice on or off, which voice, speaking
   speed, and a spoken summary of everything. No mouse, no menus.
 - `update` asks GitHub whether a newer version exists and gives you the link.
   It never downloads or installs anything by itself.
+- Timers keep running when the assistant is closed, and one that finished
+  while it was closed is announced the next time it starts.
+- `repeat` says the last answer again, for when the voice was missed.
+- `doctor` checks what works on this machine and what to install, so a bug
+  report can start with one command.
+- `phrases` reads out the sentences that work, so the plain-language layer can
+  be found without reading this file.
 - `help` is built from the code, so it cannot drift out of date with the
   commands.
 - When something is missing, the command says what is missing instead of
@@ -44,7 +52,7 @@ Read this part before you trust the assistant with anything.
 
 ### Tested, and passing
 
-167 automated tests, run with Python 3.10.12 on Linux:
+199 automated tests, run with Python 3.10.12 on Linux:
 
 - the command registry: adding, aliases, duplicate protection, suggestions
 - the line parser, including Windows paths with backslashes and quoted words
@@ -53,7 +61,7 @@ Read this part before you trust the assistant with anything.
 - timers: reading "10", "90s", "1h30m", counting down, cancelling
 - speech: the queue, the text fallback when no voice exists, and a voice that
   fails halfway
-- every one of the 37 commands answers with words and does not crash when run
+- every one of the 40 commands answers with words and does not crash when run
   with no arguments
 - the sentence layer: plain questions, timers in words, opening programs and
   folders, volume and voice, and a check that nothing destructive is ever
@@ -62,6 +70,12 @@ Read this part before you trust the assistant with anything.
   that are out of range
 - the update check: newer, newest, no release yet, offline, and an answer that
   cannot be read
+- timers that survive a restart: written down, picked up again, reported when
+  they finished while the assistant was away, and a broken file ignored
+- the self-check: every line, a voice that is missing, a folder that cannot be
+  written, and GitHub unreachable
+- `repeat`: nothing to repeat, repeating, and repeating twice without losing
+  the original answer
 - every safety gate: delete, shutdown, restart, lock and typing are refused by
   default, and each one asks for its typed word before it acts
 - the command loop: a blank line, an unknown command, an unreadable quotation
@@ -165,7 +179,8 @@ You do not have to remember the command words. These all work:
 - "search for train times"
 - "make a note that the exam is on Monday", "list my notes"
 - "turn the volume up", "stop talking"
-- "check for updates", "what can you do"
+- "check for updates", "what can you do", "what can i say"
+- "say that again", "check everything"
 
 If a sentence is not understood, the assistant says so and suggests the
 command it thinks you meant. It never guesses at anything that changes or
@@ -250,6 +265,10 @@ always printed.
 
 ### Help
 
+- `doctor`
+  Checks what works on this machine, and what to install.
+  Also: `checkup`, `selftest`
+
 - `exit`
   Closes the assistant.
   Also: `quit`, `bye`, `band`
@@ -257,6 +276,14 @@ always printed.
 - `help [command | all]`
   Lists every command, or explains one command.
   Also: `commands`, `?`
+
+- `phrases`
+  Lists the sentences you can say instead of commands.
+  Also: `sentences`, `whatcanisay`
+
+- `repeat`
+  Says the last answer again.
+  Also: `again`, `saythatagain`
 
 - `version`
   Shows the version, the voice in use and where the settings live.
@@ -361,7 +388,7 @@ always printed.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 37 commands.
+Total: 40 commands.
 
 ## Safety: what is off by default
 
@@ -404,6 +431,35 @@ Type a number, press Enter. Every choice is confirmed out loud, and an empty
 answer closes the screen without changing anything. `voices` lists the voices
 by name. The same values are in the settings file, and `settings set name
 value` still works for everything the screen does not show.
+
+## Timers that keep running
+
+A timer is written down as soon as it starts. If the window closes, or the
+laptop is switched off, the timer is picked up again the next time the
+assistant starts, with the time that is really left. A timer that finished
+while the assistant was closed is not lost either: on the next start it says
+"Timer 2 finished while the assistant was closed: exam".
+
+That file is `timers.json`, beside the settings. Deleting it cancels the
+timers that were waiting in it.
+
+## When something is wrong
+
+Type `doctor`. It runs a check of everything it can check on this machine and
+prints one line for each, marked OK, WARNING or MISSING:
+
+- Python: the version, and whether it is new enough
+- Voice: which one was found, and whether it is on
+- pywin32, pyttsx3, psutil, send2trash, pyautogui: installed or not, and what
+  each one adds
+- Settings folder: whether the assistant can write to it
+- GitHub: whether the update check can reach it. This is the only check that
+  needs a connection, and a failure there is only a warning
+- Commands: how many are loaded
+
+If something does not work, run `doctor`, then `repeat` to hear the last answer
+again, and send the whole `doctor` report with the bug. It says what is
+missing without needing to guess.
 
 ## Checking for a newer version
 
@@ -467,7 +523,7 @@ Notes:
 
     python -m unittest discover -s tests -t . -v
 
-167 tests. They need no Windows, no network and no extra packages. One test is
+199 tests. They need no Windows, no network and no extra packages. One test is
 skipped when send2trash is already installed, because it checks the message
 shown when that package is missing.
 
@@ -485,6 +541,8 @@ shown when that package is missing.
 - The update check says it could not check. That is the network, not the
   assistant: it needs one connection to read the project's releases. Every
   other command works offline.
+- Something is missing or does not work. Type `doctor`. It lists what it found
+  and what to install.
 - Nothing happened at all. Every command answers something. If the window
   stays quiet, it may have lost focus: press Alt+Tab.
 
@@ -495,6 +553,7 @@ shown when that package is missing.
   commands.
 - `assistant/updates.py` reads the project's releases and compares versions.
 - `assistant/commands/menu_cmd.py` is the settings screen.
+- `assistant/commands/doctor_cmd.py` is the self-check.
 - `assistant/cli.py` is the prompt, the loop and the error handling.
 - `assistant/registry.py` is where commands are declared.
 - `assistant/speech.py` is the voice and its fallbacks.

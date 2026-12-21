@@ -52,7 +52,7 @@ def build_context(
     )
     if fetch is not None:
         context.fetch = fetch
-    context.timers = TimerManager(context.emit)
+    context.timers = TimerManager(context.emit, config.path.parent / "timers.json")
     return context
 
 
@@ -119,7 +119,12 @@ def run_line(line: str, context: Context) -> Result:
     if not name:
         return Result(text="", speak="")
     name, args = resolve(name, list(args), raw, context)
-    return dispatch(name, args, context)
+    result = dispatch(name, args, context)
+    # Remember the answer, so `repeat` can say it again. An answer that is
+    # itself a repeat must not replace what it repeated.
+    if result.text and not result.exit_requested and not result.echo:
+        context.last_answer = result
+    return result
 
 
 def resolve(name: str, args: List[str], raw: str, context: Context):
@@ -141,6 +146,11 @@ def resolve(name: str, args: List[str], raw: str, context: Context):
 def run_loop(context: Context, prompt: str = PROMPT) -> int:
     context.out(GREETING)
     context.speaker.say(GREETING)
+    for number, label, _ends_at in context.timers.restore():
+        message = "Timer " + str(number) + " finished while the assistant was closed"
+        if label:
+            message += ": " + label
+        context.emit(message + ".")
     last_interrupt = 0.0
     while True:
         try:

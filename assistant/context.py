@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Callable
+from typing import Callable, Optional
 
 from .config import Config
 from .notes import NoteStore
+from .result import Result
 from .speech import Speaker
 from .timers import TimerManager
 from .updates import fetch_json
@@ -22,6 +23,8 @@ class Context:
     debug: bool = False
     #: How the update check reaches the network. Tests replace it.
     fetch: Callable[..., object] = fetch_json
+    #: The last answer, so `repeat` can say it again.
+    last_answer: Optional[Result] = None
 
     def emit(self, text: str) -> None:
         """Show and speak something that was not the answer to a command."""

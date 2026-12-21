@@ -53,6 +53,10 @@ Generated from the code with `python tools/make_command_list.py`.
 
 ### Help
 
+- `doctor`
+  Checks what works on this machine, and what to install.
+  Also: `checkup`, `selftest`
+
 - `exit`
   Closes the assistant.
   Also: `quit`, `bye`, `band`
@@ -60,6 +64,14 @@ Generated from the code with `python tools/make_command_list.py`.
 - `help [command | all]`
   Lists every command, or explains one command.
   Also: `commands`, `?`
+
+- `phrases`
+  Lists the sentences you can say instead of commands.
+  Also: `sentences`, `whatcanisay`
+
+- `repeat`
+  Says the last answer again.
+  Also: `again`, `saythatagain`
 
 - `version`
   Shows the version, the voice in use and where the settings live.
@@ -164,4 +176,4 @@ Generated from the code with `python tools/make_command_list.py`.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 37 commands.
+Total: 40 commands.

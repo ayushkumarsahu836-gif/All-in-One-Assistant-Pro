@@ -66,6 +66,10 @@ PURPOSES = {
     "tests/test_nlu.py": "Tests for the sentence layer.",
     "tests/test_menu.py": "Tests for the settings screen and the voice list.",
     "tests/test_updates.py": "Tests for the update check, with no network.",
+    "assistant/commands/doctor_cmd.py": "The self-check: what works on this machine, and what to install.",
+    "tests/test_doctor.py": "Tests for the self-check.",
+    "tests/test_repeat.py": "Tests for repeating the last answer, and for the sentence list.",
+    "tests/test_timer_restore.py": "Tests for timers that survive a restart.",
 }
 
 

@@ -18,6 +18,7 @@ MODULES = (
     "files_cmd",
     "text_cmd",
     "menu_cmd",
+    "doctor_cmd",
 )
 
 _loaded: List[str] = []
