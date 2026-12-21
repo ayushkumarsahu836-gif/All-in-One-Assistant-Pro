@@ -5,5 +5,5 @@ Core features use only the Python standard library; optional extras add
 battery, volume, safe file deletion and typing.
 """
 
-__version__ = "5.4.1"
+__version__ = "5.4.2"
 __all__ = ["__version__"]
