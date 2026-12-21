@@ -4,6 +4,17 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 4.0.2 - 2026-12-21
+
+### Fixed
+
+- `listen` could loop for ever on a machine where the speech recogniser starts
+  but never hears anything, which is what a Windows build machine without a
+  microphone looks like. Three empty answers in a row now close the microphone
+  and say so, instead of repeating "I did not catch that" without end. The
+  test that runs every command on a machine claiming to be Windows no longer
+  opens a microphone at all.
+
 ## 4.0.1 - 2026-12-21
 
 ### Fixed

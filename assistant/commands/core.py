@@ -95,11 +95,18 @@ def cmd_listen(ctx, args):
     from ..cli import dispatch, resolve
     from ..registry import parse_line
 
+    empty = 0
     while True:
         heard = listening.listen_once()
         if not heard:
+            empty += 1
+            if empty >= listening.MAX_EMPTY:
+                ctx.emit(listening.describe_step("silent"))
+                ctx.speaker.say(listening.describe_step("silent"))
+                return fail(listening.describe_step("silent"))
             ctx.emit(listening.describe_step("nothing"))
             continue
+        empty = 0
         ctx.emit(listening.describe_step("heard", heard))
         ctx.speaker.say(listening.describe_step("heard", heard))
         if listening.is_stop(heard):

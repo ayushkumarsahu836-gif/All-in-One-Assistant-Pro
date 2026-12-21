@@ -206,6 +206,16 @@ class ListenTests(unittest.TestCase):
         self.assertIn("I did not catch that", "\n".join(output))
         self.assertTrue(result.ok)
 
+    def test_a_microphone_that_never_answers_is_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp)
+            with mock.patch.object(listening, "available", return_value=True):
+                with mock.patch.object(listening, "listen_once", return_value=""):
+                    result = dispatch("listen", [], context)
+        self.assertFalse(result.ok)
+        self.assertIn("did not answer three times", result.text)
+        self.assertIn("nothing is listening", result.text)
+
     def test_the_old_mic_command_points_at_listen(self):
         with tempfile.TemporaryDirectory() as tmp:
             context, _output, _scripted = make_context(tmp)

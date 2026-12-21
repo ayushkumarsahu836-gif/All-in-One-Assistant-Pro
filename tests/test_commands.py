@@ -382,6 +382,7 @@ class PretendWindowsTests(unittest.TestCase):
             with tempfile.TemporaryDirectory() as tmp:
                 context, _output, _scripted = make_context(tmp, answers=["", ""])
                 with mock.patch("assistant.winutil.is_windows", return_value=True):
-                    result = dispatch(command.name, [], context)
+                    with mock.patch("assistant.listening.available", return_value=False):
+                        result = dispatch(command.name, [], context)
             self.assertIsInstance(result, Result, command.name)
             self.assertTrue(result.text.strip(), command.name + " answered with nothing")

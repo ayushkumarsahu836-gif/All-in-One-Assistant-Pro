@@ -22,6 +22,11 @@ from typing import Callable, Optional
 
 from . import winutil
 
+#: How many empty answers in a row close the microphone. A recogniser that is
+#: not really there never answers, and a loop that never ends is worse than
+#: saying so and handing the keyboard back.
+MAX_EMPTY = 3
+
 #: What to say when listening cannot work here, and what to do instead.
 NO_RECOGNITION = (
     "Listening needs Windows speech recognition, which comes with Windows. "
@@ -82,6 +87,8 @@ def describe_step(step: str, detail: str = "") -> str:
         "open": "The microphone is open. Say a command, or say stop listening.",
         "heard": "I heard: " + detail,
         "nothing": "I did not catch that.",
+        "silent": ("The microphone did not answer three times, so it is closed and nothing "
+                   "is listening. Type your commands, or check the microphone and type listen again."),
         "doing": "Doing: " + detail,
         "done": "Done.",
         "closed": "The microphone is closed. Nothing is listening.",
