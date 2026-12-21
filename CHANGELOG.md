@@ -4,6 +4,27 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.0.0 - 2026-12-21
+
+### Added
+
+- Every model in the table now has a route that works: a download the app pulls
+  through Ollama, a provider that serves it, or both. The table names the host
+  for each one, so a model that needs a GPU is reached through its API rather
+  than being a dead end.
+- A light or heavy choice per model: `use light` picks the smallest model that
+  runs here and downloads it, `use heavy` picks the heavy one and points the
+  provider at whoever hosts it, and `use <model name>` chooses that model and
+  sends it where it can run. The choice is kept as `model_weight`.
+- `models` now prints, for every model, how it runs, whether it is light or
+  heavy, and which provider hosts it.
+
+### Notes
+
+- The only entries with neither a download nor a host are the placeholder for
+  someone's own gateway and models whose provider carries them under another
+  name; each says so on its line.
+
 ## 5.9.0 - 2026-12-21
 
 ### Added

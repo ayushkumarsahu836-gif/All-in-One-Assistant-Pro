@@ -4,6 +4,10 @@ Generated from the code with `python tools/make_command_list.py`.
 
 ### Ai
 
+- `use [light | heavy] [model name]`
+  Chooses a light model or a heavy one, and sends it where it can actually run.
+  Also: `weight`, `pick`
+
 - `aimodel`
   Shows which provider and model the assistant would use, and whether the key is set.
   Also: `aistatus`, `provider`
@@ -308,4 +312,4 @@ Generated from the code with `python tools/make_command_list.py`.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 72 commands.
+Total: 73 commands.

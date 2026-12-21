@@ -33,6 +33,10 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **6.0.0** closes the model table: every model has a download here or a
+  provider that serves it, each row names the host, and `use light` or `use
+  heavy` picks one and sends it where it can actually run.
+
 - **5.9.0** wires Bark, MeloTTS, StyleTTS2 and Parler-TTS as speaking engines,
   so every voice in the list except four that need hardware this project cannot
   set up is now either ready or ready once its package is installed.
@@ -694,6 +698,10 @@ always printed.
 
 ### Ai
 
+- `use [light | heavy] [model name]`
+  Chooses a light model or a heavy one, and sends it where it can actually run.
+  Also: `weight`, `pick`
+
 - `aimodel`
   Shows which provider and model the assistant would use, and whether the key is set.
   Also: `aistatus`, `provider`
@@ -998,7 +1006,7 @@ always printed.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 72 commands.
+Total: 73 commands.
 
 ## The window
 
