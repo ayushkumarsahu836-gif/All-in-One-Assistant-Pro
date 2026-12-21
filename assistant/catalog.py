@@ -73,6 +73,30 @@ def _from_provider(config, timeout: float) -> Tuple[str, List[str]]:
     return "provider", sorted(names)
 
 
+#: name (or family) -> one line about computer work it is suited for.
+COMPUTER_WORK = {
+    "gpt-4o-mini": "good for quick questions and short tool calls, cheap enough for everyday use",
+    "gpt-4o": "better at longer steps and multi-step tool use, slower and dearer",
+    "llama-3.1-70b": "open weights, good at following instructions and calling tools; needs a provider to host it",
+    "llama-3.2": "small enough to run on a laptop; fine for short answers, weaker at long steps",
+    "gemma-2-9b": "small open model; short answers and simple tool calls, not long chains",
+    "gemma3": "small enough to run on a laptop; short answers and simple steps",
+    "gemini-2.0-flash": "fast, good for short tool calls and quick lookups",
+    "gemini-1.5-pro": "longer context, better for reading a lot of text before answering",
+    "claude-3.5-sonnet": "strong at writing and careful step-by-step work, slower",
+    "YOUR_MODEL": "whatever the gateway offers; ask whoever runs it",
+}
+
+
+def work_line(name: str) -> str:
+    """One line about what kind of computer work this model suits."""
+    lowered = (name or "").lower()
+    for key, line in COMPUTER_WORK.items():
+        if key.lower() in lowered:
+            return line
+    return "a general chat model; this list has no note about computer work for it"
+
+
 def generation_rows(config, timeout: float = ai.MODELS_TIMEOUT) -> Tuple[str, List[Tuple[str, str]]]:
     """(where the list came from, [(name, what it is for)]).
 
@@ -86,8 +110,14 @@ def generation_rows(config, timeout: float = ai.MODELS_TIMEOUT) -> Tuple[str, Li
         source, names = "documented", []
     if source == "provider" and names:
         known = dict(DOCUMENTED.get(provider, []))
-        return "provider", [(name, known.get(name, "a model this provider offers")) for name in names]
-    return "documented", list(DOCUMENTED.get(provider, []))
+        return "provider", [
+            (name, known.get(name, "a model this provider offers") + " - " + work_line(name))
+            for name in names
+        ]
+    return "documented", [
+        (name, purpose + " - " + work_line(name))
+        for name, purpose in DOCUMENTED.get(provider, [])
+    ]
 
 
 def speech_rows(rate: int = 0, volume: int = 100, voice: str = "",

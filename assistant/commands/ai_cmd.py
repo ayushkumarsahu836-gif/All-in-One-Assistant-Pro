@@ -52,10 +52,13 @@ def cmd_ask(ctx, args):
             answer, actions = ai.ask(question, ctx.config, _timeout(ctx)), []
     except ai.AIError as exc:
         return fail("The model could not answer: " + str(exc) + ". " + ai.setup_hint(ctx.config) + " Nothing was invented.")
+    model = str(ctx.config.get("ai_model") or "").strip()
+    provider = ai.provider_of(ctx.config)
+    which = "Answered by " + (model or "the provider's default model") + " at " + provider + "."
     if actions:
         done = ["It ran " + name + ": " + words for name, words, _worked in actions]
-        return ok("\n".join(done) + "\n\n" + answer)
-    return ok(answer)
+        return ok(which + "\n" + "\n".join(done) + "\n\n" + answer)
+    return ok(which + "\n\n" + answer)
 
 
 @registry.command(

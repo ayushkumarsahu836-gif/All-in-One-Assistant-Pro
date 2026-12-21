@@ -25,6 +25,7 @@ MODULES = (
     "report_cmd",
     "skills_cmd",
     "install_cmd",
+    "openclo_cmd",
 )
 
 _loaded: List[str] = []

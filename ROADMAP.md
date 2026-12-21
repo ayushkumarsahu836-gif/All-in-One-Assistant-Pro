@@ -33,7 +33,9 @@ not when it has been written.
 - A `setup` command that walks through the one GitHub token, once.
 - A model may run eight safe assistant commands from an answer, and nothing
   else.
-- 385 automated tests, run on Linux and on Windows.
+- An optional `openclo` bridge that checks a separately installed OpenClaw
+  gateway and hands it a task over its own loopback API.
+- 399 automated tests, run on Linux and on Windows.
 
 ## Next
 

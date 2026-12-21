@@ -22,6 +22,8 @@ DEFAULTS: Dict[str, Any] = {
     "ai_model": "",
     "ai_timeout": 30,
     "allow_model_commands": True,
+    "openclo_port": 0,
+    "openclo_token": "",
     "speech_backend": "",
     "kokoro_model": "",
     "kokoro_voices": "",
@@ -32,7 +34,8 @@ DEFAULTS: Dict[str, Any] = {
     "allow_typing": False,
 }
 
-INT_RANGES = {"speech_rate": (-10, 10), "speech_volume": (0, 100), "ai_timeout": (5, 300)}
+INT_RANGES = {"speech_rate": (-10, 10), "speech_volume": (0, 100), "ai_timeout": (5, 300),
+              "openclo_port": (0, 65535)}
 
 
 def default_config_dir() -> Path:

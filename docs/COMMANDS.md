@@ -20,6 +20,10 @@ Generated from the code with `python tools/make_command_list.py`.
   Lists what each model is for: the generation models from the provider, and the speech models on this machine.
   Also: `aimodels`, `llms`
 
+- `openclo [ask <task>]`
+  Checks whether OpenClaw is installed and answering on this machine, and hands it a task if it is.
+  Also: `openclaw`, `claw`
+
 - `pull <model name>`
   Downloads a model onto this computer. Only for the local provider, and it asks first.
   Also: `downloadmodel`, `getmodel`
@@ -250,4 +254,4 @@ Generated from the code with `python tools/make_command_list.py`.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 57 commands.
+Total: 58 commands.

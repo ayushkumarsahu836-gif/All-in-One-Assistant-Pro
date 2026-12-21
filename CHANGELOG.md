@@ -4,6 +4,29 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 2.1.0 - 2026-12-21
+
+### Added
+
+- `openclo`: a thin bridge to OpenClaw, the separate self-hosted agent you
+  install yourself. It reports whether the `openclaw` program is on the path,
+  what its version says, whether the gateway answers on `127.0.0.1:18789` and
+  whether a gateway token is set (masked). `openclo ask <task>` hands the words
+  to the gateway's own `/v1/chat/completions` address and shows its answer. No
+  token means nothing is sent; nothing listening means it says so and gives the
+  command that starts the gateway. Nothing is installed, started or configured,
+  and no key is passed to it silently.
+- The `models` view now gives one line per generation model about the kind of
+  computer work it suits, and `ask` says which model answered.
+- 14 more tests for the OpenClaw bridge, using a fake program on the path and a
+  fake gateway on a loopback port. 399 in total.
+
+### Based on
+
+- OpenClaw's own documentation, docs.openclaw.ai, read 21 December 2026: the
+  default gateway port, the HTTP addresses on that port, the token settings and
+  the CLI commands used to check it.
+
 ## 2.0.0 - 2026-12-21
 
 ### Added

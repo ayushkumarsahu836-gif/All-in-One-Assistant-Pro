@@ -1,0 +1,219 @@
+"""A thin bridge to OpenClaw, if the person has installed it themselves.
+
+OpenClaw is a separate program: a self-hosted gateway that runs on the person's
+own machine and connects chat apps to an AI agent. It is not part of this
+assistant, it is not installed by it, and it is not required for anything here
+to work.
+
+What this module knows about it comes from OpenClaw's own documentation
+(docs.openclaw.ai, December 2026):
+
+* the command line program is ``openclaw``; ``openclaw --version`` prints its
+  version, ``openclaw gateway status`` reports the gateway, and
+  ``openclaw doctor`` checks the configuration;
+* the gateway listens on ``127.0.0.1:18789`` by default, and the port can be
+  changed with ``--port``, ``OPENCLAW_GATEWAY_PORT`` or ``gateway.port``;
+* that one port serves HTTP APIs including ``/v1/models``,
+  ``/v1/chat/completions``, ``/v1/responses`` and ``/tools/invoke``;
+* the gateway requires authentication by default, with a token in
+  ``gateway.auth.token`` or the ``OPENCLAW_GATEWAY_TOKEN`` variable.
+
+So there is a supported local interface to check and to hand a task to. This
+module uses it and nothing else: no install, no download, no reading of
+OpenClaw's own configuration, and no token of the person's is copied anywhere.
+A token is used only if the person has already put it in this assistant's
+settings or in his own environment.
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import socket
+import subprocess
+import urllib.error
+import urllib.request
+from typing import Any, Dict, List, Optional
+
+DOCS = "https://docs.openclaw.ai"
+DEFAULT_PORT = 18789
+PROGRAM = "openclaw"
+
+
+class OpenClawError(Exception):
+    """Something about OpenClaw could not be done. The message is for the person."""
+
+
+def program() -> str:
+    """Where the openclaw program is, or an empty string."""
+    return shutil.which(PROGRAM) or shutil.which(PROGRAM + ".cmd") or ""
+
+
+def version(path: str = "") -> str:
+    """What ``openclaw --version`` says, or an empty string."""
+    exe = path or program()
+    if not exe:
+        return ""
+    try:
+        done = subprocess.run([exe, "--version"], capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    text = (done.stdout or done.stderr or "").strip().splitlines()
+    return text[0].strip() if text else ""
+
+
+def port_of(config=None) -> int:
+    """The port to look on: the setting first, then the environment, then the default."""
+    chosen = 0
+    if config is not None:
+        try:
+            chosen = int(config.get("openclo_port") or 0)
+        except (TypeError, ValueError):
+            chosen = 0
+    if not chosen:
+        try:
+            chosen = int(os.environ.get("OPENCLAW_GATEWAY_PORT") or 0)
+        except ValueError:
+            chosen = 0
+    return chosen or DEFAULT_PORT
+
+
+def token_of(config=None) -> str:
+    """The gateway token, if the person has already given it to this assistant."""
+    if config is not None:
+        saved = str(config.get("openclo_token") or "").strip()
+        if saved:
+            return saved
+    return str(os.environ.get("OPENCLAW_GATEWAY_TOKEN") or "").strip()
+
+
+def reachable(port: int, timeout: float = 1.5) -> bool:
+    """Is something listening on the loopback port?"""
+    try:
+        with socket.create_connection(("127.0.0.1", int(port)), timeout=timeout):
+            return True
+    except (OSError, ValueError):
+        return False
+
+
+def _get(url: str, token: str, timeout: float = 3.0) -> Any:
+    request = urllib.request.Request(url, headers={"Accept": "application/json"})
+    if token:
+        request.add_header("Authorization", "Bearer " + token)
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return json.loads(response.read().decode("utf-8", "replace"))
+    except urllib.error.HTTPError as exc:
+        if exc.code in (401, 403):
+            raise OpenClawError(
+                "OpenClaw refused the token. Its gateway needs the token from "
+                "gateway.auth.token in ~/.openclaw/openclaw.json, or the "
+                "OPENCLAW_GATEWAY_TOKEN variable. Set it here with: "
+                "settings set openclo_token YOUR_TOKEN"
+            ) from exc
+        raise OpenClawError("OpenClaw answered with code " + str(exc.code)) from exc
+    except (urllib.error.URLError, OSError):
+        raise OpenClawError("nothing answered at " + url) from None
+    except ValueError:
+        raise OpenClawError("the answer from " + url + " could not be read") from None
+
+
+def models(port: int, token: str, timeout: float = 3.0) -> List[str]:
+    """The models OpenClaw reports on its own gateway."""
+    data = _get("http://127.0.0.1:" + str(port) + "/v1/models", token, timeout)
+    names: List[str] = []
+    if isinstance(data, dict):
+        for item in data.get("data") or []:
+            if isinstance(item, dict) and item.get("id"):
+                names.append(str(item["id"]))
+    return sorted(names)
+
+
+def status(config=None) -> Dict[str, Any]:
+    """What can be seen from here, without changing anything."""
+    path = program()
+    port = port_of(config)
+    token = token_of(config)
+    up = reachable(port)
+    listed: List[str] = []
+    problem = ""
+    if up:
+        try:
+            listed = models(port, token)
+        except OpenClawError as exc:
+            problem = str(exc)
+    return {
+        "installed": bool(path),
+        "program": path,
+        "version": version(path) if path else "",
+        "port": port,
+        "reachable": up,
+        "models": listed,
+        "token_set": bool(token),
+        "problem": problem,
+    }
+
+
+def ask(task: str, config=None, timeout: float = 120.0) -> str:
+    """Hand one task to OpenClaw's own gateway, and return what it says.
+
+    This uses the gateway's OpenAI-compatible chat address, which OpenClaw's
+    documentation lists on the same port. The token must already be in the
+    settings or the environment; nothing is read from OpenClaw's own files and
+    nothing is sent anywhere except to 127.0.0.1.
+    """
+    task = (task or "").strip()
+    if not task:
+        raise OpenClawError("there was no task to hand over")
+    port = port_of(config)
+    if not reachable(port):
+        raise OpenClawError(
+            "OpenClaw is not answering on 127.0.0.1:" + str(port)
+            + ". Start it with: openclaw gateway start, or openclaw gateway --port "
+            + str(port) + " in a terminal. Nothing was sent."
+        )
+    token = token_of(config)
+    if not token:
+        raise OpenClawError(
+            "OpenClaw needs its gateway token before it will take a task. Copy it from "
+            "gateway.auth.token in ~/.openclaw/openclaw.json, then: "
+            "settings set openclo_token YOUR_TOKEN. Nothing was sent."
+        )
+    model = ""
+    try:
+        found = models(port, token)
+        model = found[0] if found else ""
+    except OpenClawError:
+        model = ""
+    payload = {
+        "model": model or "openclaw",
+        "messages": [{"role": "user", "content": task}],
+    }
+    request = urllib.request.Request(
+        "http://127.0.0.1:" + str(port) + "/v1/chat/completions",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "Authorization": "Bearer " + token,
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            data = json.loads(response.read().decode("utf-8", "replace"))
+    except urllib.error.HTTPError as exc:
+        if exc.code in (401, 403):
+            raise OpenClawError("OpenClaw refused the token. Nothing was done.") from exc
+        raise OpenClawError("OpenClaw answered with code " + str(exc.code) + ". Nothing was done.") from exc
+    except (urllib.error.URLError, OSError):
+        raise OpenClawError("OpenClaw stopped answering. Nothing was done.") from None
+    except ValueError:
+        raise OpenClawError("OpenClaw's answer could not be read.") from None
+    try:
+        answer = data["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError):
+        raise OpenClawError("OpenClaw's answer had no words in it.") from None
+    answer = str(answer or "").strip()
+    if not answer:
+        raise OpenClawError("OpenClaw answered with nothing.")
+    return answer

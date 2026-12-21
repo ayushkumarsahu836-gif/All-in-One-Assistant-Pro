@@ -10,7 +10,7 @@ packages needed.
 
     python -m unittest discover -s tests -t . -v
 
-Result: 385 tests, all passing. One test is skipped when the send2trash
+Result: 399 tests, all passing. One test is skipped when the send2trash
 package happens to be installed, because that test checks the message shown
 when the package is missing.
 
@@ -51,6 +51,15 @@ when the package is missing.
 - Repeating, in `tests/test_repeat.py`: nothing to repeat, repeating the last
   answer, repeating twice without losing the original, and every sentence in
   the `phrases` list being understood.
+- The OpenClaw bridge, in `tests/test_openclo.py`: nothing installed is reported
+  as not found with the documentation link, a reachable gateway is reported with
+  the models it lists, a closed port is not answering, a fake `openclaw` program
+  on the path is found and its version read, no token means nothing is sent, a
+  task reaches the gateway's `/v1/chat/completions` with the bearer token and
+  the answer comes back, a refused token is a plain message, a gateway that is
+  not running says how to start it, and the source never installs, downloads or
+  talks to anything but the loopback address. No real OpenClaw was installed or
+  contacted.
 - The model's own commands, in `tests/test_ai.py`: the allowlist contains only
   the eight safe names, nothing destructive is reachable from it, an unknown
   tool is refused, arguments become a command line, the runner really runs a
@@ -108,7 +117,7 @@ when the package is missing.
 - The loop, in `tests/test_cli.py`: blank lines, unknown commands, exceptions,
   exit, one-command mode, and Control C pressed once and twice.
 
-The commands test is the important one. It runs all 57 commands with no
+The commands test is the important one. It runs all 58 commands with no
 arguments and fails if any of them raises an exception or answers with
 nothing. That is how "no silent failures" is enforced.
 

@@ -584,7 +584,8 @@ class AskCommandTests(ServerTestCase):
             context, _output, _scripted = self.remote(tmp)
             result = dispatch("ask", ["what", "is", "two", "plus", "two"], context)
         self.assertTrue(result.ok, result.text)
-        self.assertEqual(result.text, FakeProvider.reply)
+        self.assertIn(FakeProvider.reply, result.text)
+        self.assertIn("Answered by test-model at openai", result.text)
 
     def test_no_model_says_what_to_set(self):
         with tempfile.TemporaryDirectory() as tmp:

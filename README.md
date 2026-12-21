@@ -65,7 +65,7 @@ Read this part before you trust the assistant with anything.
 
 ### Tested, and passing
 
-385 automated tests, run with Python 3.10.12 on Linux:
+399 automated tests, run with Python 3.10.12 on Linux:
 
 - the command registry: adding, aliases, duplicate protection, suggestions
 - the line parser, including Windows paths with backslashes and quoted words
@@ -74,7 +74,7 @@ Read this part before you trust the assistant with anything.
 - timers: reading "10", "90s", "1h30m", counting down, cancelling
 - speech: the queue, the text fallback when no voice exists, and a voice that
   fails halfway
-- every one of the 57 commands answers with words and does not crash when run
+- every one of the 58 commands answers with words and does not crash when run
   with no arguments
 - the sentence layer: plain questions, timers in words, opening programs and
   folders, volume and voice, and a check that nothing destructive is ever
@@ -373,6 +373,10 @@ always printed.
   Lists what each model is for: the generation models from the provider, and the speech models on this machine.
   Also: `aimodels`, `llms`
 
+- `openclo [ask <task>]`
+  Checks whether OpenClaw is installed and answering on this machine, and hands it a task if it is.
+  Also: `openclaw`, `claw`
+
 - `pull <model name>`
   Downloads a model onto this computer. Only for the local provider, and it asks first.
   Also: `downloadmodel`, `getmodel`
@@ -603,48 +607,41 @@ always printed.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 57 commands.
+Total: 58 commands.
 
-## Which model does what, and the one screen that sets it up
+## OpenClaw, if you already run it
 
-`models` shows both kinds of model in one place: the generation models that
-answer questions, with one line saying what each is for, and the speech models
-that read the answers out loud on this computer. Where the provider can list its
-models, the list is the provider's own; where it cannot, the names come from the
-provider's documentation and the list says so, so a documented name is never
-mistaken for a live one.
+OpenClaw is a separate program: a self-hosted gateway that runs on your own
+machine and connects chat apps to an AI agent. It is not part of this
+assistant, this assistant never installs it, and nothing here needs it. If you
+already have it, `openclo` looks at it and hands it a task.
 
-`setup` is the whole first-run path, once:
+    openclo
+    openclo ask what is on my calendar tomorrow
 
-    setup
+`openclo` on its own reports what it can see: whether the `openclaw` program is
+on the path, what `openclaw --version` says, whether the gateway answers on
+`127.0.0.1:18789` (its documented default), and whether a gateway token is set,
+shown only masked. It never starts, stops or installs anything.
 
-It says that GitHub Models is free with the GitHub account you already have,
-gives the one page where the token is made (https://github.com/settings/tokens)
-and the one line that prints a token if you have the GitHub command line tool
-(`gh auth token`), then takes the token, saves it, and chooses a model for you.
-If a token is already saved, `setup` says so and does nothing; `setup again`
-goes through it once more.
+`openclo ask <task>` sends your words to the gateway's own
+`/v1/chat/completions` address on that loopback port and shows what OpenClaw
+answers. It only works when the gateway is already running and its token is
+already in this assistant's settings (`settings set openclo_token YOUR_TOKEN`,
+the token from `gateway.auth.token` in `~/.openclaw/openclaw.json`) or in your
+own `OPENCLAW_GATEWAY_TOKEN`. With no token, or with nothing listening, it says
+exactly that, says nothing was sent, and tells you the command that starts the
+gateway. Nothing of yours is copied to OpenClaw, and the task OpenClaw runs is
+OpenClaw's business, not this assistant's.
 
-### What a model is allowed to do on this computer
-
-`ask` can let the model run a few of the assistant's own commands, so an answer
-can use a fact from this machine instead of guessing:
-
-    ask how much battery do I have left
-    ask remind me in 10 minutes to stretch
-    ask save a note that the plumber comes on Thursday
-
-The model may choose only from this list: `read_time`, `read_battery`,
-`read_disk`, `add_note`, `set_timer`, `open_app`, `open_folder`, `find_files`.
-Each of those is a command the assistant already had. The answer says what was
-run, for example "It ran read_time: ...".
-
-Nothing else is reachable. There is no delete, no shutdown, no restart, no lock,
-no typing into other windows, no install, no settings change and no download in
-that list, so a model cannot reach them however it asks. A name outside the list
-is refused and the refusal is shown. Anything that would need a typed
-confirmation is not in the list at all. `settings set allow_model_commands no`
-turns the whole thing off; the local Ollama provider is never given the list.
+What this is based on: OpenClaw's own documentation, read on 21 December 2026,
+at docs.openclaw.ai. The gateway page gives the default port `18789` and lists
+`/v1/models`, `/v1/chat/completions`, `/v1/responses` and `/tools/invoke` on
+that one port, and says authentication is required by default through
+`gateway.auth.token` or `OPENCLAW_GATEWAY_TOKEN`; the install page gives
+`openclaw --version`, `openclaw doctor` and `openclaw gateway status` as the
+way to check it, and https://openclaw.ai/install.sh as the install route. The
+install route is yours to run; the assistant will not run it for you.
 
 ## Safety: what is off by default
 
@@ -662,6 +659,8 @@ Off until you turn it on, and each still asks for a typed word:
 - Nothing installs itself. `install` only runs an installer file you name, shows
   the exact line and the file's SHA-256 first, and asks you to type INSTALL
   every time.
+- OpenClaw is never installed, started or configured by this assistant, and no
+  key of yours is passed to it silently.
 - A model may run only the eight safe commands named above, and the answer says
   what it ran. Nothing that deletes, changes a setting, spends money or shuts
   down is on that list.
@@ -860,7 +859,9 @@ shown when that package is missing.
 - `assistant/modeltools.py` is the short list of commands a model may run,
   and the check that refuses anything else.
 - `assistant/catalog.py` groups the generation models and the speech models for
-  the `models` command.
+  the `models` command, with a line on what computer work each model suits.
+- `assistant/openclo.py` is the thin bridge to OpenClaw, and
+  `assistant/commands/openclo_cmd.py` is the `openclo` command.
 - `assistant/commands/install_cmd.py` is `install`, which runs an installer you
   name after showing the exact line and asking for the word INSTALL.
 - `assistant/cli.py` is the prompt, the loop and the error handling.
