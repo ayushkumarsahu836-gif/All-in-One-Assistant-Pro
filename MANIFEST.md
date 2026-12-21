@@ -7,12 +7,12 @@ Regenerate this list with `python tools/make_manifest.py`.
 
 - .gitignore (22 lines, 236 bytes): Files Git must never upload: caches, build output, and the settings the assistant writes.
 - All-in-One-Assistant-Pro.spec (42 lines, 811 bytes)
-- CHANGELOG.md (1041 lines, 49653 bytes): What changed in each version.
+- CHANGELOG.md (1061 lines, 50549 bytes): What changed in each version.
 - CONTRIBUTING.md (99 lines, 3578 bytes): The rules for changes, and how to add a command.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
 - MANIFEST.md (129 lines, 8583 bytes): This file list.
 - PRIVACY.md (83 lines, 3603 bytes)
-- README.md (1593 lines, 74624 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
+- README.md (1630 lines, 76756 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
 - ROADMAP.md (119 lines, 6963 bytes)
 - SECURITY.md (45 lines, 1911 bytes)
 - build_exe.bat (53 lines, 1300 bytes): Builds All-in-One-Assistant-Pro.exe with PyInstaller on Windows.
@@ -32,7 +32,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 
 - assistant/__init__.py (9 lines, 279 bytes): The package, and the version number.
 - assistant/ai.py (481 lines, 19016 bytes): Talking to a language model that runs on this computer.
-- assistant/catalog.py (627 lines, 34894 bytes)
+- assistant/catalog.py (683 lines, 37587 bytes)
 - assistant/cli.py (364 lines, 13241 bytes): The prompt, the command loop, the error handling and the one-command mode.
 - assistant/commands/__init__.py (41 lines, 838 bytes): The list of command modules that get loaded.
 - assistant/commands/ai_cmd.py (688 lines, 29887 bytes): The ask and models commands.
@@ -93,7 +93,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 
 - tests/__init__.py (1 lines, 49 bytes): Marks the tests folder as a package.
 - tests/helpers.py (79 lines, 2562 bytes): Shared test tools: a recording voice and scripted keyboard input.
-- tests/test_ai.py (1136 lines, 50094 bytes): Tests for the local AI layer, against a server of their own.
+- tests/test_ai.py (1174 lines, 51773 bytes): Tests for the local AI layer, against a server of their own.
 - tests/test_cli.py (160 lines, 6218 bytes): Tests for the command loop and the one-command mode.
 - tests/test_commands.py (473 lines, 21622 bytes): Runs every command, and checks every safety gate.
 - tests/test_config.py (141 lines, 5506 bytes): Tests for settings and notes.
@@ -126,4 +126,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_command_list.py (39 lines, 1179 bytes): Rebuilds the command list in README.md and docs/COMMANDS.md from the code.
 - tools/make_manifest.py (134 lines, 7682 bytes): Rebuilds this file.
 
-Total: 102 files, 21126 lines.
+Total: 102 files, 21277 lines.

@@ -4,6 +4,26 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 5.6.0 - 2026-12-21
+
+### Added
+
+- Every model now carries a plain answer to "can it be downloaded, or does it
+  need an API", and `models` prints it on its own line under each one:
+  downloaded here, both, through an API, or neither yet. The full list is
+  printed whether or not a provider answers, so it can never come back empty.
+- Qwen's voice models are in the voices list: Qwen-TTS (Qwen2.5-Omni and
+  Qwen3-TTS) and the CosyVoice family, marked as not wired yet, along with
+  ChatTTS, OpenVoice, Fish Speech, Tortoise, Zonos, Dia and Kani-TTS.
+- The README says which of the models are open source and which are proprietary,
+  and states that OpenClaw is wired rather than named: `openclo` checks,
+  connects, asks, lists channels and sends, each with a test.
+
+### Notes
+
+- The NVIDIA Nemotron entries were in the table and are now always visible in
+  `models`, with how each one runs.
+
 ## 5.5.0 - 2026-12-21
 
 ### Added

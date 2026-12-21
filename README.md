@@ -33,6 +33,11 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **5.6.0** gives every model a plain answer to whether it is downloaded here,
+  through an API, or both, printed by `models` under each one and always
+  visible, and adds Qwen's voice models and the rest of the multilingual speech
+  field to the voices list.
+
 - **5.5.0** fills out the model table to the whole families and adds voice
   preview: `preview hindi` speaks a sample in that language, and the settings
   have a Preview this voice button. Thirteen models can be downloaded inside
@@ -615,6 +620,15 @@ them today. Nothing is downloaded and no weights are in this project.
 | MMS, Meta's multilingual model | over 1,100 languages, Hindi among them | not wired yet |
 | VITS and YourTTS | Hindi, English, many more; voice cloning | not wired yet |
 | IndicTTS | Hindi and the other Indian languages | not wired yet |
+| Qwen-TTS, Qwen2.5-Omni and Qwen3-TTS | Chinese, English and more | not wired yet |
+| CosyVoice and CosyVoice 2 | Chinese, English, Japanese, Korean and more | not wired yet |
+| ChatTTS | Chinese and English | not wired yet |
+| OpenVoice | English, Spanish, French, Chinese, Japanese, Korean | not wired yet |
+| Fish Speech | a dozen languages including Hindi | not wired yet |
+| Tortoise TTS | English mainly | not wired yet |
+| Zonos | English and a few others | not wired yet |
+| Dia | English mainly | not wired yet |
+| Kani-TTS | English, Hindi and other Indian languages | not wired yet |
 
 "Ready here" means the engine is written and will be used when its files are
 present; the ones marked not wired yet are named so the list is honest rather
@@ -1153,6 +1167,29 @@ not to us, and the key stays in your settings file.
 | Nemotron 3.5 Super 120B | a server's worth | about 240 GB | several server GPUs | remote | a provider serving those weights |
 | Gemini 4 Carbon, Neon, Helium | none here | none | none | remote | Gemini |
 | Claude Sonnet 4.5, Opus 4.1, Haiku 4.5 | none here | none | none | remote | Anthropic |
+
+### How each model runs, said plainly
+
+Every model carries one of these answers, and `models` prints it on its own line
+under each model, so it can be heard rather than worked out:
+
+- **download it here and it runs on this computer**: Ollama fetches it and the
+  assistant runs it locally, with no key and nothing leaving the machine.
+- **both: download it here, or through an API**: it can be downloaded and run
+  locally, and a provider also serves it.
+- **through an API**: it runs at a provider, with your own key.
+- **neither yet: listed here, but not wired**: it is a real model, but this
+  assistant cannot run it or reach it yet, and the table says so.
+
+Open source, for the ones that are: Llama, Gemma, Nemotron, Qwen, Mistral,
+Mixtral, DeepSeek R1 and V3, Phi, Muse Glimmer, Kokoro, Piper, Coqui, F5-TTS,
+Qwen-TTS, CosyVoice, ChatTTS, OpenVoice, Fish Speech, Tortoise, Zonos, Dia,
+Kani-TTS, MMS and the rest of the speech list. Gemini and Claude are proprietary
+and are reached only through their APIs, which the table says too.
+
+OpenClaw is wired, not merely named: `openclo` checks the program, `openclo
+connect` sets it up, `openclo ask` hands it a task, `openclo channels` lists what
+it can reach, and `openclo send` sends a message, with tests for each path.
 
 Every command that needs a model shows both routes the moment one is missing:
 `ask`, `chat` and `code` answer with the same three clean choices, the small
