@@ -157,6 +157,21 @@ class ListeningInTheWindowTests(unittest.TestCase):
                             break
         self.assertIn("microphone is open", win.answers.toPlainText())
 
+    def test_the_microphone_messages_are_spoken_not_only_shown(self):
+        spoken = []
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            context.speaker.say = spoken.append
+            win.say(window.listening.describe_step("open"))
+            win.say(window.listening.describe_step("closed"))
+            win.say(window.listening.describe_step("unavailable"))
+            win.handle_heard("<silent>")
+        joined = " ".join(spoken)
+        self.assertIn("microphone is open", joined)
+        self.assertIn("microphone is closed", joined)
+        self.assertIn("Windows speech recognition", joined)
+        self.assertIn("did not answer three times", joined)
+
     def test_the_setting_to_listen_on_start_is_in_the_settings(self):
         with tempfile.TemporaryDirectory() as tmp:
             app, context, win = build(tmp)

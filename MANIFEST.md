@@ -115,7 +115,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/test_tools.py (243 lines, 10283 bytes): Tests for the everyday tools and the to-do list.
 - tests/test_updates.py (292 lines, 12290 bytes): Tests for the update check, with no network.
 - tests/test_voice_engines.py (250 lines, 10043 bytes)
-- tests/test_window.py (183 lines, 8110 bytes)
+- tests/test_window.py (198 lines, 8833 bytes)
 - tests/test_workflow.py (153 lines, 6841 bytes)
 
 ## tools/
@@ -123,4 +123,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_command_list.py (39 lines, 1179 bytes): Rebuilds the command list in README.md and docs/COMMANDS.md from the code.
 - tools/make_manifest.py (134 lines, 7682 bytes): Rebuilds this file.
 
-Total: 99 files, 18857 lines.
+Total: 99 files, 18872 lines.
