@@ -33,6 +33,9 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **6.3.1** sets the version number inside the program, which the 6.3.0 build
+  had left at 6.2.0.
+
 - **6.3.0** makes Windows' own Voice Access words the floor: numbers on screen
   and clicking by number or name, keys and shortcuts, editing, scrolling,
   switching and closing windows, volume, brightness, Wi-Fi, settings, lock,

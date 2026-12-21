@@ -4,6 +4,13 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.3.1 - 2026-12-21
+
+### Fixed
+
+- The version number inside the program is 6.3.1. The 6.3.0 build carried
+  6.2.0 in its title and its `version` answer, which is not what was published.
+
 ## 6.3.0 - 2026-12-21
 
 ### Added
