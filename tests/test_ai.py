@@ -801,6 +801,68 @@ class CodeFormatTests(ServerTestCase):
             self.assertFalse(marker.exists())
 
 
+class VsCodeTests(ServerTestCase):
+    CODE = "```python\nprint('hi')\n```"
+
+    def test_vs_code_not_installed_is_said_plainly(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "x.py"
+            context, _output, _scripted = self.remote(tmp, answers=["py", "", str(target), ""])
+            original = ai.ask
+            from assistant.commands import ai_cmd
+
+            real_which = ai_cmd.shutil.which
+            ai.ask = lambda *a, **k: self.CODE
+            ai_cmd.shutil.which = lambda name: None
+            try:
+                result = dispatch("code", ["greet"], context)
+            finally:
+                ai.ask = original
+                ai_cmd.shutil.which = real_which
+            self.assertIn("Visual Studio Code is not installed", result.text)
+            self.assertIn("code.visualstudio.com", result.text)
+
+    def test_a_snippet_is_text_he_saves_and_never_written_for_him(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "x.py"
+            snippet_path = Path(tmp) / ".vscode" / "launch.json"
+            context, output, _scripted = self.remote(
+                tmp, answers=["py", "", str(target), "no", "launch", str(snippet_path)])
+            original = ai.ask
+
+            def fake(prompt, *a, **k):
+                if "launch.json" in prompt:
+                    return '{"version": "0.2.0"}'
+                return self.CODE
+
+            ai.ask = fake
+            try:
+                result = dispatch("code", ["greet"], context)
+            finally:
+                ai.ask = original
+            self.assertIn("VS Code snippet from the model", "\n".join(output))
+            self.assertTrue(snippet_path.exists())
+            self.assertIn("Nothing was added to a project", result.text)
+
+    def test_no_snippet_means_no_extra_request(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "x.py"
+            context, _output, _scripted = self.remote(tmp, answers=["py", "", str(target), "no", ""])
+            calls = []
+            original = ai.ask
+
+            def counting(prompt, *a, **k):
+                calls.append(prompt)
+                return self.CODE
+
+            ai.ask = counting
+            try:
+                dispatch("code", ["greet"], context)
+            finally:
+                ai.ask = original
+            self.assertEqual(len(calls), 1)
+
+
 class OpenModelTests(unittest.TestCase):
     def test_nvidias_open_models_are_listed_with_their_sizes(self):
         from assistant import catalog

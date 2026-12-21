@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import os
+import shutil
+import subprocess
 from pathlib import Path
 
 from .. import ai, catalog, modeltools
@@ -160,6 +162,56 @@ def cmd_code(ctx, args):
     except OSError as exc:
         return fail("That file could not be written: " + str(exc))
     said.append("Saved to " + str(target) + ". It was not run, and nothing in it was executed.")
+
+    # VS Code, if it is here: open the file, or say plainly that it is not installed.
+    editor = shutil.which("code") or shutil.which("code.cmd")
+    if editor:
+        if ctx.confirm("Open it in Visual Studio Code now?"):
+            try:
+                subprocess.run([editor, str(target)], capture_output=True, timeout=60)
+            except (OSError, subprocess.SubprocessError) as exc:
+                said.append("VS Code could not be started: " + str(exc))
+            else:
+                said.append("Opened in VS Code.")
+    else:
+        said.append("Visual Studio Code is not installed on this machine: there is no code "
+                    "command on the path, so the file was not opened. Install it from "
+                    "https://code.visualstudio.com if you want that.")
+
+    # A VS Code snippet, as text he can save. Never written into a project for him.
+    kind = ctx.ask("Would you like a VS Code snippet as well? Type launch for a launch.json, "
+                   "settings for a settings snippet, or press Enter for no: ").strip().lower()
+    if kind in {"launch", "settings", "l", "s"}:
+        wanted = ("a .vscode/launch.json that runs this file with the right program"
+                  if kind.startswith("l") else "a VS Code settings.json snippet that suits this file")
+        snippet_prompt = (
+            "Write " + wanted + " for the code below, as one JSON block and nothing else. "
+            "Do not include anything that would run automatically. Code:\n" + answer
+        )
+        try:
+            snippet = ai.ask(snippet_prompt, ctx.config, _timeout(ctx))
+        except ai.AIError as exc:
+            said.append("The snippet could not be fetched: " + str(exc))
+        else:
+            ctx.emit("VS Code snippet from the model:\n" + snippet)
+            said.append("The snippet above came from the model and was not written anywhere.")
+            where = ctx.ask("Save the snippet to a file? Type a path such as .vscode/launch.json, "
+                            "or press Enter to leave it on screen: ").strip()
+            if where:
+                snippet_path = Path(os.path.expanduser(where))
+                if not snippet_path.suffix:
+                    snippet_path = snippet_path.with_suffix(".json")
+                if snippet_path.exists() and not ctx.confirm(str(snippet_path) + " already exists. Replace it?"):
+                    said.append("The snippet was not saved; that file was left alone.")
+                else:
+                    try:
+                        snippet_path.parent.mkdir(parents=True, exist_ok=True)
+                        snippet_path.write_text(snippet + "\n", encoding="utf-8")
+                    except OSError as exc:
+                        said.append("The snippet could not be saved: " + str(exc))
+                    else:
+                        said.append("The snippet was saved to " + str(snippet_path)
+                                    + ". Nothing was added to a project for you.")
     return ok("\n".join(said))
 
 

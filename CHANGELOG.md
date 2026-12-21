@@ -4,6 +4,20 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 3.1.0 - 2026-12-21
+
+### Added
+
+- After `code` saves a file, if Visual Studio Code is on the path it offers to
+  open the file there, with a yes; if it is not installed it says so plainly and
+  gives the page to get it from.
+- `code` can also ask the model for a VS Code snippet - a `launch.json` or a
+  settings snippet - shown as text for him to save, and never written into a
+  project automatically.
+- The extension he chooses still decides the format, even when the path he types
+  has none.
+- 3 more tests. 460 in total.
+
 ## 3.0.0 - 2026-12-21
 
 ### Fixed

@@ -65,7 +65,7 @@ Read this part before you trust the assistant with anything.
 
 ### Tested, and passing
 
-457 automated tests, run with Python 3.10.12 on Linux:
+460 automated tests, run with Python 3.10.12 on Linux:
 
 - the command registry: adding, aliases, duplicate protection, suggestions
 - the line parser, including Windows paths with backslashes and quoted words
@@ -346,6 +346,12 @@ The model writes it and the code is shown in full. Then three questions:
    model's own, and the reply says so.
 3. **Where to save it** - Enter keeps it on screen only, and an existing file
    needs a yes before it is replaced.
+
+After saving, if Visual Studio Code is installed (a `code` command on the path),
+it offers to open the file there, with a yes. If it is not installed it says so
+plainly, with the page to get it from, and does not pretend. You can also ask for
+a VS Code snippet - a `launch.json` or a settings snippet - which the model
+writes as text, shown for you to save, and never written into a project for you.
 
 Nothing is ever run: the file is written as text, the assistant says so, and a
 test checks that code which would create a file does not create one.
