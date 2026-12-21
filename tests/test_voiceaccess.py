@@ -86,14 +86,31 @@ class PhraseTests(unittest.TestCase):
                    "summarise my notes")
         self.check("openclaw summarise my notes", "openclo", "ask", "summarise my notes")
         self.check("openclaw status", "openclo")
+        self.check("openclaw channels", "openclo", "channels")
+        self.check("openclaw connect", "openclo", "connect")
+        self.check("openclaw install", "openclo", "install")
+        self.check("openclaw models", "openclo", "models")
+        self.check("openclaw gateway status", "openclo", "gateway", "status")
 
     def test_every_language_is_offered_not_a_short_list(self):
         from assistant import hearing
 
-        self.assertGreaterEqual(len(hearing.LANGUAGES), 70)
+        self.assertGreaterEqual(len(hearing.LANGUAGES), 95)
         for name in ("greek", "hebrew", "hungarian", "vietnamese", "thai",
-                     "chinese (simplified)", "english (india)", "afrikaans"):
+                     "chinese", "cantonese", "sanskrit", "afrikaans", "amharic"):
             self.assertIn(name, hearing.LANGUAGES)
+
+    def test_a_language_with_no_voice_is_said_to_be_missing(self):
+        from assistant import speech
+
+        with __import__("unittest").mock.patch.object(speech, "list_voices",
+                                                      return_value=["Microsoft David"]), \
+                __import__("unittest").mock.patch.object(speech, "voice_for_language",
+                                                         return_value=""):
+            said = speech.voice_gap("hindi")
+        self.assertIn("No voice that speaks hindi", said)
+        self.assertIn("Windows Settings", said)
+        self.assertEqual(speech.voice_gap("auto"), "")
 
     def test_something_unrelated_is_left_alone(self):
         for said in ("what is the time", "add a note buy milk", "battery", ""):

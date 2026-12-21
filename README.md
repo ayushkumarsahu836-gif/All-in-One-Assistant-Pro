@@ -33,6 +33,10 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **6.4.0** offers every language the engine knows, all ninety-nine, says so
+  plainly when no installed voice speaks the chosen one, and puts every
+  OpenClaw module on the voice path.
+
 - **6.3.3** restores `assistant/__init__.py`, which the 6.3.2 commit carried
   blanked, and sets the version to 6.3.3.
 
@@ -436,11 +440,14 @@ Hearing is done by the best engine the machine has, in this order:
    resort and needs nothing installed.
 
 The language is `auto`, which lets the engine name the language of each phrase
-itself, or any language by name or code: the settings list thirty-eight,
-including Hindi, English, Bengali, Marathi, Telugu, Tamil, Gujarati, Urdu,
-Kannada, Malayalam, Punjabi, Odia, Assamese, Nepali, Spanish, French, German,
-Arabic, Chinese, Japanese and Russian, and the field takes any other code the
-engine knows (`settings set stt_language kn`).
+itself, or any language by name or code: the settings list all ninety-nine the
+engine knows, from Afrikaans, Amharic and Arabic through Hindi, Bengali,
+Marathi, Telugu, Tamil, Gujarati, Urdu, Kannada, Malayalam, Punjabi, Odia and
+Assamese to Cantonese, Chinese, Japanese, Korean, Sanskrit, Welsh and Yiddish.
+Any other code can be typed by hand (`settings set stt_language kn`). If no
+installed voice speaks the language chosen, the app says so and lists the
+voices it does have, rather than reading the answer in a voice that speaks
+something else.
 
 A phrase ends when he stops speaking, not when a timer does: sound is read in
 tenths of a second and the phrase closes half a second after the voice stops,

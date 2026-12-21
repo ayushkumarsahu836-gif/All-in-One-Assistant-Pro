@@ -121,6 +121,16 @@ def resolve(text: str) -> Optional[Plan]:
     # OpenClaw, by voice, on both of its routes.
     if said in ("openclaw", "check openclaw", "openclaw status"):
         return _as_plan("openclo")
+    for module in ("connect", "channels", "install", "gateway", "models", "doctor"):
+        if said in ("openclaw " + module, "check openclaw " + module):
+            return _as_plan("openclo", module)
+    if said in ("openclaw gateway start", "start the openclaw gateway"):
+        return _as_plan("openclo", "gateway", "start")
+    if said in ("openclaw gateway status", "is the openclaw gateway running"):
+        return _as_plan("openclo", "gateway", "status")
+    match = re.match(r"^openclaw send (\w+) to (\S+) (.+)$", said)
+    if match:
+        return _as_plan("openclo", "send", match.group(1), match.group(2), match.group(3))
     match = re.match(r"^(?:ask )?openclaw(?: to)? (.+)$", said)
     if match:
         return _as_plan("openclo", "ask", match.group(1).strip())

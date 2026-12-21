@@ -656,6 +656,9 @@ if AVAILABLE:
             self._build_menu()
             self.command.setFocus()
             self.say(roles.greeting(context.config))
+            gap = speech.voice_gap(str(context.config.get("speech_voice_language") or ""))
+            if gap:
+                self.say(gap)
             self._listening = False
             self._stop_listening = None
             self._listen_thread = None

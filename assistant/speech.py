@@ -894,6 +894,29 @@ def voice_for_language(language: str, voices: Optional[List[str]] = None) -> str
     return ""
 
 
+def voice_gap(language: str) -> str:
+    """A sentence when no installed voice speaks this language, or empty.
+
+    A language with no voice of its own is said out loud as missing, rather than
+    quietly read by a voice that speaks something else.
+    """
+    wanted = (language or "").strip().lower()
+    if not wanted or wanted == "auto":
+        return ""
+    if not wanted in VOICE_LANGUAGE_WORDS:
+        return ""
+    if voice_for_language(wanted):
+        return ""
+    installed = list_voices()
+    if not installed:
+        return ("No voice that speaks " + wanted + " is installed on this computer, so the "
+                "answers will be spoken by the Windows default voice. Add the language in "
+                "Windows Settings, Time and language, Speech.")
+    return ("No voice that speaks " + wanted + " is installed, so the answers will be spoken "
+            "by the Windows default voice. Installed voices: " + ", ".join(installed[:6])
+            + ". Add the language in Windows Settings, Time and language, Speech.")
+
+
 _VOICE_CACHE: Optional[List[str]] = None
 
 

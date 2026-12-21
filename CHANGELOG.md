@@ -4,6 +4,21 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.4.0 - 2026-12-21
+
+### Added
+
+- Every language the speech engine knows, all ninety-nine of them, with
+  automatic detection first and any other code accepted by hand in the
+  settings: Afrikaans to Cantonese, Sanskrit, Amharic, Basque, Welsh, Yiddish
+  and the rest, not a curated shortlist.
+- A language with no installed voice is now said to be missing, with the list
+  of voices that are installed and where in Windows to add it, instead of the
+  reply being read quietly by a voice that speaks something else.
+- OpenClaw by voice, module by module: `openclaw connect`, `channels`,
+  `install`, `models`, `gateway start`, `gateway status` and
+  `openclaw send <channel> to <who> <text>`, as well as asking it a task.
+
 ## 6.3.3 - 2026-12-21
 
 ### Fixed
