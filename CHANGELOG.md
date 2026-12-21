@@ -4,6 +4,29 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 5.4.1 - 2026-12-21
+
+### Fixed
+
+- **PowerShell windows kept opening.** Every PowerShell call was made without
+  the flags that keep Windows from giving the child process its own console, so
+  a black window flashed or stayed open every time the microphone listened, the
+  Windows voice spoke, or a setting was read. Every child process now goes
+  through one new module, `assistant/proc.py`, which sets CREATE_NO_WINDOW and
+  CREATE_NEW_PROCESS_GROUP in the creation flags and STARTF_USESHOWWINDOW with
+  SW_HIDE in the startup info, and PowerShell is asked for `-WindowStyle Hidden`
+  and `-NonInteractive` as well. This covers every call in the project, not only
+  the microphone: the Windows voice, the recogniser, volume, battery, tasklist,
+  netsh, Ollama, the OpenClaw bridge, opening a program, the clipboard, and the
+  setup file an update runs.
+
+### Added
+
+- Two tests that hold it: one checks the flags are set when Windows is
+  simulated and that PowerShell is asked for no window, and one reads the
+  source and fails if any module starts a process outside `assistant/proc.py`.
+  `tools/audit.py` now runs the same check every round.
+
 ## 5.4.0 - 2026-12-21
 
 ### Added

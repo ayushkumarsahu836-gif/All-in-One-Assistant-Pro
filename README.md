@@ -33,6 +33,11 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **5.4.1** stops the PowerShell windows. Every child process the program
+  starts is now created with the hidden-window flags, through one module,
+  `assistant/proc.py`, and a test fails if any code starts a process another
+  way. This is the black window that flashed whenever the microphone listened.
+
 - **5.4.0** puts Help and feedback inside the program: `feedback`, the licence
   and the privacy policy, in the console and in the window's Help menu, with
   the address ayushkumarsahu836@gmail.com and the issue page that goes straight
