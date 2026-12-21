@@ -4,6 +4,38 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 1.4.0 - 2026-12-21
+
+### Changed
+
+- The AI layer is remote first. Models are not hosted or downloaded onto the
+  computer: a multi-gigabyte model does not fit on a laptop with two gigabytes
+  of memory, which is what many of the people this is for have. Three providers
+  speak the same OpenAI-compatible request: GitHub Models (the default, signed
+  in with a GitHub token), any other address you enter, and a local Ollama for
+  machines that can afford it.
+- The key lives in the settings file, is masked wherever it is shown, and is
+  never logged or included in `report`.
+- `pull` only works with the local provider, says how much disk and memory a
+  model needs, and asks before downloading anything.
+
+### Added
+
+- `chat`, a conversation with history kept in `chat.json`, and `chat clear`.
+- `aimodel`, which shows the provider, the address, the model and whether a key
+  is set, with the key masked.
+- `report`, a problem report for a GitHub issue: version, Python, voice, what
+  was typed, what was heard, the checks that are not OK, and the last error,
+  with the home folder shortened to %USERPROFILE%.
+- SECURITY.md, ROADMAP.md, a docs index, issue and pull request templates,
+  repository topics, and badges that resolve.
+
+### Fixed
+
+- The folder tests relied on the HOME variable, which Windows ignores, so the
+  first 1.3.0 build failed on the Windows runner. `find_folder` now takes the
+  home folder as an argument.
+
 ## 1.3.0 - 2026-12-21
 
 ### Added

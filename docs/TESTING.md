@@ -10,7 +10,7 @@ packages needed.
 
     python -m unittest discover -s tests -t . -v
 
-Result: 253 tests, all passing. One test is skipped when the send2trash
+Result: 275 tests, all passing. One test is skipped when the send2trash
 package happens to be installed, because that test checks the message shown
 when the package is missing.
 
@@ -51,13 +51,14 @@ when the package is missing.
 - Repeating, in `tests/test_repeat.py`: nothing to repeat, repeating the last
   answer, repeating twice without losing the original, and every sentence in
   the `phrases` list being understood.
-- The local AI layer, in `tests/test_ai.py`, against a small HTTP server this
-  suite starts on 127.0.0.1 that answers the same two addresses as Ollama: the
-  model list, a question and its answer, a server that is not there, an error
-  code, an answer that is not JSON, an empty answer, one model chosen by
-  itself, several models asking which, and no server at all. This proves the
-  request, the JSON and the failure paths. It proves nothing about a real
-  model's answers.
+- The AI layer, in `tests/test_ai.py`, against a fake provider this suite starts
+  on 127.0.0.1 that speaks the OpenAI-compatible addresses: an answer coming
+  back, the key going out as a bearer token, a refused key (401), a missing
+  model (404), a provider that never answers, an answer that is not JSON, an
+  empty answer, a missing key, the local provider's own addresses, key masking,
+  chat history and `chat clear`, and `pull` refusing for a remote provider.
+  This proves the request, the headers, the JSON and the failure paths. It
+  proves nothing about GitHub Models or a real model's answers.
 - The everyday tools, in `tests/test_tools.py`: counting, arithmetic with its
   refusals (letters, unclosed brackets, dividing by zero, a huge power), the
   folder names, the process list, the network lines, the day, and the to-do
@@ -68,7 +69,7 @@ when the package is missing.
 - The loop, in `tests/test_cli.py`: blank lines, unknown commands, exceptions,
   exit, one-command mode, and Control C pressed once and twice.
 
-The commands test is the important one. It runs all 49 commands with no
+The commands test is the important one. It runs all 53 commands with no
 arguments and fails if any of them raises an exception or answers with
 nothing. That is how "no silent failures" is enforced.
 
@@ -95,8 +96,9 @@ Everything below needs Windows. None of it has been executed:
     replaced network, but the request itself has only been made from Linux.
 12. `doctor` on Windows. Every line is tested here with the real checks, but
     the voice line can only say something useful where a voice exists.
-13. `ask` with a real Ollama and a real model. The client is tested here, but
-    no model has ever answered.
+13. `ask` against GitHub Models or any real provider. The client is tested here
+    against a fake server, but no real model has answered and no real key has
+    been used.
 14. The Kokoro voice engine, which has never run anywhere.
 15. `processes` on Windows (tasklist) and `network` on Windows (netsh). Only
     the Linux paths have run.

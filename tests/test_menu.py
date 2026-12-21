@@ -19,6 +19,7 @@ class MenuTests(unittest.TestCase):
         for number in ("1.", "2.", "3.", "4.", "5.", "6.", "7.", "8."):
             self.assertIn(number, screen)
         self.assertIn("Voice:", screen)
+        self.assertIn("AI provider:", screen)
 
     def test_closing_with_no_answer_changes_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -147,6 +148,7 @@ class EngineAndModelTests(unittest.TestCase):
     def test_the_model_list_comes_from_the_server(self):
         with tempfile.TemporaryDirectory() as tmp:
             context, output, _scripted = make_context(tmp, answers=["5", "2", "8"])
+            context.config.set("ai_provider", "ollama")
             with mock.patch.object(menu_cmd.ai, "models", return_value=["llama3.2", "qwen2.5"]):
                 dispatch("menu", [], context)
             self.assertEqual(context.config.get("ai_model"), "qwen2.5")
@@ -157,23 +159,26 @@ class EngineAndModelTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             context, output, _scripted = make_context(tmp, answers=["5", "8"])
+            context.config.set("ai_provider", "ollama")
             with mock.patch.object(menu_cmd.ai, "models", side_effect=AIError("nothing answered at http://localhost:11434")):
                 result = dispatch("menu", [], context)
         self.assertTrue(result.ok)
         self.assertTrue(any("No model list could be read" in line for line in output), output)
 
-    def test_the_server_address_is_checked(self):
+    def test_the_provider_can_be_changed(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, output, _scripted = make_context(tmp, answers=["6", "not an address", "8"])
+            context, output, _scripted = make_context(tmp, answers=["6", "3", "8"])
             dispatch("menu", [], context)
-        self.assertEqual(context.config.get("ai_endpoint"), "http://localhost:11434")
-        self.assertTrue(any("does not start with http" in line for line in output))
+            self.assertEqual(context.config.get("ai_provider"), "ollama")
+        self.assertTrue(any("ollama" in line for line in output))
 
-    def test_the_server_address_can_be_changed(self):
+    def test_a_remote_provider_asks_for_a_key(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, _output, _scripted = make_context(tmp, answers=["6", "http://127.0.0.1:1234", "8"])
+            context, output, _scripted = make_context(tmp, answers=["6", "1", "ghp_secret_token", "8"])
             dispatch("menu", [], context)
-            self.assertEqual(context.config.get("ai_endpoint"), "http://127.0.0.1:1234")
+            self.assertEqual(context.config.get("ai_provider"), "github")
+            self.assertEqual(context.config.get("ai_key"), "ghp_secret_token")
+        self.assertTrue(any("visible on the screen" in line for line in output))
 
 
 if __name__ == "__main__":

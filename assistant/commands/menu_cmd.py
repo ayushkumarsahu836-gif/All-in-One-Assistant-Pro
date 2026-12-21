@@ -32,6 +32,11 @@ def engine_name(ctx) -> str:
     return "automatic, running now: " + running
 
 
+def provider_name(ctx) -> str:
+    provider = ai.provider_of(ctx.config)
+    return provider + ", key " + ai.mask(ctx.config.get("ai_key"))
+
+
 def model_name(ctx) -> str:
     chosen = str(ctx.config.get("ai_model") or "").strip()
     return chosen if chosen else "none chosen yet"
@@ -47,7 +52,7 @@ def screen_text(ctx) -> str:
             "  3. Speaking speed: " + str(ctx.config.get("speech_rate")),
             "  4. Voice engine: " + engine_name(ctx),
             "  5. AI model: " + model_name(ctx),
-            "  6. AI server: " + str(ctx.config.get("ai_endpoint")),
+            "  6. AI provider: " + provider_name(ctx),
             "  7. Read out every setting",
             "  8. Close the settings screen",
         ]
@@ -159,19 +164,24 @@ def _choose_engine(ctx) -> str:
 
 
 def _choose_model(ctx) -> str:
-    endpoint = ai.endpoint_of(ctx.config.get("ai_endpoint"))
-    try:
-        available = ai.models(endpoint)
-    except ai.AIError as exc:
-        return (
-            "No model list could be read: "
-            + str(exc)
-            + ". "
-            + ai.SETUP_HINT
-            + ". Nothing was changed."
+    provider = ai.provider_of(ctx.config)
+    if provider != "ollama":
+        ctx.emit(
+            "The provider is "
+            + provider
+            + ", which keeps its own list of models. Type the model name it offers, "
+            "for example openai/gpt-4o-mini, or press Enter to leave it as it is."
         )
+        answer = ctx.ask("Model: ").strip()
+        if not answer:
+            return "Nothing was changed."
+        return _save(ctx, "ai_model", answer)
+    try:
+        available = ai.models(ctx.config)
+    except ai.AIError as exc:
+        return "No model list could be read: " + str(exc) + ". " + ai.setup_hint(ctx.config) + " Nothing was changed."
     if not available:
-        return "The server at " + endpoint + " has no model downloaded. " + ai.SETUP_HINT + ". Nothing was changed."
+        return "The local server has no model downloaded. " + ai.setup_hint(ctx.config) + " Nothing was changed."
     lines = ["Models on this computer. Type the number you want."]
     for index, name in enumerate(available, start=1):
         lines.append("  " + str(index) + ". " + name)
@@ -184,14 +194,30 @@ def _choose_model(ctx) -> str:
     return "Chosen. " + _save(ctx, "ai_model", available[int(answer) - 1])
 
 
-def _choose_endpoint(ctx) -> str:
-    ctx.emit("The address of the model server. The usual one is http://localhost:11434. Press Enter to leave it as it is.")
-    answer = ctx.ask("Address: ").strip()
+def _choose_provider(ctx) -> str:
+    names = list(ai.PROVIDERS)
+    lines = ["Where the model runs. Type the number you want."]
+    for index, name in enumerate(names, start=1):
+        lines.append("  " + str(index) + ". " + name + ": " + ai.PROVIDERS[name])
+    lines.append("The key is kept in the settings file and shown only masked.")
+    ctx.emit("\n".join(lines))
+    answer = ctx.ask("Provider number: ").strip()
     if not answer:
         return "Nothing was changed."
-    if not answer.lower().startswith(("http://", "https://")):
-        return "That address does not start with http:// or https://. Nothing was changed."
-    return _save(ctx, "ai_endpoint", answer)
+    if not answer.isdigit() or not 1 <= int(answer) <= len(names):
+        return "That is not one of the numbers on the screen. Nothing was changed."
+    chosen = names[int(answer) - 1]
+    said = "Chosen. " + _save(ctx, "ai_provider", chosen)
+    if chosen == "ollama":
+        return said + " " + ai.SETUP["ollama"]
+    ctx.emit(
+        "A key is needed for " + chosen + ". Type it and press Enter, or press Enter alone to keep the one already set. "
+        "It will be visible on the screen while you type it."
+    )
+    key = ctx.ask("Key: ").strip()
+    if key:
+        said += " " + _save(ctx, "ai_key", key)
+    return said
 
 
 def _read_everything(ctx) -> str:
@@ -235,7 +261,7 @@ def cmd_menu(ctx, args):
         elif answer == "5":
             said = _choose_model(ctx)
         elif answer == "6":
-            said = _choose_endpoint(ctx)
+            said = _choose_provider(ctx)
         elif answer == "7":
             said = _read_everything(ctx)
         else:

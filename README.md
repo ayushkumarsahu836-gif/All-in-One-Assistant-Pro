@@ -33,9 +33,9 @@ to see the screen.
   programs and folders, searching the web, the battery, disk space, the
   network, running programs, the settings screen, the update check, a
   self-check, and carefully guarded power actions.
-- `ask` sends a question to a language model running on your own computer
-  through Ollama, and speaks the answer. Nothing leaves the machine, and with
-  no model it says so instead of making something up.
+- `ask` and `chat` send a question to a model that lives somewhere else, over
+  a link, and speak the answer. Nothing large is downloaded to your computer,
+  and with no provider set up it says so instead of making something up.
 - A settings screen driven by numbers: voice on or off, which voice, speaking
   speed, and a spoken summary of everything. No mouse, no menus.
 - `update` asks GitHub whether a newer version exists and gives you the link.
@@ -62,7 +62,7 @@ Read this part before you trust the assistant with anything.
 
 ### Tested, and passing
 
-263 automated tests, run with Python 3.10.12 on Linux:
+275 automated tests, run with Python 3.10.12 on Linux:
 
 - the command registry: adding, aliases, duplicate protection, suggestions
 - the line parser, including Windows paths with backslashes and quoted words
@@ -71,7 +71,7 @@ Read this part before you trust the assistant with anything.
 - timers: reading "10", "90s", "1h30m", counting down, cancelling
 - speech: the queue, the text fallback when no voice exists, and a voice that
   fails halfway
-- every one of the 50 commands answers with words and does not crash when run
+- every one of the 53 commands answers with words and does not crash when run
   with no arguments
 - the sentence layer: plain questions, timers in words, opening programs and
   folders, volume and voice, and a check that nothing destructive is ever
@@ -86,10 +86,12 @@ Read this part before you trust the assistant with anything.
   written, and GitHub unreachable
 - `repeat`: nothing to repeat, repeating, and repeating twice without losing
   the original answer
-- the local AI layer, against a real HTTP server on this machine that speaks
-  the same two addresses as Ollama: the model list, a question and its answer,
-  a server that is not there, an error code, an answer that is not JSON, an
-  empty answer, and the `ask` command choosing one model by itself
+- the AI layer, against a fake provider this suite starts on this machine that
+  speaks the OpenAI-compatible addresses: an answer coming back, the key going
+  out as a bearer token, a refused key, a missing model, a provider that never
+  answers, an answer that is not JSON, an empty answer, a missing key, the
+  local provider's own addresses, key masking, chat history, and `pull`
+  refusing for a remote provider
 - the everyday tools: counting, arithmetic with its refusals, finding a folder,
   the process list, the network lines, the day, and the to-do list
 - every safety gate: delete, shutdown, restart, lock and typing are refused by
@@ -118,8 +120,9 @@ run on Windows:
   chosen voice is passed to the Windows voice
 - the update check on Windows. The reading of GitHub's answer is tested here;
   the request itself has only been made from this Linux machine
-- `ask` against a real Ollama with a real model. The client is tested against a
-  server of our own that speaks the same addresses; no model has answered
+- `ask` against GitHub Models or any real provider. The client is tested
+  against a fake server that speaks the same addresses; no real model has
+  answered, and no real key has been used
 - the Kokoro voice engine, which has never been run at all
 - `processes` on Windows, which reads tasklist, and `network` on Windows, which
   reads netsh. Both are written but only the Linux paths have run
@@ -213,29 +216,46 @@ One command at a time, without the prompt:
 
     python main.py battery
 
-## Asking a local AI model
+## Asking a model that lives somewhere else
 
-`ask` talks to a model running on this computer, through Ollama. Nothing is
-sent to a company, there is no account and no key, and the assistant only
-knows the address `http://localhost:11434`, which is where Ollama listens.
+The models are not on this computer, and they are not downloaded to it. Many of
+the people this is for have two to four gigabytes of memory and no neural
+chip, where a multi-gigabyte model would not fit at all. So the model runs
+somewhere else and only its answer comes back.
 
-    ask how do I practise typing with a screen reader
+    ask what is a good way to practise typing with a screen reader
 
-Setting it up, once:
+Three providers can be used, and the assistant sends the same request to each:
 
-1. Install Ollama from https://ollama.com.
-2. Start it. It usually starts itself.
-3. Download a model, in a Command Prompt: `ollama pull llama3.2`
-4. Type `models` in the assistant to see what is there, then `menu`, then 5,
-   and choose one. Or type: `settings set ai_model llama3.2`
+- `github`, GitHub Models at https://models.github.ai/inference, signed in with
+  a GitHub token. This is the default.
+- `openai`, any other address that speaks the same way, such as a company
+  gateway.
+- `ollama`, a model running on this computer, for a machine that can afford it.
 
-If nothing is set up, `ask` says exactly that and tells you these steps. It
-never hangs: it gives up after `ai_timeout` seconds, 30 by default. It never
-pretends a model answered. The address can be changed with `menu`, then 6, so
-another program that speaks the same language can be used later.
+Setting it up, for the default:
 
-Only the Python standard library is used for this, so there is nothing to
-install for the assistant itself.
+1. Make a GitHub token that can use models, from your GitHub settings.
+2. In the assistant: `settings set ai_key YOUR_TOKEN`
+3. Choose a model: `settings set ai_model openai/gpt-4o-mini`
+4. `aimodel` shows the provider, the address, the model and whether the key is
+   set. The key is always shown masked.
+
+`menu`, then 6, changes the provider and takes the key; `menu`, then 5, chooses
+the model. With no key, or with no connection, `ask` says in one line what is
+missing and how to set it up. It never hangs and never invents an answer.
+
+The key lives in your settings file on your computer, which is readable only by
+you. It is never written to the error log, never printed in full, and never
+included in `report`. Nothing is sent anywhere except to the provider you
+chose, with the question you typed.
+
+A local model is still possible, and it is the one case where something large
+lands on your disk. `pull` only works when the provider is `ollama`, it says
+how much disk and memory a model needs, and it asks before downloading.
+
+`chat` keeps a conversation, in `chat.json` beside the settings. `chat clear`
+starts again.
 
 ## Everyday tools
 
@@ -298,13 +318,25 @@ always printed.
 
 ### Ai
 
+- `aimodel`
+  Shows which provider and model the assistant would use, and whether the key is set.
+  Also: `aistatus`, `provider`
+
 - `ask <question>`
-  Asks a model running on this computer, and speaks the answer.
+  Asks the model you chose, and speaks the answer.
   Also: `question`, `poocho`
 
+- `chat <message> | chat clear`
+  Talks with the model, remembering the conversation: chat how do I ...
+  Also: `talk`, `baat`
+
 - `models`
-  Lists the AI models on this computer, and which one is chosen.
+  Lists the models on this computer, when the provider is the local one.
   Also: `aimodels`, `llms`
+
+- `pull <model name>`
+  Downloads a model onto this computer. Only for the local provider, and it asks first.
+  Also: `downloadmodel`, `getmodel`
 
 ### Apps
 
@@ -514,7 +546,7 @@ always printed.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 50 commands.
+Total: 53 commands.
 
 ## Safety: what is off by default
 
@@ -680,7 +712,7 @@ Notes:
 
     python -m unittest discover -s tests -t . -v
 
-263 tests. They need no Windows, no internet and no extra packages. The AI
+275 tests. They need no Windows, no internet and no extra packages. The AI
 tests start a small server of their own on this machine. One test is
 skipped when send2trash is already installed, because it checks the message
 shown when that package is missing.
@@ -710,7 +742,7 @@ shown when that package is missing.
 - `assistant/nlu.py` understands ordinary sentences and turns them into
   commands.
 - `assistant/updates.py` reads the project's releases and compares versions.
-- `assistant/ai.py` talks to a model running on this computer.
+- `assistant/ai.py` talks to a remote model, or to a local one if asked.
 - `assistant/commands/ai_cmd.py` is `ask` and `models`.
 - `assistant/commands/todo_cmd.py` is the to-do list.
 - `assistant/commands/tools_cmd.py` is counting, arithmetic, folders,

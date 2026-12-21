@@ -1,24 +1,19 @@
-"""Asking a model that runs on this computer, and choosing which one."""
+"""Asking a model that lives somewhere else, and choosing which one."""
 from __future__ import annotations
+
+from pathlib import Path
 
 from .. import ai
 from ..registry import registry
 from ..result import fail, ok
 
 
-def _no_model_message(detail: str = "") -> str:
-    message = "No local AI model is set up yet, so there is no answer to give."
-    if detail:
-        message += " The reason: " + detail + "."
-    return message + " " + ai.SETUP_HINT + ". Nothing was sent anywhere."
-
-
-def _model_from_settings(ctx) -> str:
-    return str(ctx.config.get("ai_model") or "").strip()
-
-
-def _endpoint(ctx) -> str:
-    return ai.endpoint_of(ctx.config.get("ai_endpoint"))
+def _missing(ctx, reason: str = "") -> str:
+    provider = ai.provider_of(ctx.config)
+    message = "No AI model is set up yet, so there is no answer to give."
+    if reason:
+        message += " The reason: " + reason + "."
+    return message + " " + ai.setup_hint(ctx.config) + " Nothing was sent anywhere."
 
 
 def _timeout(ctx) -> float:
@@ -28,9 +23,13 @@ def _timeout(ctx) -> float:
         return float(ai.DEFAULT_TIMEOUT)
 
 
+def _chat_store(ctx) -> ai.ChatStore:
+    return ai.ChatStore(Path(ctx.config.path).parent / "chat.json")
+
+
 @registry.command(
     "ask",
-    "Asks a model running on this computer, and speaks the answer.",
+    "Asks the model you chose, and speaks the answer.",
     "ask <question>",
     category="ai",
     aliases=("question", "poocho"),
@@ -40,57 +39,156 @@ def cmd_ask(ctx, args):
     question = " ".join(args).strip()
     if not question:
         return fail("What should I ask? For example: ask what is a good way to practise typing")
-
-    model = _model_from_settings(ctx)
-    if not model:
-        try:
-            available = ai.models(_endpoint(ctx))
-        except ai.AIError as exc:
-            return fail(_no_model_message(str(exc)))
-        if not available:
-            return fail(_no_model_message("the server has no model downloaded"))
-        if len(available) > 1:
-            return fail(
-                "Several models are available: "
-                + ", ".join(available)
-                + ". Choose one with menu, item 5, or with: settings set ai_model "
-                + available[0]
-                + ". Nothing was asked yet."
-            )
-        model = available[0]
-        try:
-            ctx.config.set("ai_model", model)
-            ctx.config.save()
-        except (OSError, ValueError):
-            pass
-
+    if not str(ctx.config.get("ai_model") or "").strip():
+        return fail(_missing(ctx, "no model is chosen"))
     try:
-        answer = ai.ask(question, model, _endpoint(ctx), _timeout(ctx))
+        answer = ai.ask(question, ctx.config, _timeout(ctx))
     except ai.AIError as exc:
-        return fail(
-            "The model could not answer: " + str(exc) + ". " + ai.SETUP_HINT + " Nothing was invented."
-        )
+        return fail("The model could not answer: " + str(exc) + ". " + ai.setup_hint(ctx.config) + " Nothing was invented.")
     return ok(answer)
 
 
 @registry.command(
+    "chat",
+    "Talks with the model, remembering the conversation: chat how do I ...",
+    "chat <message> | chat clear",
+    category="ai",
+    aliases=("talk", "baat"),
+    example="chat how do I practise typing",
+)
+def cmd_chat(ctx, args):
+    store = _chat_store(ctx)
+    if args and args[0].lower() in {"clear", "forget", "new", "reset"}:
+        store.clear()
+        return ok("The conversation is cleared. The next chat starts fresh.")
+
+    message = " ".join(args).strip()
+    if not message:
+        kept = store.load()
+        if not kept:
+            return fail("There is no conversation yet. Start one with: chat how do I practise typing")
+        asked = len([item for item in kept if item["role"] == "user"])
+        return ok(
+            "This conversation has "
+            + str(asked)
+            + " question"
+            + ("" if asked == 1 else "s")
+            + " so far. Continue with: chat your next question, or clear it with: chat clear"
+        )
+
+    if not str(ctx.config.get("ai_model") or "").strip():
+        return fail(_missing(ctx, "no model is chosen"))
+
+    history = store.load()
+    history.append({"role": "user", "content": message})
+    try:
+        answer = ai.chat(history, ctx.config, _timeout(ctx))
+    except ai.AIError as exc:
+        return fail("The model could not answer: " + str(exc) + ". " + ai.setup_hint(ctx.config) + " Nothing was invented.")
+    history.append({"role": "assistant", "content": answer})
+    try:
+        store.save(history)
+    except OSError:
+        pass
+    return ok(answer)
+
+
+@registry.command(
+    "aimodel",
+    "Shows which provider and model the assistant would use, and whether the key is set.",
+    "aimodel",
+    category="ai",
+    aliases=("aistatus", "provider"),
+)
+def cmd_aimodel(ctx, args):
+    provider = ai.provider_of(ctx.config)
+    model = str(ctx.config.get("ai_model") or "").strip() or "none chosen yet"
+    lines = [
+        "AI provider: " + provider + ", " + ai.PROVIDERS.get(provider, ""),
+        "Address: " + ai.base_url_of(ctx.config),
+        "Model: " + model,
+        "Key: " + ai.mask(ctx.config.get("ai_key")),
+        "Wait before giving up: " + str(ctx.config.get("ai_timeout")) + " seconds",
+    ]
+    if provider == "ollama":
+        try:
+            local = ai.models(ctx.config)
+            lines.append("Models on this computer: " + (", ".join(local) if local else "none"))
+        except ai.AIError as exc:
+            lines.append("Models on this computer: could not be listed (" + str(exc) + ")")
+    lines.append("")
+    lines.append("To change any of it: menu, items 5 and 6. " + ai.setup_hint(ctx.config))
+    return ok("\n".join(lines), speak="The AI settings are on the screen.")
+
+
+@registry.command(
     "models",
-    "Lists the AI models on this computer, and which one is chosen.",
+    "Lists the models on this computer, when the provider is the local one.",
     "models",
     category="ai",
     aliases=("aimodels", "llms"),
 )
 def cmd_models(ctx, args):
-    chosen = _model_from_settings(ctx) or "none chosen yet"
+    provider = ai.provider_of(ctx.config)
+    if provider != "ollama":
+        return ok(
+            "The provider is "
+            + provider
+            + ", which keeps its own list of models. The chosen model is "
+            + (str(ctx.config.get("ai_model") or "none yet"))
+            + ". Type aimodel to see the whole setup. "
+            + ai.setup_hint(ctx.config)
+        )
     try:
-        available = ai.models(_endpoint(ctx))
+        available = ai.models(ctx.config)
     except ai.AIError as exc:
-        return fail(_no_model_message(str(exc)))
+        return fail(_missing(ctx, str(exc)))
     if not available:
-        return fail(_no_model_message("the server has no model downloaded"))
-    lines = ["Models on this computer. Chosen: " + chosen, ""]
+        return fail(_missing(ctx, "the server has no model downloaded"))
+    lines = ["Models on this computer:"]
     for name in available:
         lines.append("  " + name)
     lines.append("")
     lines.append("Choose one with menu, item 5, or: settings set ai_model " + available[0])
     return ok("\n".join(lines), speak=str(len(available)) + " models are available. The list is on the screen.")
+
+
+@registry.command(
+    "pull",
+    "Downloads a model onto this computer. Only for the local provider, and it asks first.",
+    "pull <model name>",
+    category="ai",
+    aliases=("downloadmodel", "getmodel"),
+    example="pull llama3.2",
+)
+def cmd_pull(ctx, args):
+    if ai.provider_of(ctx.config) != "ollama":
+        return fail(
+            "Models are not downloaded onto this computer. The provider is "
+            + ai.provider_of(ctx.config)
+            + ", which runs the model for you. "
+            + ai.setup_hint(ctx.config)
+        )
+    name = " ".join(args).strip()
+    if not name:
+        return fail("Which model? For example: pull llama3.2")
+
+    if not ctx.confirm(
+        "This downloads the model "
+        + name
+        + " onto this computer. A model is usually one to five gigabytes on disk, "
+        "and needs several gigabytes of memory to run, so a small laptop may not "
+        "manage it. The remote provider needs none of that."
+    ):
+        return ok("Cancelled. Nothing was downloaded.")
+
+    try:
+        status = ai.pull(name, ctx.config)
+    except ai.AIError as exc:
+        return fail("The model could not be downloaded: " + str(exc) + ". " + ai.setup_hint(ctx.config))
+    try:
+        ctx.config.set("ai_model", name)
+        ctx.config.save()
+    except (OSError, ValueError):
+        pass
+    return ok("The model " + name + " is ready: " + status + ". It is now the chosen model.")

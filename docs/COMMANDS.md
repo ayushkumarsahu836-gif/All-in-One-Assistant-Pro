@@ -4,13 +4,25 @@ Generated from the code with `python tools/make_command_list.py`.
 
 ### Ai
 
+- `aimodel`
+  Shows which provider and model the assistant would use, and whether the key is set.
+  Also: `aistatus`, `provider`
+
 - `ask <question>`
-  Asks a model running on this computer, and speaks the answer.
+  Asks the model you chose, and speaks the answer.
   Also: `question`, `poocho`
 
+- `chat <message> | chat clear`
+  Talks with the model, remembering the conversation: chat how do I ...
+  Also: `talk`, `baat`
+
 - `models`
-  Lists the AI models on this computer, and which one is chosen.
+  Lists the models on this computer, when the provider is the local one.
   Also: `aimodels`, `llms`
+
+- `pull <model name>`
+  Downloads a model onto this computer. Only for the local provider, and it asks first.
+  Also: `downloadmodel`, `getmodel`
 
 ### Apps
 
@@ -220,4 +232,4 @@ Generated from the code with `python tools/make_command_list.py`.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 50 commands.
+Total: 53 commands.
