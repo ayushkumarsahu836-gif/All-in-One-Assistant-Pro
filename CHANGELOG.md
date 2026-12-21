@@ -4,6 +4,23 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 5.1.0 - 2026-12-21
+
+### Added
+
+- The microphone opens as soon as the window opens, without being switched on
+  by hand, when speech recognition is available and the setting "Listen as soon
+  as the window opens" is on. A Start listening / Stop listening button closes
+  it at once, saying "stop listening" closes it, and a microphone that never
+  answers closes itself after three tries and says so.
+
+### Fixed
+
+- The 32-bit Windows build failed because PySide6 has no 32-bit Windows
+  package. That build now installs no window toolkit and produces the console
+  version, which is what a 32-bit machine gets; the 64-bit build carries the
+  window. The README's platform table says so.
+
 ## 5.0.0 - 2026-12-21
 
 ### Added

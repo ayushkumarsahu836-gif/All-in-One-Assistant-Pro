@@ -16,7 +16,7 @@ import sys
 from typing import List, Optional
 
 try:
-    from PySide6.QtCore import Qt
+    from PySide6.QtCore import Qt, Signal
     from PySide6.QtGui import QAction, QKeySequence
     from PySide6.QtWidgets import (
         QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
@@ -28,7 +28,7 @@ try:
 except Exception:  # no toolkit on this machine: the console still works
     AVAILABLE = False
 
-from . import __version__, ai, roles, speech, updates
+from . import __version__, ai, listening, roles, speech, updates
 from .config import Config, default_config_dir
 from .commands import load_all
 from .context import Context
@@ -102,6 +102,11 @@ if AVAILABLE:
             self.role.setAccessibleName("What you mostly do here")
             form.addRow("What you mostly do:", self.role)
 
+            self.listen_on_start = QCheckBox("Listen as soon as the window opens")
+            self.listen_on_start.setChecked(bool(self.config.get("listen_on_start", True)))
+            self.listen_on_start.setAccessibleName("Listen as soon as the window opens")
+            form.addRow("Microphone:", self.listen_on_start)
+
             self.role_note = QLabel(roles.ROLES.get(roles.role_of(self.config), ""))
             self.role_note.setWordWrap(True)
             form.addRow("", self.role_note)
@@ -161,6 +166,7 @@ if AVAILABLE:
                 "ai_provider": self.provider.currentText().strip(),
                 "assistant_name": self.name.text().strip(),
                 "role": self.role.currentText().strip(),
+                "listen_on_start": self.listen_on_start.isChecked(),
             }
 
         def save(self) -> List[str]:
@@ -179,6 +185,8 @@ if AVAILABLE:
 
     class AssistantWindow(QMainWindow):
         """The main window: an answer area, a command field, and the settings."""
+
+        heard = Signal(str)
 
         def __init__(self, context: Context) -> None:
             super().__init__()
@@ -222,6 +230,10 @@ if AVAILABLE:
             self.updates_button.setAccessibleName("Check for updates")
             self.updates_button.clicked.connect(self.check_for_updates)
             row.addWidget(self.updates_button)
+            self.listen_button = QPushButton("S&tart listening")
+            self.listen_button.setAccessibleName("Start or stop listening")
+            self.listen_button.clicked.connect(self.toggle_listening)
+            row.addWidget(self.listen_button)
             self.quit_button = QPushButton("&Close")
             self.quit_button.setAccessibleName("Close the assistant")
             self.quit_button.clicked.connect(self.close)
@@ -232,6 +244,74 @@ if AVAILABLE:
             self._build_menu()
             self.command.setFocus()
             self.say(roles.greeting(context.config))
+            self._listening = False
+            self._stop_listening = None
+            self.heard.connect(self.handle_heard)
+            if listening.available() and bool(context.config.get("listen_on_start", True)):
+                self.start_listening()
+
+        def start_listening(self) -> None:
+            """Open the microphone without being asked, as the person wanted."""
+            import threading
+
+            if self._listening:
+                return
+            if not listening.available():
+                self.say(listening.describe_step("unavailable"))
+                return
+            self._listening = True
+            self._stop_listening = threading.Event()
+            self.listen_button.setText("Stop &listening")
+            self.say(listening.describe_step("open"))
+            stop = self._stop_listening
+
+            def loop() -> None:
+                empty = 0
+                while not stop.is_set():
+                    heard = listening.listen_once()
+                    if stop.is_set():
+                        break
+                    if not heard:
+                        empty += 1
+                        if empty >= listening.MAX_EMPTY:
+                            self.heard.emit("<silent>")
+                            break
+                        continue
+                    empty = 0
+                    if listening.is_stop(heard):
+                        self.heard.emit("<stop>")
+                        break
+                    self.heard.emit(heard)
+                self._listening = False
+
+            threading.Thread(target=loop, daemon=True).start()
+
+        def stop_listening(self) -> None:
+            """Close the microphone at once, and say so."""
+            if self._stop_listening is not None:
+                self._stop_listening.set()
+            self._listening = False
+            self.listen_button.setText("S&tart listening")
+            self.say(listening.describe_step("closed"))
+
+        def toggle_listening(self) -> None:
+            if self._listening:
+                self.stop_listening()
+            else:
+                self.start_listening()
+
+        def handle_heard(self, words: str) -> None:
+            """One phrase from the microphone, handled in the window's own thread."""
+            if words == "<stop>":
+                self.stop_listening()
+                return
+            if words == "<silent>":
+                self.say(listening.describe_step("silent"))
+                self.listen_button.setText("S&tart listening")
+                return
+            self.show_words(listening.describe_step("heard", words))
+            self.context.speaker.say(listening.describe_step("heard", words))
+            self.run_command(words)
 
         # ---------------------------------------------------------------- menu
         def _build_menu(self) -> None:

@@ -3,6 +3,7 @@ import os
 import pathlib
 import tempfile
 import unittest
+from unittest import mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -119,6 +120,51 @@ class WindowTests(unittest.TestCase):
             self.assertFalse(dialog.name.isReadOnly())
             dialog.name.setText("Sathi")
             self.assertEqual(dialog.values()["assistant_name"], "Sathi")
+
+
+@needs_window
+class ListeningInTheWindowTests(unittest.TestCase):
+    def test_a_phrase_heard_is_said_back_and_then_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            win.handle_heard("time")
+        text = win.answers.toPlainText()
+        self.assertIn("I heard: time", text)
+        self.assertIn("2026", text)
+
+    def test_stop_listening_closes_it_and_says_so(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            win.handle_heard("<stop>")
+        self.assertIn("microphone is closed", win.answers.toPlainText())
+        self.assertEqual(win.listen_button.text(), "S&tart listening")
+
+    def test_a_microphone_that_never_answers_is_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            win.handle_heard("<silent>")
+        self.assertIn("did not answer three times", win.answers.toPlainText())
+
+    def test_the_microphone_opens_by_itself_when_the_window_opens(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            with mock.patch.object(window.listening, "available", return_value=True):
+                with mock.patch.object(window.listening, "listen_once", return_value="stop"):
+                    win.start_listening()
+                    for _ in range(200):
+                        app.processEvents()
+                        if not win._listening:
+                            break
+        self.assertIn("microphone is open", win.answers.toPlainText())
+
+    def test_the_setting_to_listen_on_start_is_in_the_settings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            dialog = window.SettingsDialog(win, context)
+            self.assertTrue(dialog.listen_on_start.isChecked())
+            dialog.listen_on_start.setChecked(False)
+            dialog.save()
+            self.assertFalse(context.config.get("listen_on_start"))
 
 
 class LaunchTests(unittest.TestCase):

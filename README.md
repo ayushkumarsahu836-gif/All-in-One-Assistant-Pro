@@ -33,7 +33,7 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
-- **5.0.0** is a window, not a console. Standard labelled controls, a menu bar,
+- **5.1.0** opens the microphone with the window, so it can be spoken to without switching anything on, with a Start/Stop listening button and a setting to turn that off. **5.0.0** is a window, not a console. Standard labelled controls, a menu bar,
   Tab and Shift+Tab between fields, arrows inside a list, Enter or Space to
   activate, and the settings inside the window: voice, voice to use, speed,
   engine, model, provider, its name, the role, check for updates, read every
@@ -205,7 +205,7 @@ Not "any Windows". The real minimums:
 
 | Platform | Minimum | What is built |
 | --- | --- | --- |
-| Windows | Windows 10 version 1809 or newer, or Windows 11; x64 or x86 | the setup wizard on x64, a single .exe on x64 and x86 |
+| Windows | Windows 10 version 1809 or newer, or Windows 11; x64 or x86 | the setup wizard on x64 with the window; a single .exe on x64 and x86, the x86 one being the console because the window toolkit has no 32-bit build |
 | Linux | a 64-bit distribution from about 2020 onwards (glibc 2.28 or newer), x64 or arm64 | a single file, and a .deb |
 | macOS | macOS 11 or newer, Apple silicon | a single file |
 
@@ -843,6 +843,8 @@ Everything is done from the keyboard, in the usual way:
   way to choose something.
 - Every control has a label in front of it and an accessible name, so NVDA and
   JAWS announce what has focus and what it is set to.
+
+The microphone opens by itself when the window opens, if speech recognition is available and the setting to listen on start is on. The window says so out loud, repeats what it heard before doing anything, and a Stop listening button, or saying stop listening, closes it at once. If the microphone never answers, it closes itself and says so.
 
 Keys in the window: **Ctrl+U** checks for updates, **Ctrl+,** opens the
 settings, **Ctrl+Shift+V** turns the voice on or off, **Ctrl+R** reads every
