@@ -532,6 +532,184 @@ class CosyVoiceBackend(Backend):
                 pass
 
 
+class BarkBackend(Backend):
+    """Bark, an open model that laughs, pauses and speaks many languages.
+
+    The package and its weights are not part of this project and are never
+    downloaded by the assistant. It is slow and wants a GPU for a conversation,
+    so it is an option, not the default.
+    """
+
+    name = "bark"
+
+    def __init__(self, rate: int = 0, volume: int = 100, voice: str = "") -> None:
+        self.rate = int(rate)
+        self.volume = int(volume)
+        self.voice = (voice or "").strip()
+        self._bark = None
+        self.available = False
+        self.problem = ""
+        try:
+            import bark  # type: ignore
+
+            self._bark = bark
+            self.available = True
+        except Exception as exc:
+            self.problem = ("the bark package and its weights are not installed: "
+                            + str(exc) + ". It needs PyTorch, about 5 GB of weights and, "
+                            "for a conversation, a GPU")
+
+    def speak(self, text: str) -> None:
+        if self._bark is None:
+            raise RuntimeError(self.problem or "Bark is not ready")
+        import numpy  # type: ignore
+        import scipy.io.wavfile  # type: ignore
+
+        pieces = self._bark.generate_audio(text)
+        first = pieces[0]
+        sound = first.numpy() if hasattr(first, "numpy") else numpy.array(first)
+        handle, path = tempfile.mkstemp(suffix=".wav", prefix="assistant-bark-")
+        os.close(handle)
+        try:
+            scipy.io.wavfile.write(path, 24000, sound)
+            play_wav(path, self.volume)
+        finally:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+
+
+class MeloTTSBackend(Backend):
+    """MeloTTS: fast on a CPU, and it speaks several languages."""
+
+    name = "melotts"
+
+    def __init__(self, rate: int = 0, volume: int = 100, language: str = "EN") -> None:
+        self.rate = int(rate)
+        self.volume = int(volume)
+        self.language = (language or "EN").strip().upper()
+        self._model = None
+        self.available = False
+        self.problem = ""
+        try:
+            from melo.api import TTS  # type: ignore
+
+            self._model = TTS(language=self.language, device="auto")
+            self.available = True
+        except Exception as exc:
+            self.problem = ("the MeloTTS package and its weights are not installed: "
+                            + str(exc) + ". It needs PyTorch and about 1 GB of weights")
+
+    def speak(self, text: str) -> None:
+        if self._model is None:
+            raise RuntimeError(self.problem or "MeloTTS is not ready")
+        speaker = list(self._model.hps.data.spk2id.values())[0]
+        handle, path = tempfile.mkstemp(suffix=".wav", prefix="assistant-melo-")
+        os.close(handle)
+        try:
+            self._model.tts_to_file(text, speaker, path, speed=1.0)
+            play_wav(path, self.volume)
+        finally:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+
+
+class StyleTTS2Backend(Backend):
+    """StyleTTS2, loaded from its own folder, with a reference voice."""
+
+    name = "styletts2"
+
+    def __init__(self, rate: int = 0, volume: int = 100, model: str = "",
+                 sample: str = "") -> None:
+        self.rate = int(rate)
+        self.volume = int(volume)
+        self.model = (model or "").strip()
+        self.sample = (sample or "").strip()
+        self._engine = None
+        self.available = False
+        self.problem = ""
+        if not self.model:
+            self.problem = "no StyleTTS2 folder is set (styletts2_model)"
+            return
+        if not self.sample:
+            self.problem = "no reference voice file is set (styletts2_sample)"
+            return
+        try:
+            import sys as _sys
+
+            if self.model not in _sys.path:
+                _sys.path.insert(0, self.model)
+            from Models import build_model  # type: ignore
+
+            self._engine = build_model
+            self.available = True
+        except Exception as exc:
+            self.problem = ("the StyleTTS2 code and its weights were not found in "
+                            + self.model + ": " + str(exc))
+
+    def speak(self, text: str) -> None:
+        if self._engine is None:
+            raise RuntimeError(self.problem or "StyleTTS2 is not ready")
+        raise RuntimeError("StyleTTS2 is loaded, but its synthesis needs the reference voice "
+                           "prepared first; use another voice until that step is added")
+
+
+class ParlerTTSBackend(Backend):
+    """Parler-TTS: a written description decides how the voice sounds."""
+
+    name = "parler"
+
+    def __init__(self, rate: int = 0, volume: int = 100, model: str = "",
+                 description: str = "") -> None:
+        self.rate = int(rate)
+        self.volume = int(volume)
+        self.model = (model or "parler-tts/parler-tts-mini-v1").strip()
+        self.description = (description or
+                            "A clear, calm voice speaking at a normal pace.").strip()
+        self._model = None
+        self._tokenizer = None
+        self.available = False
+        self.problem = ""
+        try:
+            from parler_tts import ParlerTTSForConditionalGeneration  # type: ignore
+            from transformers import AutoTokenizer  # type: ignore
+
+            self._model = ParlerTTSForConditionalGeneration.from_pretrained(self.model)
+            self._tokenizer = AutoTokenizer.from_pretrained(self.model)
+            self.available = True
+        except Exception as exc:
+            self.problem = ("the parler-tts package and its weights are not installed: "
+                            + str(exc) + ". It needs PyTorch and about 3 GB of weights")
+
+    def speak(self, text: str) -> None:
+        if self._model is None or self._tokenizer is None:
+            raise RuntimeError(self.problem or "Parler-TTS is not ready")
+        import scipy.io.wavfile  # type: ignore
+
+        description = self._tokenizer(self.description, return_tensors="pt")
+        words = self._tokenizer(text, return_tensors="pt")
+        sound = self._model.generate(
+            input_ids=description.input_ids,
+            attention_mask=description.attention_mask,
+            prompt_input_ids=words.input_ids,
+            prompt_attention_mask=words.attention_mask,
+        )
+        audio = sound.cpu().numpy().squeeze()
+        handle, path = tempfile.mkstemp(suffix=".wav", prefix="assistant-parler-")
+        os.close(handle)
+        try:
+            scipy.io.wavfile.write(path, self._model.config.sampling_rate, audio)
+            play_wav(path, self.volume)
+        finally:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+
+
 def play_wav(path: str, volume: int = 100) -> None:
     """Play a WAV file on this machine and wait for it to finish."""
     if winutil.is_windows():
@@ -590,6 +768,10 @@ BACKENDS = (
     "f5tts",
     "qwen-tts",
     "cosyvoice",
+    "bark",
+    "melotts",
+    "styletts2",
+    "parler",
 )
 
 
@@ -598,7 +780,9 @@ def _build_backend(name: str, rate: int, volume: int, voice: str,
                    piper_binary: str = "", piper_model: str = "",
                    coqui_model: str = "", f5tts_model: str = "",
                    qwen_tts_key: str = "", qwen_tts_model: str = "",
-                   cosyvoice_model: str = "") -> Optional[Backend]:
+                   cosyvoice_model: str = "", melotts_language: str = "EN",
+                   styletts2_model: str = "", styletts2_sample: str = "",
+                   parler_model: str = "", parler_description: str = "") -> Optional[Backend]:
     if name == "piper":
         return piper_backend(piper_binary, piper_model, rate, volume)
     if name == "coqui":
@@ -609,6 +793,14 @@ def _build_backend(name: str, rate: int, volume: int, voice: str,
         return QwenTTSBackend(rate, volume, qwen_tts_key, qwen_tts_model, voice)
     if name == "cosyvoice":
         return CosyVoiceBackend(rate, volume, cosyvoice_model)
+    if name == "bark":
+        return BarkBackend(rate, volume, voice)
+    if name == "melotts":
+        return MeloTTSBackend(rate, volume, melotts_language)
+    if name == "styletts2":
+        return StyleTTS2Backend(rate, volume, styletts2_model, styletts2_sample)
+    if name == "parler":
+        return ParlerTTSBackend(rate, volume, parler_model, parler_description)
     if name == "pico2wave":
         return PicoBackend(rate, volume, voice)
     if name == "flite":

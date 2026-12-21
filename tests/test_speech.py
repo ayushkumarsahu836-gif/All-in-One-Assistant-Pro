@@ -161,3 +161,61 @@ class QwenVoiceTests(unittest.TestCase):
 
         self.assertIn("qwen-tts", speech.BACKENDS)
         self.assertIn("cosyvoice", speech.BACKENDS)
+
+
+class OptionalVoiceBackendsTests(unittest.TestCase):
+    """Bark, MeloTTS, StyleTTS2 and Parler-TTS are wired, and say what they need."""
+
+    def test_each_one_is_in_the_engine_list(self):
+        from assistant import speech
+
+        for name in ("bark", "melotts", "styletts2", "parler"):
+            self.assertIn(name, speech.BACKENDS)
+
+    def test_each_one_explains_what_is_missing(self):
+        from assistant import speech
+
+        cases = [
+            (speech.BarkBackend(), "bark"),
+            (speech.MeloTTSBackend(), "MeloTTS"),
+            (speech.StyleTTS2Backend(), "styletts2_model"),
+            (speech.ParlerTTSBackend(), "parler-tts"),
+        ]
+        for backend, word in cases:
+            self.assertFalse(backend.available, backend.name)
+            self.assertIn(word.lower(), backend.problem.lower(), backend.name)
+
+    def test_styletts2_asks_for_a_reference_voice_too(self):
+        from assistant import speech
+
+        backend = speech.StyleTTS2Backend(model="/tmp/does-not-exist")
+        self.assertFalse(backend.available)
+        self.assertIn("styletts2_sample", backend.problem)
+
+    def test_melotts_is_wired_to_a_fake_package_and_plays_its_wav(self):
+        import sys
+        import types
+
+        from assistant import speech
+
+        played = {}
+
+        class FakeModel:
+            class hps:
+                class data:
+                    spk2id = {"EN-US": 0}
+
+            def tts_to_file(self, text, speaker, path, speed=1.0):
+                open(path, "wb").write(b"RIFF")
+
+        package = types.ModuleType("melo")
+        api = types.ModuleType("melo.api")
+        api.TTS = lambda language="EN", device="auto": FakeModel()
+        package.api = api
+        with mock.patch.dict(sys.modules, {"melo": package, "melo.api": api}), \
+             mock.patch.object(speech, "play_wav",
+                               side_effect=lambda path, volume: played.setdefault("path", path)):
+            backend = speech.MeloTTSBackend()
+            self.assertTrue(backend.available)
+            backend.speak("नमस्ते")
+        self.assertTrue(played["path"].endswith(".wav"))
