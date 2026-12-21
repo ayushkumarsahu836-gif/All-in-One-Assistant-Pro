@@ -120,5 +120,34 @@ class InstallerScriptTests(unittest.TestCase):
         self.assertIn("UninstallDisplayIcon=", self.text)
 
 
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+class PagesTests(unittest.TestCase):
+    """The landing page and the files that must stay beside it."""
+
+    def test_the_landing_page_is_there_and_accessible(self):
+        page = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("<title>", page)
+        self.assertIn('name="description"', page)
+        self.assertIn('rel="canonical"', page)
+        self.assertEqual(page.count("<h1>"), 1)
+        self.assertNotIn("<script", page)
+        self.assertIn("https://github.com/ayushkumarsahu836-gif/All-in-One-Assistant-Pro", page)
+
+    def test_the_google_verification_file_is_exactly_one_line(self):
+        path = ROOT / "docs" / "google78d04e375c9e4507.html"
+        self.assertTrue(path.exists(), "deleting this un-verifies the site with Google")
+        self.assertEqual(path.read_text(encoding="utf-8").strip(),
+                         "google-site-verification: google78d04e375c9e4507.html")
+        self.assertEqual(len(path.read_text(encoding="utf-8").strip().splitlines()), 1)
+
+    def test_the_readme_says_not_to_delete_it(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("Do not delete `docs/google78d04e375c9e4507.html`", readme)
+        docs = (ROOT / "docs" / "README.md").read_text(encoding="utf-8")
+        self.assertIn("Google site verification", docs)
+
+
 if __name__ == "__main__":
     unittest.main()

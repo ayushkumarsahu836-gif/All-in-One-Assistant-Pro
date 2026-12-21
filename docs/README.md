@@ -20,3 +20,12 @@ Elsewhere:
 - [CONTRIBUTING.md](../CONTRIBUTING.md) - how to add a command, and the rules
   for changes.
 - [CHANGELOG.md](../CHANGELOG.md) - what changed in each version.
+
+## Keep this file: Google site verification
+
+`docs/google78d04e375c9e4507.html` is Google's verification file for the landing
+page at https://ayushkumarsahu836-gif.github.io/All-in-One-Assistant-Pro/. It
+must stay in this folder, must contain exactly the one line it contains now, and
+must not be turned into HTML. Deleting it, moving it or reformatting it
+un-verifies the site with Google.
+

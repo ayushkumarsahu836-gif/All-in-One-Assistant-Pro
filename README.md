@@ -81,7 +81,7 @@ Read this part before you trust the assistant with anything.
 
 ### Tested, and passing
 
-461 automated tests, run with Python 3.10.12 on Linux:
+464 automated tests, run with Python 3.10.12 on Linux:
 
 - the command registry: adding, aliases, duplicate protection, suggestions
 - the line parser, including Windows paths with backslashes and quoted words
@@ -1074,6 +1074,11 @@ is on the screen before you type INSTALL.
 - CHANGELOG.md says what changed in each version.
 
 ## For whoever maintains this repository
+
+**Do not delete `docs/google78d04e375c9e4507.html`.** It is Google's site
+verification file for the landing page, it must contain exactly one line and
+nothing else, and removing it un-verifies the site. Leave it where it is, and do
+not reformat it as HTML.
 
 The social preview card is at [docs/social-preview.png](docs/social-preview.png),
 1280 by 640, dark background, the name and one line in large type. GitHub takes

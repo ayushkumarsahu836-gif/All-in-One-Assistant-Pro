@@ -4,6 +4,19 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 3.8.0 - 2026-12-21
+
+### Added
+
+- A note in the README and in docs/README.md that
+  `docs/google78d04e375c9e4507.html` must stay: it is Google's site verification
+  file, it must contain exactly its one line, and removing it un-verifies the
+  landing page.
+- 3 tests over the landing page and that file: the page has a title, a
+  description, a canonical link, one h1, no script, and links to the repository;
+  the verification file exists with exactly that one line; and the README says
+  not to delete it.
+
 ## 3.7.0 - 2026-12-21
 
 ### Fixed
