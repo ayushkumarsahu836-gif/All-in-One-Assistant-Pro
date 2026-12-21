@@ -153,8 +153,9 @@ def check(fetch: Optional[Callable[[str], Any]] = None,
           open_page: Optional[Callable[[str], Tuple[bool, str]]] = None) -> str:
     """One answer for the user: newer, newest, or could not check.
 
-    When there is something newer, the release page is opened for the person,
-    and nothing else happens: no download, no replacement, no install.
+    This is the plain check with no download in it. The window adds the
+    download and the install after a yes; the console offers the same, so the
+    words here stay true for both: nothing happens until the person says yes.
     """
     kind, _tag, link, message = result(fetch)
     if kind != "newer":
@@ -169,7 +170,8 @@ def check(fetch: Optional[Callable[[str], Any]] = None,
             opened = " The release page is open in your browser."
         elif said:
             opened = " The browser did not open it: " + said + "."
-    return message + opened + " " + KEEPS_SETTINGS + " " + NO_AUTOMATIC
+    return (message + opened + " " + KEEPS_SETTINGS + " In the window, Check for updates can "
+            "download and install it for you after you say yes. " + NO_AUTOMATIC)
 
 
 class NoInstaller(UpdateError):
@@ -189,8 +191,7 @@ def installer(fetch: Optional[Callable[[str], Any]] = None) -> Tuple[str, str, s
     """(tag, file name, download address, size in bytes) for the Windows setup."""
     data = release(fetch)
     tag = str(data.get("tag_name") or "")
-    assets = data.get("assets") or []
-    for asset in assets:
+    for asset in data.get("assets") or []:
         if not isinstance(asset, dict):
             continue
         name = str(asset.get("name") or "")

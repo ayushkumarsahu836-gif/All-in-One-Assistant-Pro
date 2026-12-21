@@ -33,6 +33,13 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **5.2.2** is the first round of an audit I now run before every release
+  (`python3 tools/audit.py`). It found that F3 and F5 did nothing when typed,
+  that the microphone switch claimed to be on where speech recognition is
+  missing, that the window froze while a model downloaded, and that the update
+  wording was out of date. All four are fixed, and `stop` and `clear` are real
+  commands now.
+
 - **5.2.1** makes the Windows program a windowed application with no console
   window behind it, and the build now checks the executable's own header so a
   console build cannot be published by mistake. It adds **Download a model** in
@@ -783,6 +790,10 @@ always printed.
 
 ### Settings
 
+- `stop`
+  Stops the voice at once, and leaves the words on the screen.
+  Also: `shutup`, `silence`
+
 - `apikey`
   Opens the page where the chosen provider makes API keys, and says how to set one.
   Also: `keypage`, `getkey`
@@ -822,6 +833,10 @@ always printed.
   Also: `extensions`, `addons`
 
 ### System
+
+- `clear`
+  Clears the screen and says so, so the next answer starts at the top.
+  Also: `cls`, `clearscreen`
 
 - `battery`
   Reads out the battery level.
@@ -902,7 +917,7 @@ always printed.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 66 commands.
+Total: 68 commands.
 
 ## The window
 

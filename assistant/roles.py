@@ -10,7 +10,7 @@ changeable later with `settings set`.
 """
 from __future__ import annotations
 
-from typing import Dict, List, Tuple
+from typing import Dict, Tuple
 
 DEFAULT_NAME = "All-in-One Assistant Pro"
 

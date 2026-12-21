@@ -17,7 +17,6 @@ was heard, this is what is being done, this is the answer.
 from __future__ import annotations
 
 import shutil
-import subprocess
 from typing import Callable, Optional
 
 from . import winutil

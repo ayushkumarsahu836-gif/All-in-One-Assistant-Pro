@@ -15,6 +15,7 @@ from __future__ import annotations
 import pathlib
 import sys
 import tempfile
+import threading
 from typing import List, Optional
 
 try:
@@ -32,7 +33,7 @@ except Exception:  # no toolkit on this machine: the console still works
     AVAILABLE = False
 
 from . import __version__, ai, catalog, listening, roles, speech, updates, winutil
-from .config import Config, default_config_dir
+from .config import Config
 from .commands import load_all
 from .context import Context
 from .notes import NoteStore
@@ -50,7 +51,14 @@ def why_not_available() -> str:
 if AVAILABLE:
 
     class ModelDownloadDialog(QDialog):
-        """Pick a model, download it, and let the assistant set it up."""
+        """Pick a model, download it, and let the assistant set it up.
+
+        The download runs in a thread of its own, so the window keeps answering
+        the keyboard and the screen reader for the whole of a multi-gigabyte
+        download instead of freezing with no explanation.
+        """
+
+        finished = Signal(str)
 
         def __init__(self, parent, context: Context) -> None:
             super().__init__(parent)
@@ -88,30 +96,45 @@ if AVAILABLE:
             self.close_button.clicked.connect(self.reject)
             row.addWidget(self.close_button)
             layout.addLayout(row)
+            self.finished.connect(self._done)
+            self._thread = None
 
         def chosen(self) -> str:
             item = self.models.currentItem()
             return str(item.data(Qt.UserRole)) if item is not None else ""
 
         def start_download(self) -> str:
-            """Download what is chosen, set it up, and say what happened."""
-            from .commands.ai_cmd import download_model
-
+            """Start the download in the background and say that it started."""
             name = self.chosen()
             if not name:
                 self.result_text = "Nothing was chosen, so nothing was downloaded."
                 self.status.setText(self.result_text)
                 return self.result_text
-            self.status.setText("Downloading " + name + ". This can take a while.")
-            QApplication.processEvents()
+            self.download.setEnabled(False)
+            started = ("Downloading " + name + ". This can take a while; the window stays "
+                       "usable and the answer will appear here.")
+            self.status.setText(started)
+            self.context.emit(started)
+            self._thread = threading.Thread(target=self._work, args=(name,), daemon=True)
+            self._thread.start()
+            return started
+
+        def _work(self, name: str) -> None:
+            """Runs in the background thread. It only emits; it never touches widgets."""
+            from .commands.ai_cmd import download_model
+
             try:
                 said = download_model(self.context, name)
             except Exception as exc:  # a failed download must never take the window down
                 said = "The model could not be downloaded: " + str(exc)
+            self.finished.emit(said)
+
+        def _done(self, said: str) -> None:
+            """Back on the window's own thread, with the answer."""
             self.result_text = said
             self.status.setText(said)
+            self.download.setEnabled(True)
             self.context.emit(said)
-            return said
 
     class SettingsDialog(QDialog):
         """Every setting, as ordinary labelled controls."""
@@ -300,6 +323,8 @@ if AVAILABLE:
         """The main window: an answer area, a command field, and the settings."""
 
         heard = Signal(str)
+        update_ready = Signal(str)
+        update_failed = Signal(str)
 
         def __init__(self, context: Context) -> None:
             super().__init__()
@@ -365,6 +390,9 @@ if AVAILABLE:
             self._listening = False
             self._stop_listening = None
             self.heard.connect(self.handle_heard)
+            self.update_ready.connect(self.finish_update)
+            self.update_failed.connect(self.update_went_wrong)
+            self._update_thread = None
             if (listening.available()
                     and bool(context.config.get("microphone_enabled", True))
                     and bool(context.config.get("listen_on_start", True))):
@@ -580,19 +608,10 @@ if AVAILABLE:
             if answer != QMessageBox.Yes:
                 self.say("Nothing was downloaded. The release page has the new version when you want it.")
                 return
-            self.say("Downloading the new version now.")
-            try:
-                tag, name, address, size = updates.installer()
-                folder = pathlib.Path(tempfile.mkdtemp(prefix="aio-update-"))
-                target = str(folder / name)
-                updates.download(address, target, size)
-                said = updates.install(target)
-            except Exception as exc:  # a failed update must never take the window down
-                QMessageBox.warning(self, "The update did not finish", str(exc))
-                self.say("The update did not finish: " + str(exc) + ". Nothing was replaced.")
-                return
-            self.say(said)
-            QTimer.singleShot(1500, self.close)
+            self.say("Downloading the new version now. The window stays usable while it "
+                     "downloads.")
+            self._update_thread = threading.Thread(target=self._fetch_update, daemon=True)
+            self._update_thread.start()
 
         def keyPressEvent(self, event) -> None:
             """Enter presses the focused button, the same as Space does."""
@@ -602,6 +621,33 @@ if AVAILABLE:
                     widget.click()
                     return
             super().keyPressEvent(event)
+
+        def _fetch_update(self) -> None:
+            """Background thread: fetch the setup file and check its size."""
+            try:
+                tag, name, address, size = updates.installer()
+                folder = pathlib.Path(tempfile.mkdtemp(prefix="aio-update-"))
+                target = str(folder / name)
+                updates.download(address, target, size)
+            except Exception as exc:
+                self.update_failed.emit(str(exc))
+                return
+            self.update_ready.emit(target)
+
+        def finish_update(self, setup_path: str) -> None:
+            """The setup file is here and complete: run it, then close this copy."""
+            try:
+                said = updates.install(setup_path)
+            except Exception as exc:
+                QMessageBox.warning(self, "The update did not finish", str(exc))
+                self.say("The update did not finish: " + str(exc) + ". Nothing was replaced.")
+                return
+            self.say(said)
+            QTimer.singleShot(1500, self.close)
+
+        def update_went_wrong(self, reason: str) -> None:
+            QMessageBox.warning(self, "The update did not finish", reason)
+            self.say("The update did not finish: " + reason + ". Nothing was replaced.")
 
         def open_model_download(self) -> None:
             """Pick a model, download it, and let the assistant set it up."""

@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import os
 import sys
-from typing import Callable, Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 #: key -> (what it does, the words said when it fires)
 KEYS: Dict[str, Tuple[str, str]] = {

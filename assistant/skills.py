@@ -12,12 +12,11 @@ their own yes. Nothing here ever rewrites the assistant's own source.
 from __future__ import annotations
 
 import importlib.util
-import json
 import re
 import shutil
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Dict, List, Optional
+from typing import Callable, Dict, List
 
 NAME_RE = re.compile(r"^[a-z][a-z0-9_]{1,30}$")
 MAX_BYTES = 20000

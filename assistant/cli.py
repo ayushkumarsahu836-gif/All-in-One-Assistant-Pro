@@ -30,11 +30,6 @@ GREETING = (
 )
 
 
-def greeting_for(config) -> str:
-    """The first line, with the assistant's own name for itself."""
-    return roles.greeting(config)
-
-
 def build_context(
     config: Config,
     speaker: Optional[Speaker] = None,

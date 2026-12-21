@@ -33,7 +33,7 @@ import socket
 import subprocess
 import urllib.error
 import urllib.request
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 DOCS = "https://docs.openclaw.ai"
 DEFAULT_PORT = 18789

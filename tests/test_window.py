@@ -281,10 +281,13 @@ class OpeningCleanlyTests(unittest.TestCase):
             self.assertTrue(chosen)
             with mock.patch("assistant.commands.ai_cmd._download_and_choose",
                             return_value="It answered a test question, so it is working."):
-                said = dialog.start_download()
-            self.assertIn("working", said)
-            self.assertEqual(dialog.result_text, said)
-            self.assertFalse(dialog.download.isEnabled()) if False else None
+                started = dialog.start_download()
+                self.assertIn("Downloading", started)
+                self.assertFalse(dialog.download.isEnabled())
+                dialog._thread.join(5)
+                app.processEvents()
+            self.assertIn("working", dialog.result_text)
+            self.assertTrue(dialog.download.isEnabled())
 
     def test_a_newer_version_is_offered_for_download_and_installed_only_on_yes(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -316,7 +319,9 @@ class OpeningCleanlyTests(unittest.TestCase):
                  mock.patch.object(window.updates, "install",
                                    return_value="Installing now.") as install:
                 win.check_for_updates()
+                if win._update_thread is not None:
+                    win._update_thread.join(5)
+                app.processEvents()
             download.assert_called_once()
             install.assert_called_once()
             self.assertTrue(str(install.call_args[0][0]).endswith("setup.exe"))
-            self.assertEqual(download.call_args[0][1], download.call_args[0][1])

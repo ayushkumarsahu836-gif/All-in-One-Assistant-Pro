@@ -242,8 +242,15 @@ class MicrophoneSwitchTests(unittest.TestCase):
             self.assertFalse(context.config.get("microphone_enabled"))
         with tempfile.TemporaryDirectory() as tmp:
             context, output, _scripted = make_context(tmp, answers=["9", "9", "13"])
-            dispatch("menu", [], context)
+            with mock.patch("assistant.listening.available", return_value=True):
+                dispatch("menu", [], context)
             self.assertTrue(context.config.get("microphone_enabled"))
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp, answers=["9", "9", "13"])
+            with mock.patch("assistant.listening.available", return_value=False):
+                dispatch("menu", [], context)
+            self.assertFalse(context.config.get("microphone_enabled"))
+        self.assertTrue(any("nothing was changed" in line for line in output))
         self.assertTrue(any("Microphone: on" in line for line in output))
 
     def test_the_fallback_provider_can_be_chosen_from_the_screen(self):

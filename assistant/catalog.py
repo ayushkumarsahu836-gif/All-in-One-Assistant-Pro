@@ -308,11 +308,6 @@ COMPUTER_WORK = {
 }
 
 
-def where_of(config) -> str:
-    """Whether the chosen provider runs remotely or on this machine."""
-    return WHERE.get(ai.provider_of(config), "remote")
-
-
 def size_note(name: str) -> str:
     """What a model needs to run here, and whether it can.
 

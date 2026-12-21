@@ -425,3 +425,29 @@ def cmd_update(ctx, args):
     ctx.speaker.say(spoken + " Type 1 to copy the notes, 2 to close, or 3 to open the download page.")
     said = _notice_choice(ctx, tag, link, notes_text, opener)
     return ok(said)
+
+
+@registry.command(
+    "stop",
+    "Stops the voice at once, and leaves the words on the screen.",
+    "stop",
+    category="settings",
+    aliases=("shutup", "silence"),
+)
+def cmd_stop(ctx, args):
+    """The same thing F3 does, for anyone who would rather type it."""
+    ctx.speaker.stop()
+    return ok("Stopped speaking. The words stay on the screen.")
+
+
+@registry.command(
+    "clear",
+    "Clears the screen and says so, so the next answer starts at the top.",
+    "clear",
+    category="system",
+    aliases=("cls", "clearscreen"),
+)
+def cmd_clear(ctx, args):
+    """The same thing F5 does, for anyone who would rather type it."""
+    ctx.emit("\n" * 20)
+    return ok("Screen cleared.")

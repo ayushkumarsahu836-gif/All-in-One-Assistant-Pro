@@ -302,7 +302,8 @@ def _toggle_microphone(ctx) -> str:
                 "until you switch it back on. " + message)
     if not listening.available():
         return ("Speech recognition is not available on this machine, so the microphone cannot "
-                "be used yet. Installing the speech package turns it on. " + _save(ctx, "microphone_enabled", True))
+                "be used yet, and nothing was changed. Installing the speech package makes it "
+                "possible, and this switch then turns it on.")
     message = _save(ctx, "microphone_enabled", True)
     return "The microphone is on. " + message
 

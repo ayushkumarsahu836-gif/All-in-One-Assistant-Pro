@@ -386,3 +386,33 @@ class PretendWindowsTests(unittest.TestCase):
                         result = dispatch(command.name, [], context)
             self.assertIsInstance(result, Result, command.name)
             self.assertTrue(result.text.strip(), command.name + " answered with nothing")
+
+
+class StopAndClearTests(unittest.TestCase):
+    """F3 and F5 have typed commands now, and the words say what happened."""
+
+    def test_stop_is_a_real_command_that_stops_the_voice(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            with mock.patch.object(context.speaker, "stop") as stop:
+                result = dispatch("stop", [], context)
+            stop.assert_called_once()
+        self.assertTrue(result.ok)
+        self.assertIn("Stopped speaking", result.text)
+
+    def test_clear_is_a_real_command_that_says_so(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp)
+            result = dispatch("clear", [], context)
+        self.assertTrue(result.ok)
+        self.assertIn("Screen cleared", result.text)
+        self.assertTrue(any(not line.strip() for line in output))
+
+    def test_every_shortcut_word_is_a_command(self):
+        from assistant import shortcuts
+        from assistant.registry import registry
+
+        load_all()
+        for key, entry in shortcuts.KEYS.items():
+            command = entry[0] if isinstance(entry, tuple) else entry
+            self.assertIn(command, registry, key + " points at " + str(command))

@@ -4,6 +4,39 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 5.2.2 - 2026-12-21
+
+Found by a fresh audit of the project, not by a bug report. The audit is now a
+script, `python3 tools/audit.py`, and every release runs it.
+
+### Fixed
+
+- **F3 and F5 did nothing when typed.** The shortcut table said F3 is `stop` and
+  F5 is `clear`, but neither was a command, so pressing the key did what the
+  table said while typing the word answered that it did not know it. `stop` and
+  `clear` are real commands now, with aliases, and the audit fails if a shortcut
+  ever points at a command that does not exist again.
+- **The microphone switch claimed to be on where it cannot work.** On a machine
+  without speech recognition, turning it on saved "on" and said it could not be
+  used. It now leaves the setting alone and says nothing was changed.
+- **The window froze while a model downloaded.** A multi-gigabyte download ran
+  on the window's own thread, so the window stopped answering the keyboard and
+  the screen reader with no explanation. The model download and the update
+  download now run in a background thread, the window stays usable, and the
+  answer appears in the status line when it finishes.
+- **The update wording was out of date.** `updates.check` still said automatic
+  updates were not enabled, while the window now downloads and installs one
+  after a yes. The words match what the program does.
+- Removed dead code: `catalog.where_of`, `cli.greeting_for`, and seven imports
+  that nothing used.
+
+### Added
+
+- `tools/audit.py`: compiles every file, finds imports nothing uses, checks the
+  version against the README and the CHANGELOG, checks the command count in both
+  places, checks every shortcut against the registry, and checks every command
+  has a summary and a usage line.
+
 ## 5.2.1 - 2026-12-21
 
 ### Fixed

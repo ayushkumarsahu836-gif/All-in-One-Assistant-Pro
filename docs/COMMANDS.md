@@ -165,6 +165,10 @@ Generated from the code with `python tools/make_command_list.py`.
 
 ### Settings
 
+- `stop`
+  Stops the voice at once, and leaves the words on the screen.
+  Also: `shutup`, `silence`
+
 - `apikey`
   Opens the page where the chosen provider makes API keys, and says how to set one.
   Also: `keypage`, `getkey`
@@ -204,6 +208,10 @@ Generated from the code with `python tools/make_command_list.py`.
   Also: `extensions`, `addons`
 
 ### System
+
+- `clear`
+  Clears the screen and says so, so the next answer starts at the top.
+  Also: `cls`, `clearscreen`
 
 - `battery`
   Reads out the battery level.
@@ -284,4 +292,4 @@ Generated from the code with `python tools/make_command_list.py`.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 66 commands.
+Total: 68 commands.
