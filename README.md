@@ -65,7 +65,7 @@ Read this part before you trust the assistant with anything.
 
 ### Tested, and passing
 
-455 automated tests, run with Python 3.10.12 on Linux:
+457 automated tests, run with Python 3.10.12 on Linux:
 
 - the command registry: adding, aliases, duplicate protection, suggestions
 - the line parser, including Windows paths with backslashes and quoted words
@@ -143,6 +143,20 @@ the words you got back. That is enough to start.
 - No other package is needed. Optional extras add battery details, Recycle Bin
   deletion and typing.
 
+## What it needs to run, exactly
+
+Not "any Windows". The real minimums:
+
+| Platform | Minimum | What is built |
+| --- | --- | --- |
+| Windows | Windows 10 version 1809 or newer, or Windows 11; x64 or x86 | the setup wizard on x64, a single .exe on x64 and x86 |
+| Linux | a 64-bit distribution from about 2020 onwards (glibc 2.28 or newer), x64 or arm64 | a single file, and a .deb |
+| macOS | macOS 11 or newer, Apple silicon | a single file |
+
+Nothing needs Python installed, and nothing needs a package. Older than that and
+the honest answer is: it may work, but it has not been built or run there, and
+the table above is the line.
+
 ## Install, step by step, with no mouse
 
 1. Download the project. On the GitHub page press the Code button and choose
@@ -219,6 +233,38 @@ One command at a time, without the prompt:
 
     python main.py battery
 
+## Offline, or over the internet
+
+Two different things, and the difference matters on a small laptop:
+
+- The **voice** always runs on your machine, offline, with no API and no key,
+  ever. Windows speaks with the voice built into Windows; Linux and macOS use
+  what is on the machine.
+- The **model that answers questions** runs either over the internet at a
+  provider, or offline on your machine if you install Ollama and download an
+  open model.
+
+Every model line in `models` starts with `[over the internet]` or
+`[offline, on this machine]`, and the open-weight ones say so too. The models
+that can be downloaded and run offline with no account and no key are the open
+ones: Google's Gemma 4 (`google/gemma-4-E2B-it`, `-E4B-it`, `-26B-A4B-it`,
+`-31B-it`, or `gemma4:12b` and `gemma4:26b-a4b` through Ollama), Meta's
+open-weight Muse Glimmer 1.5 (`meta/muse-glimmer-1.5`), and NVIDIA's open
+Nemotron 3.5 family (`nvidia/NVIDIA-Nemotron-3.5-Bolt-E2B-2GB` and the larger
+ones). You fetch those weights with your own tool; the assistant never downloads
+them.
+
+## It keeps working when the model does not
+
+A model is an extra, not a requirement. If the provider is unreachable, out of
+quota, or refuses the key, `ask` does not stop there: it tries the question as
+one of the assistant's own commands, shows what it found, and offers a retry. So
+`ask what time is it` still answers when the network is down.
+
+Everything else works with no model at all: time, date, battery, disk, notes,
+to-dos, timers, files, folders, calculations, the voice, the settings, the
+shortcuts and the skills you installed. `doctor` says what is working right now.
+
 ## Asking a model that lives somewhere else
 
 The models are not on this computer, and they are not downloaded to it. Many of
@@ -285,6 +331,24 @@ how much disk and memory a model needs, and it asks before downloading.
 
 `chat` keeps a conversation, in `chat.json` beside the settings. `chat clear`
 starts again.
+
+## Asking for code
+
+    code a Python function that reverses a string
+
+The model writes it and the code is shown in full. Then three questions:
+
+1. **Which format** - py, js, ts, html, css, json, sh, ps1, bat, java, c, cs, go,
+   rs, sql, md or txt. Enter means txt, and the extension you name is used even
+   when the path you type has none.
+2. **Whether to explain it** - basic for a few plain sentences, detailed for a
+   step-by-step walk through each part, or Enter for none. The explanation is the
+   model's own, and the reply says so.
+3. **Where to save it** - Enter keeps it on screen only, and an existing file
+   needs a yes before it is replaced.
+
+Nothing is ever run: the file is written as text, the assistant says so, and a
+test checks that code which would create a file does not create one.
 
 ## Everyday tools
 
@@ -763,6 +827,55 @@ of three ways:
 Nothing is downloaded and nothing is replaced. `version` shows the version you
 are on and where the settings live.
 
+## What is built, for which machine
+
+Every artifact name carries the platform and the architecture, and `version`
+prints the architecture it is running on.
+
+| Platform | Architecture | What the run produces | Produced by a run so far |
+| --- | --- | --- | --- |
+| Windows | x64 | the setup wizard, and the single .exe | the setup wizard up to 2.1.0; newer builds were still queued |
+| Windows | x86 (32-bit) | the single .exe | not yet |
+| Windows | arm64 | nothing | **not built: no generally available runner label** |
+| Linux | x64 | a single file and a `.deb` | the single file, yes; the `.deb` is new |
+| Linux | arm64 | a single file and a `.deb` | yes, the single file |
+| macOS | arm64 (Apple silicon) | a single file | yes |
+| macOS | x64 (Intel) | nothing | **not built: GitHub has retired the Intel macOS runners** |
+
+Two cells are deliberately not attempted. `windows-11-arm` is not a generally
+available runner label, and `macos-13` has been retired. A job whose label does
+not exist does not fail: it queues forever, which looks like a slow machine and
+is not. So those two are marked not built rather than left waiting.
+
+Nothing in that table is a claim about whether the program runs there. A green
+cell means the tests passed on that machine and the build tool produced a file.
+
+## The Windows setup program
+
+The installer is a normal Windows wizard, keyboard only from start to finish: Tab
+moves, Space chooses, Enter goes on. Every page is a stock Inno Setup page, so
+nothing takes focus from where a screen reader expects it.
+
+1. **Welcome**, with the name and version in the title bar and on the page.
+2. **Licence**: the MIT text, with "I accept the agreement". Next stays disabled
+   until it is chosen.
+3. **Privacy policy**, the same words as [PRIVACY.md](PRIVACY.md).
+4. **Install folder**, with a sensible default.
+5. **Start menu folder**.
+6. **Shortcuts**: a desktop icon if you want one.
+7. **Ready to install**, with the version in the summary.
+8. **Progress**, then **Finish**, with "Launch All-in-One Assistant Pro" ticked.
+
+It never installs silently unless you pass a silent switch yourself. The
+uninstaller removes the program and the documents it copied, and leaves your
+settings, notes, to-dos, timers, chats and skills where they are.
+
+The installer is self-contained: **you do not need Python installed.** The build
+bundles the interpreter and the standard library into one program, and this
+project has no third-party dependencies. It bundles no voice engine, no model and
+no weights, because none are needed. On a clean Windows machine the voice it uses
+is the one built into Windows, through PowerShell's System.Speech.
+
 ## The Windows installer
 
 `installer/All-in-One-Assistant-Pro.iss` is an Inno Setup script. It builds a
@@ -946,3 +1059,11 @@ from Windows users and screen reader users.
 ## Licence
 
 MIT. See LICENSE. Use it, change it, share it.
+
+## Setting up a provider, written for a screen reader
+
+The step-by-step guide is [docs/API-SETUP.md](docs/API-SETUP.md): one section per
+provider, each saying where the key comes from, where it is pasted, and how to
+check it worked with `aimodel`, `model` and `ask`. It is reachable from the
+assistant itself with `keys`, and the Ollama steps are also printed by
+`setup ollama`.

@@ -21,24 +21,34 @@ class WorkflowTests(unittest.TestCase):
         self.assertTrue(WORKFLOW.exists())
 
     def test_every_platform_and_architecture_is_asked_for(self):
-        for runner in ("windows-latest", "windows-11-arm", "ubuntu-latest",
-                       "ubuntu-24.04-arm", "macos-13", "macos-14"):
+        for runner in ("windows-latest", "ubuntu-latest", "ubuntu-24.04-arm", "macos-latest"):
             self.assertIn(runner, self.text)
 
+    def test_only_generally_available_runner_labels_are_used(self):
+        # A label that does not exist queues forever instead of failing, so the
+        # workflow names only labels that are generally available.
+        for label in ("windows-11-arm", "macos-13", "macos-12"):
+            self.assertNotIn("runs-on: " + label, self.text)
+
+    def test_the_windows_x64_installer_job_stands_on_its_own(self):
+        self.assertIn("Build the installer", self.text)
+        self.assertIn("if: matrix.arch == 'x64'", self.text)
+
     def test_every_artifact_name_carries_its_architecture(self):
-        for label in ("win-x64", "win-x86", "win-arm64", "linux-x64", "linux-arm64",
-                      "macos-x64", "macos-arm64"):
+        for label in ("win-x64", "win-x86", "linux-x64", "linux-arm64", "macos-arm64"):
             self.assertIn(label, self.text)
 
     def test_a_linux_package_is_built(self):
         self.assertIn("dpkg-deb", self.text)
         self.assertIn("dist/*.deb", self.text)
 
-    def test_a_cell_that_cannot_build_is_allowed_to_fail_without_faking_it(self):
-        self.assertIn("continue-on-error: true", self.text)
+    def test_a_cell_that_cannot_build_is_marked_not_built_not_faked(self):
+        readme = (pathlib.Path(__file__).resolve().parent.parent / "README.md").read_text(encoding="utf-8")
+        self.assertIn("not built", readme)
+        self.assertIn("no generally available runner label", readme)
 
     def test_every_job_runs_the_tests_before_building(self):
-        self.assertEqual(self.text.count("python -m unittest discover -s tests -t ."), 4)
+        self.assertEqual(self.text.count("python -m unittest discover -s tests -t ."), 3)
 
     def test_the_installer_is_attached_only_for_a_tag(self):
         self.assertIn("startsWith(github.ref, 'refs/tags/v')", self.text)

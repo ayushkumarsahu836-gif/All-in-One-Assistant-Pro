@@ -11,6 +11,11 @@ name: Build and test
 #
 # Every artifact name carries the platform and the architecture, so two files
 # can never be mixed up.
+#
+# Only generally available runner labels are used. A label that does not exist
+# does not fail: GitHub queues that job forever, which looks like a slow machine
+# and is not. So Windows on ARM and Intel macOS are not attempted here, and the
+# README says they are not built and why.
 on:
   push:
     tags:
@@ -103,50 +108,6 @@ jobs:
           files: dist/installer/*.exe
           generate_release_notes: true
 
-  windows-arm:
-    # Windows on ARM: the runner is newer than the rest, so this cell is allowed
-    # to fail without failing the run, and the README says whether it built.
-    name: Windows arm64
-    runs-on: windows-11-arm
-    continue-on-error: true
-    steps:
-      - name: Get the code
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          architecture: arm64
-
-      - name: Read the version from the code
-        id: version
-        shell: pwsh
-        run: |
-          $match = Select-String -Path assistant\__init__.py -Pattern '__version__ = "([^"]+)"'
-          "version=$($match.Matches[0].Groups[1].Value)" >> $env:GITHUB_OUTPUT
-
-      - name: Run the tests before building anything
-        shell: pwsh
-        run: python -m unittest discover -s tests -t .
-
-      - name: Install PyInstaller
-        shell: pwsh
-        run: python -m pip install --upgrade pyinstaller
-
-      - name: Build the exe
-        shell: pwsh
-        run: >
-          python -m PyInstaller --noconfirm --clean --onefile
-          --name All-in-One-Assistant-Pro --console main.py
-
-      - name: Keep the exe with this run
-        uses: actions/upload-artifact@v4
-        with:
-          name: All-in-One-Assistant-Pro-${{ steps.version.outputs.version }}-win-arm64-exe
-          path: dist/All-in-One-Assistant-Pro.exe
-          if-no-files-found: error
-
   linux:
     name: Linux ${{ matrix.arch }}
     strategy:
@@ -229,11 +190,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - arch: x64
-            runner: macos-13
-            artifact: macos-x64
+          # macos-latest is Apple silicon. Intel macOS runners (macos-13) are
+          # retired by GitHub, so there is no x64 macOS cell any more; the README
+          # says so instead of leaving a job queued forever.
           - arch: arm64
-            runner: macos-14
+            runner: macos-latest
             artifact: macos-arm64
     runs-on: ${{ matrix.runner }}
     steps:

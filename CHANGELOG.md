@@ -4,6 +4,28 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 3.0.0 - 2026-12-21
+
+### Fixed
+
+- The build matrix no longer uses runner labels that do not exist. A job whose
+  label GitHub does not have does not fail: it queues forever, which is what was
+  happening. `windows-11-arm` (not generally available) and `macos-13` (retired)
+  are gone, and the README marks those two cells "not built, no runner" with the
+  reason instead of leaving them waiting.
+- macOS builds on `macos-latest`, which is Apple silicon, and the Windows x64
+  installer job stands on its own so it can go green even if another cell has
+  trouble.
+- Several README sections that had been written but never actually landed are
+  there now: offline versus over the internet, the real minimum platforms, what
+  works with no model, asking for code, the screen-reader setup guide, the setup
+  wizard, and the table of what is built for which machine.
+
+### Changed
+
+- 2 more tests: only generally available runner labels are used, and the Windows
+  x64 installer job is independent. 457 in total.
+
 ## 2.9.0 - 2026-12-21
 
 ### Changed
