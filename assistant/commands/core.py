@@ -526,3 +526,24 @@ def cmd_privacy(ctx, args):
     return ok("Nothing is uploaded except what you ask for: a question goes to the model provider "
               "you chose, and nothing else leaves this computer. The full policy is in PRIVACY.md "
               "in the project at " + PROJECT + ". Questions go to " + CONTACT_EMAIL + ".")
+
+
+@registry.command(
+    "preview",
+    "Speaks a short sample in a voice, so it can be heard before it is chosen.",
+    "preview [language or voice]",
+    category="settings",
+    aliases=("sample", "hear"),
+    example="preview hindi",
+)
+def cmd_preview(ctx, args):
+    """Hear the voice first. Nothing opens: the sample is spoken by this program."""
+    from .. import catalog
+
+    asked = " ".join(args).strip().lower()
+    language = asked or "english"
+    sample = catalog.sample_for(language)
+    ctx.emit("Preview in " + language + ": " + sample)
+    ctx.speaker.say(sample)
+    return ok("That was the voice in " + language + ". To keep it, choose it in the settings "
+              "with menu, item 2, or in the window's settings, and it is saved with the rest.")

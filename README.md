@@ -33,6 +33,12 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **5.5.0** fills out the model table to the whole families and adds voice
+  preview: `preview hindi` speaks a sample in that language, and the settings
+  have a Preview this voice button. Thirteen models can be downloaded inside
+  the app; the rest are listed with what they need and marked as not runnable
+  here yet.
+
 - **5.4.2** stops the PowerShell windows. Every child process the program
   starts is created with the hidden-window flags, through one module,
   `assistant/proc.py`, PowerShell is called with `-WindowStyle Hidden`, and the
@@ -601,6 +607,14 @@ them today. Nothing is downloaded and no weights are in this project.
 | StyleTTS2 | English mainly | not wired yet |
 | MeloTTS | English, Spanish, French, Chinese, Japanese, Korean | not wired yet |
 | Parler-TTS | English mainly | not wired yet |
+| Microsoft Hemant and Kalpana | Hindi | yes, through the Windows voice |
+| Microsoft David, Zira, Mark | English and the languages Windows adds | yes, through the Windows voice |
+| macOS voices, including Lekha | English and Hindi among many | yes, through the macOS voice |
+| Speech Dispatcher voices | whatever the desktop has | yes, on Linux with a Hindi voice installed |
+| XTTS-v2 Hindi | Hindi, English and 15 more | yes, through Coqui TTS |
+| MMS, Meta's multilingual model | over 1,100 languages, Hindi among them | not wired yet |
+| VITS and YourTTS | Hindi, English, many more; voice cloning | not wired yet |
+| IndicTTS | Hindi and the other Indian languages | not wired yet |
 
 "Ready here" means the engine is written and will be used when its files are
 present; the ones marked not wired yet are named so the list is honest rather
@@ -819,6 +833,10 @@ always printed.
 
 ### Settings
 
+- `preview [language or voice]`
+  Speaks a short sample in a voice, so it can be heard before it is chosen.
+  Also: `sample`, `hear`
+
 - `stop`
   Stops the voice at once, and leaves the words on the screen.
   Also: `shutup`, `silence`
@@ -946,7 +964,7 @@ always printed.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 71 commands.
+Total: 72 commands.
 
 ## The window
 
@@ -1103,6 +1121,28 @@ not to us, and the key stays in your settings file.
 | --- | --- | --- | --- | --- | --- |
 | Llama 3.2 1B | about 2 GB | about 1.3 GB | not needed | local | none |
 | Llama 3.2 3B | about 4 GB | about 2 GB | not needed | local | none |
+| Llama 3.1 8B | about 8 GB | about 5 GB | one helps | local or remote | Ollama, or a provider serving Llama |
+| Llama 3.1 70B, 3.3 70B | about 48 GB | about 40 GB | a workstation GPU | remote | OpenRouter, or a provider serving Llama |
+| Gemma 2 2B | about 4 GB | about 1.6 GB | not needed | local | none |
+| Gemma 2 9B | about 8 GB | about 5.5 GB | one helps | local or remote | Ollama, Gemini, OpenRouter |
+| Gemma 2 27B, Gemma 3 27B | about 20 GB | about 16 GB | one helps a lot | remote or local | Ollama, Gemini, OpenRouter |
+| Gemma 3 4B | about 6 GB | about 3.3 GB | not needed | local | none |
+| Gemma 3 12B | about 10 GB | about 8 GB | one helps | local or remote | Ollama, Gemini, OpenRouter |
+| Qwen 2.5 0.5B | about 1 GB | about 400 MB | not needed | local | none |
+| Qwen 2.5 3B | about 4 GB | about 2 GB | not needed | local | none |
+| Qwen 2.5 7B | about 8 GB | about 4.7 GB | one helps | local or remote | Ollama, OpenRouter, DeepInfra |
+| Qwen 2.5 14B, 32B | about 24 GB | about 20 GB | one helps a lot | remote or local | Ollama, OpenRouter |
+| Qwen 2.5 72B | about 48 GB | about 47 GB | several GPUs | remote | OpenRouter, DeepInfra |
+| Mistral 7B | about 8 GB | about 4.1 GB | one helps | local or remote | Ollama, OpenRouter |
+| Mistral Nemo 12B | about 12 GB | about 7 GB | one helps | local or remote | Ollama, OpenRouter |
+| Mixtral 8x7B | about 48 GB | about 26 GB | two workstation GPUs | remote | OpenRouter |
+| DeepSeek R1 1.5B | about 3 GB | about 1.1 GB | not needed | local | none |
+| DeepSeek R1 8B | about 8 GB | about 4.9 GB | one helps | local or remote | Ollama, OpenRouter |
+| DeepSeek R1 32B | about 24 GB | about 20 GB | a workstation GPU | remote or local | Ollama, OpenRouter |
+| DeepSeek V3 | a server's worth | about 400 GB | several server GPUs | remote | OpenRouter, DeepSeek's own API |
+| Phi 3.5 3.8B | about 6 GB | about 2.2 GB | not needed | local | none |
+| Phi 4 14B | about 16 GB | about 9 GB | one helps a lot | local or remote | Ollama, OpenRouter |
+| Llama 3.2 3B | about 4 GB | about 2 GB | not needed | local | none |
 | Nemotron 3.5 Bolt E2B | about 3 GB | about 2 GB | not needed | local | none |
 | Nemotron 3.5 Bolt E4B | about 6 GB | about 4 GB | not needed | local | none |
 | Gemma 4 12B | about 8 GB | about 8 GB | not needed, one helps | local | none |
@@ -1184,7 +1224,7 @@ Type `menu` and press Enter. The screen is a short list of numbers, read out
 as well as printed:
 
 1. Voice: on or off
-2. Voice to use: which of the voices on this machine
+2. Voice to use: which of the voices on this machine, and `preview hindi` speaks a sample first
 3. Speaking speed: minus 10 to 10, zero is normal
 4. Voice engine: which one speaks
 5. AI model: which model answers `ask`, on this machine or over the internet

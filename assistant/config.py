@@ -20,6 +20,7 @@ DEFAULTS: Dict[str, Any] = {
     "ai_fallback_model": "",
     "speech_enabled": True,
     "speech_voice": "",
+    "speech_voice_language": "english",
     "speech_rate": 0,
     "speech_volume": 100,
     "ai_provider": "github",

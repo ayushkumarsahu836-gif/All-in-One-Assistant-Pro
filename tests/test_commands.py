@@ -452,3 +452,22 @@ class HelpAndFeedbackTests(unittest.TestCase):
         self.assertEqual(registry.get("license").name, "licence")
         self.assertEqual(registry.get("contact").name, "feedback")
         self.assertEqual(registry.get("privacypolicy").name, "privacy")
+
+
+class PreviewTests(unittest.TestCase):
+    def test_preview_speaks_a_sample_in_the_language_asked_for(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp)
+            with mock.patch.object(context.speaker, "say") as say:
+                result = dispatch("preview", ["hindi"], context)
+            spoken = " ".join(str(call.args[0]) for call in say.call_args_list)
+            self.assertIn("नमस्ते", spoken)
+        self.assertTrue(result.ok)
+        self.assertTrue(any("Preview in hindi" in line for line in output))
+
+    def test_preview_opens_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp)
+            with mock.patch("assistant.winutil.open_target") as opener:
+                dispatch("preview", ["tamil"], context)
+            opener.assert_not_called()

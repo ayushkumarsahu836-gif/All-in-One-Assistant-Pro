@@ -180,7 +180,27 @@ if AVAILABLE:
             self.voice_name.addItems(speech.list_voices())
             self.voice_name.setCurrentText(str(self.config.get("speech_voice") or ""))
             self.voice_name.setAccessibleName("Voice to use")
-            form.addRow("Voice to use:", self.voice_name)
+            self.voice_row = QWidget()
+            voice_row = QHBoxLayout(self.voice_row)
+            voice_row.setContentsMargins(0, 0, 0, 0)
+            voice_row.addWidget(self.voice_name, 1)
+            self.preview_button = QPushButton("&Preview this voice")
+            self.preview_button.setAccessibleName("Hear this voice before choosing it")
+            self.preview_button.setToolTip("Speaks a short sample in the language below, here in the app")
+            self.preview_button.clicked.connect(self.preview_voice)
+            voice_row.addWidget(self.preview_button)
+            form.addRow("Voice to use:", self.voice_row)
+
+            self.preview_language = QComboBox()
+            self.preview_language.addItems(sorted(catalog.VOICE_SAMPLES))
+            self.preview_language.setCurrentText(
+                str(self.config.get("speech_voice_language") or "english"))
+            self.preview_language.setAccessibleName("Language for the preview")
+            form.addRow("Preview in:", self.preview_language)
+            self.preview_note = QLabel("")
+            self.preview_note.setWordWrap(True)
+            self.preview_note.setAccessibleName("What was last previewed")
+            form.addRow("", self.preview_note)
 
             self.rate = QSpinBox()
             self.rate.setRange(-10, 10)
@@ -273,6 +293,17 @@ if AVAILABLE:
             self.setTabOrder(self.voice_name, self.rate)
             self.setTabOrder(self.rate, self.engine)
             self.setTabOrder(self.engine, self.model)
+        def preview_voice(self) -> str:
+            """Speak a sample here, in the app, in the language chosen."""
+            language = self.preview_language.currentText().strip() or "english"
+            sample = catalog.sample_for(language)
+            voice = self.voice_name.currentText().strip()
+            if voice:
+                self.context.speaker.apply(voice=voice)
+            self.context.speaker.say(sample)
+            self.preview_note.setText("Preview in " + language + ": " + sample)
+            return sample
+
             self.setTabOrder(self.model, self.provider)
             self.setTabOrder(self.provider, self.name)
             self.setTabOrder(self.name, self.role)
@@ -315,6 +346,7 @@ if AVAILABLE:
             return {
                 "speech_enabled": self.voice.isChecked(),
                 "speech_voice": self.voice_name.currentText().strip(),
+                "speech_voice_language": self.preview_language.currentText().strip(),
                 "speech_rate": int(self.rate.value()),
                 "speech_backend": self.engine.currentText().strip(),
                 "ai_model": self.model.text().strip(),

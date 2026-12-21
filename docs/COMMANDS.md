@@ -177,6 +177,10 @@ Generated from the code with `python tools/make_command_list.py`.
 
 ### Settings
 
+- `preview [language or voice]`
+  Speaks a short sample in a voice, so it can be heard before it is chosen.
+  Also: `sample`, `hear`
+
 - `stop`
   Stops the voice at once, and leaves the words on the screen.
   Also: `shutup`, `silence`
@@ -304,4 +308,4 @@ Generated from the code with `python tools/make_command_list.py`.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 71 commands.
+Total: 72 commands.

@@ -98,7 +98,7 @@ class SetupTests(unittest.TestCase):
 
     def test_a_bad_number_changes_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, _output, _scripted = make_context(tmp, answers=["1", "9"])
+            context, _output, _scripted = make_context(tmp, answers=["1", "99"])
             result = dispatch("setup", [], context)
             self.assertEqual(str(context.config.get("ai_model") or ""), "")
         self.assertIn("not one of the numbers", result.text)

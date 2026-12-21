@@ -353,3 +353,33 @@ class HelpMenuTests(unittest.TestCase):
             self.assertIn("Licence", joined)
             self.assertIn("Privacy", joined)
             self.assertEqual(win.action_feedback.shortcut().toString(), "Ctrl+H")
+
+
+@needs_window
+class VoicePreviewTests(unittest.TestCase):
+    def test_the_settings_have_a_preview_button_and_a_language_list(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            dialog = window.SettingsDialog(win, context)
+            self.assertTrue(dialog.preview_button.text())
+            self.assertTrue(dialog.preview_button.accessibleName())
+            self.assertIn("hindi", [dialog.preview_language.itemText(i)
+                                    for i in range(dialog.preview_language.count())])
+
+    def test_the_preview_speaks_the_sample_in_that_language_inside_the_app(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            dialog = window.SettingsDialog(win, context)
+            dialog.preview_language.setCurrentText("hindi")
+            with mock.patch.object(context.speaker, "say") as say:
+                said = dialog.preview_voice()
+            say.assert_called_once()
+            self.assertIn("नमस्ते", said)
+
+    def test_the_language_is_saved_with_the_rest_of_the_settings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            dialog = window.SettingsDialog(win, context)
+            dialog.preview_language.setCurrentText("bengali")
+            self.assertEqual(dialog.save(), [])
+        self.assertEqual(context.config.get("speech_voice_language"), "bengali")
