@@ -111,6 +111,12 @@ if AVAILABLE:
             self.role.setAccessibleName("What you mostly do here")
             form.addRow("What you mostly do:", self.role)
 
+            self.role_note = QLabel(roles.ROLES.get(roles.role_of(self.config), ""))
+            self.role_note.setWordWrap(True)
+            form.addRow("", self.role_note)
+            self.role.currentTextChanged.connect(self._role_changed)
+
+
             self.fallback = QComboBox()
             self.fallback.addItem("none")
             for name in ai.PROVIDERS:
@@ -124,11 +130,6 @@ if AVAILABLE:
             self.fallback_model.setAccessibleName("Model to use through that provider")
             self.fallback_model.setPlaceholderText("leave empty for the provider's default")
             form.addRow("Model there:", self.fallback_model)
-
-            self.role_note = QLabel(roles.ROLES.get(roles.role_of(self.config), ""))
-            self.role_note.setWordWrap(True)
-            form.addRow("", self.role_note)
-            self.role.currentTextChanged.connect(self._role_changed)
 
             self.microphone = QCheckBox("Microphone on")
             self.microphone.setChecked(bool(self.config.get("microphone_enabled", True)))
