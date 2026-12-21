@@ -7,10 +7,10 @@ Regenerate this list with `python tools/make_manifest.py`.
 
 - .gitignore (22 lines, 236 bytes): Files Git must never upload: caches, build output, and the settings the assistant writes.
 - All-in-One-Assistant-Pro.spec (42 lines, 811 bytes)
-- CHANGELOG.md (759 lines, 36251 bytes): What changed in each version.
+- CHANGELOG.md (768 lines, 36548 bytes): What changed in each version.
 - CONTRIBUTING.md (99 lines, 3578 bytes): The rules for changes, and how to add a command.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
-- MANIFEST.md (123 lines, 8309 bytes): This file list.
+- MANIFEST.md (123 lines, 8310 bytes): This file list.
 - PRIVACY.md (74 lines, 3222 bytes)
 - README.md (1294 lines, 57164 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
 - ROADMAP.md (114 lines, 6655 bytes)
@@ -99,7 +99,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/test_install.py (178 lines, 7657 bytes)
 - tests/test_menu.py (226 lines, 11138 bytes): Tests for the settings screen and the voice list.
 - tests/test_nlu.py (210 lines, 8916 bytes): Tests for the sentence layer.
-- tests/test_openclo.py (373 lines, 18089 bytes)
+- tests/test_openclo.py (373 lines, 18102 bytes)
 - tests/test_registry.py (85 lines, 3521 bytes): Tests for the registry and the line parser.
 - tests/test_repeat.py (74 lines, 3061 bytes): Tests for repeating the last answer, and for the sentence list.
 - tests/test_report.py (90 lines, 3962 bytes)
@@ -120,4 +120,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_command_list.py (39 lines, 1179 bytes): Rebuilds the command list in README.md and docs/COMMANDS.md from the code.
 - tools/make_manifest.py (134 lines, 7682 bytes): Rebuilds this file.
 
-Total: 96 files, 17737 lines.
+Total: 96 files, 17746 lines.

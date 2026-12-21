@@ -4,6 +4,15 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 4.2.1 - 2026-12-21
+
+### Fixed
+
+- A test of the OpenClaw install line asked for the Linux command on every
+  system, so the Windows build failed on it while the program itself was
+  right. It now checks the command that belongs to the system it is running
+  on. Nothing in the program changed.
+
 ## 4.2.0 - 2026-12-21
 
 ### Added

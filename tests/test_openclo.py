@@ -310,7 +310,7 @@ class ConnectTests(unittest.TestCase):
                     result = dispatch("openclo", ["connect"], context)
         joined = "\n".join(output)
         self.assertIn("https://openclaw.ai/install", joined)
-        self.assertIn("install.sh", joined)
+        self.assertIn(openclo.install_command(), joined)
         self.assertFalse(result.ok)
         self.assertIn("Nothing was installed", result.text)
         installer.assert_not_called()
