@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 from typing import List, Optional, Tuple
 
+from .. import proc
 from .. import skills, winutil
 from ..registry import registry
 from ..result import fail, ok
@@ -183,7 +184,7 @@ def describe(path_text: str, command: List[str], sentence: str) -> str:
 def run(command: List[str], timeout: float = 1800.0) -> Tuple[int, str]:
     """Run the command with no shell, and return the exit code and its output."""
     try:
-        done = subprocess.run(command, capture_output=True, text=True, timeout=timeout)
+        done = proc.run(command, capture_output=True, text=True, timeout=timeout)
     except FileNotFoundError:
         return 127, "The program " + command[0] + " was not found on this computer."
     except subprocess.TimeoutExpired:

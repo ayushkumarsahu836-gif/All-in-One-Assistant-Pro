@@ -11,6 +11,7 @@ import subprocess
 from pathlib import Path
 from typing import List, Optional, Tuple
 
+from .. import proc
 from .. import winutil
 from ..registry import registry
 from ..result import fail, ok
@@ -269,7 +270,7 @@ def _processes_with_psutil(limit: int) -> List[Tuple[str, int]]:
 
 
 def _processes_from_tasklist(limit: int) -> List[Tuple[str, int]]:
-    done = subprocess.run(
+    done = proc.run(
         ["tasklist", "/fo", "csv", "/nh"], capture_output=True, text=True, timeout=20
     )
     rows: List[Tuple[str, int]] = []
@@ -287,7 +288,7 @@ def _processes_from_tasklist(limit: int) -> List[Tuple[str, int]]:
 
 
 def _processes_from_ps(limit: int) -> List[Tuple[str, int]]:
-    done = subprocess.run(
+    done = proc.run(
         ["ps", "-eo", "rss=,comm="], capture_output=True, text=True, timeout=20
     )
     rows: List[Tuple[str, int]] = []
@@ -342,7 +343,7 @@ def wifi_state() -> Optional[str]:
     """The name of the Wi-Fi network in use, or None when it cannot be told."""
     try:
         if winutil.is_windows():
-            done = subprocess.run(
+            done = proc.run(
                 ["netsh", "wlan", "show", "interfaces"], capture_output=True, text=True, timeout=15
             )
             ssid = ""
@@ -364,7 +365,7 @@ def wifi_state() -> Optional[str]:
         for command in (["iwgetid", "-r"], ["nmcli", "-t", "-f", "active,ssid", "dev", "wifi"]):
             if shutil.which(command[0]) is None:
                 continue
-            done = subprocess.run(command, capture_output=True, text=True, timeout=10)
+            done = proc.run(command, capture_output=True, text=True, timeout=10)
             for line in done.stdout.splitlines():
                 text = line.strip()
                 if text.startswith("yes:"):

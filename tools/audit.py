@@ -125,6 +125,20 @@ def check_help_text() -> None:
             finding("command " + command.name + " has no usage line")
 
 
+def check_no_stray_processes() -> None:
+    """Every child process goes through assistant/proc.py, which hides the window."""
+    for path in sorted((ROOT / "assistant").rglob("*.py")):
+        if path.name == "proc.py":
+            continue
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            if line.strip().startswith("#"):
+                continue
+            for pattern in ("subprocess.run(", "subprocess.Popen(", "os.system(", "shell=True"):
+                if pattern in line:
+                    finding("starts a process outside assistant/proc.py: "
+                            + str(path.relative_to(ROOT)) + ":" + str(number))
+
+
 def main() -> int:
     check_compiles()
     check_unused_imports()
@@ -132,6 +146,7 @@ def main() -> int:
     check_command_count()
     check_shortcuts()
     check_help_text()
+    check_no_stray_processes()
     if FINDINGS:
         print("Found " + str(len(FINDINGS)) + " thing(s):")
         for item in FINDINGS:

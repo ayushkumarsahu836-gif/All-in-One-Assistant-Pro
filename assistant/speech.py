@@ -16,6 +16,7 @@ import threading
 import wave
 from typing import List, Optional, Tuple
 
+from . import proc
 from . import winutil
 
 
@@ -189,7 +190,7 @@ class CommandBackend(Backend):
         if not self.available:
             raise RuntimeError(self.problem)
         try:
-            done = subprocess.run(
+            done = proc.run(
                 self.command(text),
                 input=text if self.use_stdin else None,
                 capture_output=True,
@@ -261,7 +262,7 @@ class PiperBackend(Backend):
             args = [self.path, "--model", self.model, "--output_file", path]
             length = max(0.5, min(2.0, 1.0 + self.rate * 0.05))
             args += ["--length_scale", str(round(1.0 / length, 3))]
-            done = subprocess.run(args, input=text, capture_output=True, text=True, timeout=600)
+            done = proc.run(args, input=text, capture_output=True, text=True, timeout=600)
             if done.returncode != 0:
                 raise RuntimeError("Piper exited with " + str(done.returncode))
             play_wav(path, self.volume)
@@ -335,7 +336,7 @@ class PicoBackend(Backend):
         handle, path = tempfile.mkstemp(suffix=".wav", prefix="assistant-pico-")
         os.close(handle)
         try:
-            done = subprocess.run(
+            done = proc.run(
                 [self.path, "-l", self.voice, "-w", path, text],
                 capture_output=True, text=True, timeout=600,
             )
@@ -403,7 +404,7 @@ def play_wav(path: str, volume: int = 100) -> None:
     for player in ("afplay", "aplay", "paplay"):
         exe = shutil.which(player)
         if exe:
-            subprocess.run([exe, path], capture_output=True, timeout=600)
+            proc.run([exe, path], capture_output=True, timeout=600)
             return
     raise RuntimeError("no program was found to play the sound")
 

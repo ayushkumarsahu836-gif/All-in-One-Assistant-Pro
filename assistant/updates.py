@@ -13,6 +13,7 @@ import urllib.error
 import urllib.request
 from typing import Any, Callable, Optional, Tuple
 
+from . import proc
 from . import __version__
 
 REPO = "ayushkumarsahu836-gif/All-in-One-Assistant-Pro"
@@ -240,13 +241,12 @@ def download(url: str, destination: str, expected_size: int = 0,
 
 def install(setup_path: str) -> str:
     """Run the setup file that was just downloaded. Only ever after a yes."""
-    import subprocess
     import sys
 
     if not sys.platform.startswith("win"):
         raise UpdateError("the setup file can only be run on Windows")
     try:
-        subprocess.Popen([setup_path, "/SILENT", "/CLOSEAPPLICATIONS", "/NORESTART"])
+        proc.popen([setup_path, "/SILENT", "/CLOSEAPPLICATIONS", "/NORESTART"])
     except OSError as exc:
         raise UpdateError("the setup file could not be started: " + str(exc)) from None
     return "The new version is installing itself now. This copy can be closed."

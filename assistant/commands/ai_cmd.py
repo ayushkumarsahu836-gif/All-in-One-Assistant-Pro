@@ -6,6 +6,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from .. import proc
 from .. import ai, catalog, modeltools, roles
 from ..registry import registry
 from ..result import fail, ok
@@ -237,7 +238,7 @@ def cmd_code(ctx, args):
     if editor:
         if ctx.confirm("Open it in Visual Studio Code now?"):
             try:
-                subprocess.run([editor, str(target)], capture_output=True, timeout=60)
+                proc.run([editor, str(target)], capture_output=True, timeout=60)
             except (OSError, subprocess.SubprocessError) as exc:
                 said.append("VS Code could not be started: " + str(exc))
             else:

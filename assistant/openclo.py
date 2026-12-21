@@ -35,6 +35,8 @@ import urllib.error
 import urllib.request
 from typing import Any, Dict, List
 
+from . import proc
+
 DOCS = "https://docs.openclaw.ai"
 DEFAULT_PORT = 18789
 PROGRAM = "openclaw"
@@ -77,7 +79,7 @@ def version(path: str = "") -> str:
     if not exe:
         return ""
     try:
-        done = subprocess.run([exe, "--version"], capture_output=True, text=True, timeout=20)
+        done = proc.run([exe, "--version"], capture_output=True, text=True, timeout=20)
     except (OSError, subprocess.SubprocessError):
         return ""
     text = (done.stdout or done.stderr or "").strip().splitlines()
@@ -250,7 +252,7 @@ def _run(arguments: List[str], timeout: float = 60.0) -> Tuple[int, str, str]:
             "It is a separate program you install yourself: " + DOCS + "/install"
         )
     try:
-        done = subprocess.run([exe] + arguments, capture_output=True, text=True, timeout=timeout)
+        done = proc.run([exe] + arguments, capture_output=True, text=True, timeout=timeout)
     except (OSError, subprocess.SubprocessError) as exc:
         raise OpenClawError("the openclaw program could not be run: " + str(exc)) from None
     return done.returncode, done.stdout or "", done.stderr or ""
@@ -343,7 +345,7 @@ def install(timeout: float = 900.0) -> Tuple[bool, str]:
     else:
         arguments = ["bash", "-lc", command]
     try:
-        done = subprocess.run(arguments, capture_output=True, text=True, timeout=timeout)
+        done = proc.run(arguments, capture_output=True, text=True, timeout=timeout)
     except (OSError, subprocess.SubprocessError) as exc:
         return False, "the installer could not be started: " + str(exc)
     said = " ".join(((done.stdout or "") + " " + (done.stderr or "")).split())

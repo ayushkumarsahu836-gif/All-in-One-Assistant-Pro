@@ -14,6 +14,8 @@ import tempfile
 import webbrowser
 from typing import Optional, Sequence, Tuple
 
+from . import proc
+
 URL_PREFIXES = ("http://", "https://", "mailto:", "www.")
 
 
@@ -33,16 +35,10 @@ def run_powershell(script: str, timeout: int = 30) -> Tuple[int, str, str]:
     """Run a fixed PowerShell script. Returns (return code, stdout, stderr)."""
     if not is_windows():
         return 1, "", "PowerShell is only available on Windows."
-    exe = shutil.which("powershell") or shutil.which("pwsh")
-    if not exe:
+    if not (shutil.which("powershell") or shutil.which("pwsh")):
         return 1, "", "PowerShell was not found on this machine."
     try:
-        done = subprocess.run(
-            [exe, "-NoProfile", "-NonInteractive", "-Command", script],
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-        )
+        done = proc.powershell(script, timeout=timeout, capture_output=True, text=True)
     except (OSError, subprocess.SubprocessError) as exc:
         return 1, "", str(exc)
     return done.returncode, done.stdout.strip(), done.stderr.strip()
@@ -91,7 +87,7 @@ def copy_text(text: str) -> Tuple[bool, str]:
         return False, "there was nothing to copy"
     if is_windows():
         try:
-            done = subprocess.run(["clip"], input=body, text=True, timeout=15)
+            done = proc.run(["clip"], input=body, text=True, timeout=15)
         except (OSError, subprocess.SubprocessError):
             return False, "the clipboard program could not be started"
         if done.returncode == 0:
@@ -103,7 +99,7 @@ def copy_text(text: str) -> Tuple[bool, str]:
             continue
         command = [found, "-selection", "clipboard"] if program == "xclip" else [found]
         try:
-            done = subprocess.run(command, input=body, text=True, timeout=15)
+            done = proc.run(command, input=body, text=True, timeout=15)
         except (OSError, subprocess.SubprocessError):
             continue
         if done.returncode == 0:
@@ -138,7 +134,7 @@ def open_target(target: str) -> Tuple[bool, str]:
     if not opener:
         return False, "No file opener is available on this machine."
     try:
-        subprocess.Popen([opener, expanded], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        proc.popen([opener, expanded], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except OSError as exc:
         return False, "Could not start the opener: " + str(exc)
     return True, "Opening " + expanded
@@ -149,7 +145,7 @@ def start_process(args: Sequence[str]) -> Tuple[bool, str]:
     if not args:
         return False, "No program was named."
     try:
-        subprocess.Popen(list(args), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        proc.popen(list(args), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except FileNotFoundError:
         return False, "That program is not installed on this machine: " + args[0]
     except OSError as exc:
