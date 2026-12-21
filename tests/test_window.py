@@ -325,3 +325,18 @@ class OpeningCleanlyTests(unittest.TestCase):
             download.assert_called_once()
             install.assert_called_once()
             self.assertTrue(str(install.call_args[0][0]).endswith("setup.exe"))
+
+
+class QtFallbackTests(unittest.TestCase):
+    """The window works through Qt6 or Qt5, whichever this machine has."""
+
+    def test_the_module_says_which_qt_it_found(self):
+        self.assertIn(window.QT_MAJOR, (5, 6))
+
+    def test_the_import_chain_falls_back_to_qt5(self):
+        import pathlib
+
+        source = pathlib.Path(window.__file__).read_text(encoding="utf-8")
+        self.assertIn("PySide6", source)
+        self.assertIn("PySide2", source)
+        self.assertLess(source.index("PySide6"), source.index("PySide2"))

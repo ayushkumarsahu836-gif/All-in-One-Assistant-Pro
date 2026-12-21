@@ -12,13 +12,21 @@ Windows exposes them to NVDA and JAWS the way it exposes any other application.
 """
 from __future__ import annotations
 
+import os
 import pathlib
 import sys
 import tempfile
 import threading
 from typing import List, Optional
 
+#: Which Qt this copy is using: 6 through PySide6, or 5 through PySide2.
+#: PySide6 has no 32-bit Windows package, and PySide2 does, which is how a
+#: 32-bit Windows machine gets a real window instead of a console.
+QT_MAJOR = 0
+
 try:
+    if os.environ.get("AIO_FORCE_QT5"):
+        raise ImportError("Qt5 was asked for")
     from PySide6.QtCore import Qt, QTimer, Signal
     from PySide6.QtGui import QAction, QKeySequence
     from PySide6.QtWidgets import (
@@ -27,10 +35,25 @@ try:
         QMainWindow, QMessageBox, QPushButton, QSpinBox, QTextEdit, QVBoxLayout,
         QWidget,
     )
-
+    QT_MAJOR = 6
     AVAILABLE = True
 except Exception:  # no toolkit on this machine: the console still works
     AVAILABLE = False
+
+if not AVAILABLE:
+    try:  # Qt5: the only window toolkit with a 32-bit Windows package
+        from PySide2.QtCore import Qt, QTimer, Signal
+        from PySide2.QtGui import QKeySequence
+        from PySide2.QtWidgets import (
+            QAction, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
+            QFormLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget,
+            QListWidgetItem, QMainWindow, QMessageBox, QPushButton, QSpinBox,
+            QTextEdit, QVBoxLayout, QWidget,
+        )
+        QT_MAJOR = 5
+        AVAILABLE = True
+    except Exception:  # neither toolkit: the console still works
+        AVAILABLE = False
 
 from . import __version__, ai, catalog, listening, roles, speech, updates, winutil
 from .config import Config

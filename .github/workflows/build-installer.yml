@@ -35,12 +35,15 @@ jobs:
           - arch: x64
             python-arch: x64
             artifact: win-x64
+            python: "3.12"
             window: "yes"
           - arch: x86
             python-arch: x86
             artifact: win-x86
-            # PySide6 has no 32-bit Windows build, so this one is the console.
-            window: "no"
+            # PySide6 has no 32-bit Windows package. PySide2 (Qt5) does, up to
+            # Python 3.10, so the 32-bit build is a window too.
+            python: "3.10"
+            window: "yes"
     runs-on: windows-latest
     steps:
       - name: Get the code
@@ -49,7 +52,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
           architecture: ${{ matrix.python-arch }}
 
       - name: Read the version from the code
@@ -69,10 +72,23 @@ jobs:
         shell: pwsh
         run: python -m pip install --upgrade pyinstaller
 
-      - name: Install the window toolkit on the 64-bit build
+      - name: Install the window toolkit, Qt6 on 64-bit and Qt5 on 32-bit
         if: matrix.window == 'yes'
         shell: pwsh
-        run: python -m pip install --upgrade pyside6-essentials
+        run: |
+          if ("${{ matrix.arch }}" -eq "x86") {
+            python -m pip install --upgrade "pyside2==5.15.2.1"
+          } else {
+            python -m pip install --upgrade pyside6-essentials
+          }
+
+      - name: Check the window toolkit is present on this architecture
+        if: matrix.window == 'yes'
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python -c "from assistant import window; print('Qt major:', window.QT_MAJOR, 'available:', window.AVAILABLE); assert window.AVAILABLE, 'no window toolkit'; assert window.QT_MAJOR in (5, 6)"
 
       - name: Build the windowed exe
         if: matrix.window == 'yes'
@@ -83,16 +99,7 @@ jobs:
           --name All-in-One-Assistant-Pro
           --windowed main.py
 
-      - name: Build the console exe for 32-bit Windows
-        if: matrix.window != 'yes'
-        shell: pwsh
-        run: >
-          python -m PyInstaller --noconfirm --clean --onefile
-          --collect-submodules assistant
-          --name All-in-One-Assistant-Pro --console main.py
-
       - name: Check the exe opens as a window and not a console
-        if: matrix.window == 'yes'
         shell: pwsh
         run: |
           $path = "dist\All-in-One-Assistant-Pro.exe"
