@@ -170,6 +170,37 @@ REQUIREMENTS = {
     "gemini-4-neon": ("none: it runs at Google", "none", "none", "remote", "Gemini"),
     "gemini-helium": ("none: it runs at Google", "none", "none", "remote", "Gemini"),
     "your_model": ("whatever that gateway needs", "none", "none", "remote", "your own gateway"),
+    # Meta's Llama range, all of it, so nobody has to guess which one is meant.
+    "llama3.2:3b": ("about 4 GB", "about 2 GB", "no GPU or NPU needed", "local", ""),
+    "llama3.1:8b": ("about 8 GB", "about 5 GB", "a GPU helps", "local or remote", "Ollama, or any provider serving Llama"),
+    "llama3.1:70b": ("about 48 GB", "about 40 GB", "a workstation GPU", "remote", "OpenRouter, or a provider serving Llama"),
+    "llama3.3:70b": ("about 48 GB", "about 43 GB", "a workstation GPU", "remote", "OpenRouter, or a provider serving Llama"),
+    # Google's Gemma range.
+    "gemma2:2b": ("about 4 GB", "about 1.6 GB", "no GPU or NPU needed", "local", ""),
+    "gemma2:9b": ("about 8 GB", "about 5.5 GB", "a GPU helps", "local or remote", "Ollama, Gemini or OpenRouter"),
+    "gemma2:27b": ("about 20 GB", "about 16 GB", "a GPU helps a lot", "remote or local", "Ollama, Gemini or OpenRouter"),
+    "gemma3:4b": ("about 6 GB", "about 3.3 GB", "no GPU needed, one helps", "local", ""),
+    "gemma3:12b": ("about 10 GB", "about 8 GB", "a GPU helps", "local or remote", "Ollama, Gemini or OpenRouter"),
+    "gemma3:27b": ("about 20 GB", "about 17 GB", "a GPU helps a lot", "remote or local", "Ollama, Gemini or OpenRouter"),
+    # Alibaba's Qwen range: small enough for a laptop at the bottom, huge at the top.
+    "qwen2.5:0.5b": ("about 1 GB", "about 400 MB", "no GPU or NPU needed", "local", ""),
+    "qwen2.5:3b": ("about 4 GB", "about 2 GB", "no GPU or NPU needed", "local", ""),
+    "qwen2.5:7b": ("about 8 GB", "about 4.7 GB", "a GPU helps", "local or remote", "Ollama, OpenRouter or DeepInfra"),
+    "qwen2.5:14b": ("about 16 GB", "about 9 GB", "a GPU helps a lot", "remote or local", "Ollama or OpenRouter"),
+    "qwen2.5:32b": ("about 24 GB", "about 20 GB", "a workstation GPU", "remote or local", "Ollama or OpenRouter"),
+    "qwen2.5:72b": ("about 48 GB", "about 47 GB", "several GPUs", "remote", "OpenRouter or DeepInfra"),
+    # Mistral, including Mixtral.
+    "mistral:7b": ("about 8 GB", "about 4.1 GB", "a GPU helps", "local or remote", "Ollama or OpenRouter"),
+    "mixtral:8x7b": ("about 48 GB", "about 26 GB", "two workstation GPUs", "remote", "OpenRouter, or a provider serving Mixtral"),
+    "mistral-nemo:12b": ("about 12 GB", "about 7 GB", "a GPU helps", "local or remote", "Ollama or OpenRouter"),
+    # DeepSeek, the reasoning models people ask for by name.
+    "deepseek-r1:1.5b": ("about 3 GB", "about 1.1 GB", "no GPU or NPU needed", "local", ""),
+    "deepseek-r1:8b": ("about 8 GB", "about 4.9 GB", "a GPU helps", "local or remote", "Ollama or OpenRouter"),
+    "deepseek-r1:32b": ("about 24 GB", "about 20 GB", "a workstation GPU", "remote or local", "Ollama or OpenRouter"),
+    "deepseek-v3": ("a server's worth", "about 400 GB", "several server GPUs", "remote", "OpenRouter or DeepSeek's own API"),
+    # Microsoft's Phi, which fits small machines better than most.
+    "phi3.5:3.8b": ("about 6 GB", "about 2.2 GB", "no GPU or NPU needed", "local", ""),
+    "phi4:14b": ("about 16 GB", "about 9 GB", "a GPU helps a lot", "local or remote", "Ollama or OpenRouter"),
 }
 
 #: The models a normal laptop can run, smallest first, with the command that
@@ -185,6 +216,22 @@ SMALL_LOCAL = (
      "ollama pull nemotron-3.5-bolt-e4b"),
     ("gemma4:12b", "Gemma 4 12B, about 8 GB",
      "ollama pull gemma4:12b"),
+    ("qwen2.5:0.5b", "Qwen 2.5 0.5B, about 400 MB - the smallest one here",
+     "ollama pull qwen2.5:0.5b"),
+    ("qwen2.5:3b", "Qwen 2.5 3B, about 2 GB",
+     "ollama pull qwen2.5:3b"),
+    ("gemma2:2b", "Gemma 2 2B, about 1.6 GB",
+     "ollama pull gemma2:2b"),
+    ("llama3.1:8b", "Llama 3.1 8B, about 5 GB",
+     "ollama pull llama3.1:8b"),
+    ("mistral:7b", "Mistral 7B, about 4.1 GB",
+     "ollama pull mistral:7b"),
+    ("phi3.5:3.8b", "Phi 3.5 3.8B, about 2.2 GB",
+     "ollama pull phi3.5:3.8b"),
+    ("deepseek-r1:1.5b", "DeepSeek R1 1.5B, about 1.1 GB",
+     "ollama pull deepseek-r1:1.5b"),
+    ("deepseek-r1:8b", "DeepSeek R1 8B, about 4.9 GB",
+     "ollama pull deepseek-r1:8b"),
 )
 
 
@@ -255,7 +302,52 @@ VOICE_MODELS = (
      "fast on a CPU and multilingual, which makes it a good next one to wire"),
     ("Parler-TTS", "English mainly", "not wired",
      "a description controls the voice; heavy for a small laptop"),
+    ("Microsoft Hemant and Kalpana", "Hindi", "ready",
+     "the Hindi voices that come with Windows, through the Windows voice engine"),
+    ("Microsoft David, Zira and Mark", "English, and other languages Windows adds", "ready",
+     "the English voices that come with Windows"),
+    ("macOS voices, including Lekha", "English and Hindi among many", "ready",
+     "the voices built into macOS, through its own speech engine"),
+    ("Speech Dispatcher voices", "whatever the desktop has installed", "ready",
+     "the Linux desktop voice, which speaks Hindi when a Hindi voice is installed"),
+    ("MMS (Meta Massively Multilingual Speech)", "over 1,100 languages, Hindi among them", "not wired",
+     "the widest language list of any open model; it needs PyTorch and a few gigabytes"),
+    ("VITS and YourTTS", "Hindi, English and many others, with voice cloning", "not wired",
+     "the models behind Coqui TTS; YourTTS clones a voice from a short sample"),
+    ("XTTS-v2 Hindi", "Hindi, English and 15 more", "ready",
+     "reached through Coqui TTS, which is wired, with the XTTS-v2 model files"),
+    ("IndicTTS", "Hindi and the other Indian languages", "not wired",
+     "made for Indian languages, but it needs its own package and setup"),
 )
+
+#: One short sample per language, so a preview says something real in that
+#: language rather than English words in a foreign voice.
+VOICE_SAMPLES = {
+    "hindi": "नमस्ते। मैं आपकी सहायक हूँ, और मैं आपकी मदद के लिए तैयार हूँ।",
+    "english": "Hello. I am your assistant, and I am ready to help.",
+    "spanish": "Hola. Soy tu asistente y estoy listo para ayudarte.",
+    "french": "Bonjour. Je suis votre assistant et je suis prêt à vous aider.",
+    "german": "Hallo. Ich bin dein Assistent und bereit zu helfen.",
+    "portuguese": "Olá. Sou o seu assistente e estou pronto para ajudar.",
+    "chinese": "你好。我是你的助手，我随时准备帮助你。",
+    "japanese": "こんにちは。私はあなたのアシスタントです。お手伝いします。",
+    "korean": "안녕하세요. 저는 당신의 도우미입니다.",
+    "arabic": "مرحبا. أنا مساعدك، وأنا مستعد لمساعدتك.",
+    "russian": "Здравствуйте. Я ваш помощник и готов помочь.",
+    "bengali": "নমস্কার। আমি আপনার সহায়ক, এবং সাহায্য করতে প্রস্তুত।",
+    "tamil": "வணக்கம். நான் உங்கள் உதவியாளர்.",
+    "telugu": "నమస్కారం. నేను మీ సహాయకుడిని.",
+    "marathi": "नमस्कार. मी तुमचा सहाय्यक आहे.",
+    "urdu": "سلام۔ میں آپ کا مددگار ہوں۔",
+    "italian": "Ciao. Sono il tuo assistente e sono pronto ad aiutarti.",
+    "dutch": "Hallo. Ik ben je assistent en ik ben klaar om te helpen.",
+}
+
+
+def sample_for(language: str) -> str:
+    """The short sentence to speak when previewing a voice in that language."""
+    key = (language or "").strip().lower()
+    return VOICE_SAMPLES.get(key, VOICE_SAMPLES["english"])
 
 
 #: engine name -> one line about what it is for.
