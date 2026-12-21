@@ -318,7 +318,55 @@ VOICE_MODELS = (
      "reached through Coqui TTS, which is wired, with the XTTS-v2 model files"),
     ("IndicTTS", "Hindi and the other Indian languages", "not wired",
      "made for Indian languages, but it needs its own package and setup"),
+    ("Qwen-TTS (Qwen2.5-Omni and Qwen3-TTS)", "Chinese, English and more", "not wired",
+     "Alibaba's own speech models, the voice side of Qwen; they need the Qwen package and a GPU"),
+    ("CosyVoice and CosyVoice 2", "Chinese, English, Japanese, Korean and more", "not wired",
+     "Alibaba's open voice model, good at cloning a voice from a short sample"),
+    ("ChatTTS", "Chinese and English", "not wired",
+     "made for conversation; it needs PyTorch and a couple of gigabytes"),
+    ("OpenVoice", "English, Spanish, French, Chinese, Japanese, Korean", "not wired",
+     "clones a tone of voice from a short sample; it needs PyTorch"),
+    ("Fish Speech and Fish Audio", "a dozen languages including Hindi", "not wired",
+     "an open multilingual model with voice cloning"),
+    ("Tortoise TTS", "English mainly", "not wired",
+     "very good quality, very slow; not usable for a conversation yet"),
+    ("Zonos", "English and a few others", "not wired",
+     "an open model with fine control over the voice"),
+    ("Dia", "English mainly", "not wired",
+     "made for dialogue, including laughter and pauses"),
+    ("Kani-TTS", "English, Hindi and other Indian languages", "not wired",
+     "a small open model built for Indian languages"),
 )
+
+#: Every model the app can download and run here, by the name Ollama uses.
+DOWNLOADABLE = tuple(key for key, _label, _command in SMALL_LOCAL)
+
+#: The words used in the table and read out by `models`, one value per model.
+RUNS_DOWNLOAD = "download it here and it runs on this computer"
+RUNS_API = "through an API"
+RUNS_BOTH = "both: download it here, or through an API"
+
+
+RUNS_NEITHER = "neither yet: listed here, but not wired"
+
+
+def how_it_runs(key: str) -> str:
+    """The plain answer to "can this one be downloaded, or does it need an API?"."""
+    name = (key or "").strip().lower()
+    entry = REQUIREMENTS.get(name)
+    downloadable = name in DOWNLOADABLE
+    served = bool(entry[4]) if entry else False
+    local = bool(entry) and "local" in str(entry[3])
+    if downloadable and served:
+        return RUNS_BOTH
+    if downloadable:
+        return RUNS_DOWNLOAD
+    if served:
+        return RUNS_API
+    if local:
+        return RUNS_NEITHER
+    return RUNS_API
+
 
 #: One short sample per language, so a preview says something real in that
 #: language rather than English words in a foreign voice.
@@ -527,7 +575,8 @@ def report(config, timeout: float = ai.MODELS_TIMEOUT) -> str:
     provider = ai.provider_of(config)
     chosen = str(config.get("ai_model") or "").strip()
     source, rows = generation_rows(config, timeout)
-    lines = ["Generation models, for questions and answers. Provider: " + provider
+    lines = ["Generation models, for questions and answers. Each one says how it runs: "
+             "downloaded here, through an API, or both. Provider: " + provider
              + ", which runs " + ("remotely" if WHERE.get(provider, "remote") == "remote"
                                   else "on this computer") + "."]
     if chosen:
@@ -535,6 +584,7 @@ def report(config, timeout: float = ai.MODELS_TIMEOUT) -> str:
     for name, purpose in rows:
         lines.append("  " + name + " - " + purpose)
         lines.append("      " + requirement_line(name))
+        lines.append("      Runs: " + how_it_runs(name))
     if source == "documented":
         note = NO_CONFIRMED_NAMES.get(provider, "")
         if note:
@@ -545,6 +595,12 @@ def report(config, timeout: float = ai.MODELS_TIMEOUT) -> str:
         )
     else:
         lines.append("  The provider gave this list.")
+    lines.append("")
+    lines.append("Every model this assistant knows, and how each one runs. This list is the "
+                 "same whether or not a provider answers:")
+    for key in REQUIREMENTS:
+        lines.append("  " + key + " - " + requirement_line(key))
+        lines.append("      Runs: " + how_it_runs(key))
     lines.append("")
     lines.append("Speech models, for reading answers out loud. These run on this computer.")
     for name, ready, note, reason in speech_rows(

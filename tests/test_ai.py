@@ -1134,3 +1134,41 @@ class AnthropicTests(unittest.TestCase):
         with self.assertRaises(ai.AIError):
             ai.ask("Hello", config)
         self.assertNotIn("sk-ant", ai.mask("sk-ant-abcdefgh"))
+
+
+class HowItRunsTests(unittest.TestCase):
+    """Each model says plainly whether it is downloaded here, an API, or both."""
+
+    def test_the_three_answers_are_given_per_model(self):
+        from assistant import catalog
+
+        self.assertEqual(catalog.how_it_runs("llama3.2:1b"), catalog.RUNS_DOWNLOAD)
+        self.assertEqual(catalog.how_it_runs("llama3.1:8b"), catalog.RUNS_BOTH)
+        self.assertEqual(catalog.how_it_runs("llama3.1:70b"), catalog.RUNS_API)
+        self.assertEqual(catalog.how_it_runs("gemma-4-e2b"), catalog.RUNS_NEITHER)
+
+    def test_every_downloadable_model_says_so(self):
+        from assistant import catalog
+
+        for key, _label, _command in catalog.SMALL_LOCAL:
+            self.assertIn("download", catalog.how_it_runs(key), key)
+
+    def test_the_models_command_always_lists_every_model_with_how_it_runs(self):
+        from assistant import catalog
+
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp)
+            result = dispatch("models", [], context)
+        joined = "\n".join(output) + result.text
+        for key in catalog.REQUIREMENTS:
+            self.assertIn(key, joined)
+        self.assertGreaterEqual(joined.count("Runs:"), len(catalog.REQUIREMENTS))
+
+    def test_the_qwen_voices_are_listed(self):
+        from assistant import catalog
+
+        names = [entry[0] for entry in catalog.VOICE_MODELS]
+        self.assertTrue(any("Qwen" in name for name in names))
+        self.assertTrue(any("CosyVoice" in name for name in names))
+        self.assertTrue(any("Hindi" in entry[1] or "Hindi" in entry[0]
+                            for entry in catalog.VOICE_MODELS))
