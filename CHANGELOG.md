@@ -4,6 +4,31 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.2.0 - 2026-12-21
+
+### Changed
+
+- The microphone is a switch he works: **Microphone off** turns it on,
+  **Microphone on** turns it off, and **Stop** stops listening. While it is on,
+  each phrase is put in the command field and spoken back with the microphone
+  level, and nothing runs until **Send**. Send also ends a capture in progress:
+  it stops the microphone, keeps what was already heard and runs it. A phrase
+  the engine is unsure of is flagged once, and the first Send asks before
+  running it.
+
+### Fixed
+
+- No spoken path answers "I cannot do that" any more. A phrase with no command
+  comes back as what was heard, the nearest commands that do exist, the offer
+  of Dictate, and an offer to add the thing asked for.
+- The reply voice speaks the chosen language: a named voice when one is chosen,
+  otherwise the first installed voice that speaks that language, so Hindi is
+  not read by an English voice. The Windows voice reads its text as UTF-8, so
+  Hindi and other scripts arrive intact instead of as rubbish.
+- A failing voice is no longer switched off silently: it is tried once more
+  with the plain default voice, and if that fails it says what went wrong and
+  leaves the answers on the screen.
+
 ## 6.1.1 - 2026-12-21
 
 ### Fixed

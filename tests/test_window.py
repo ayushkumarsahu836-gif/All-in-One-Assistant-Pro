@@ -137,7 +137,7 @@ class ListeningInTheWindowTests(unittest.TestCase):
             app, context, win = build(tmp)
             win.handle_heard("<stop>")
         self.assertIn("microphone is closed", win.answers.toPlainText())
-        self.assertEqual(win.listen_button.text(), "S&tart listening")
+        self.assertEqual(win.listen_button.text(), "&Microphone off")
 
     def test_a_microphone_that_never_answers_is_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -518,23 +518,7 @@ class CloseAndDictateTests(unittest.TestCase):
         self.assertFalse(window.needs_confirmation("read the time"))
         self.assertFalse(window.needs_confirmation("what is on my to do list"))
 
-    def test_a_changing_phrase_waits_for_a_yes_before_it_runs(self):
-        from assistant import hearing
-
-        with tempfile.TemporaryDirectory() as tmp:
-            app, context, win = build(tmp)
-            ran = []
-            win.run_command = lambda line: ran.append(line)
-            win.handle_audio(hearing.Hearing(text="delete all notes",
-                                             engine=hearing.ENGINE_LOCAL,
-                                             confidence=0.9, level=50))
-            self.assertEqual(ran, [])
-            self.assertEqual(win._pending, "delete all notes")
-            win.handle_audio(hearing.Hearing(text="yes", engine=hearing.ENGINE_LOCAL,
-                                             confidence=0.95, level=50))
-            self.assertEqual(ran, ["delete all notes"])
-
-    def test_a_doubtful_phrase_is_not_run_at_all(self):
+    def test_a_heard_phrase_goes_to_the_command_field_and_runs_nothing(self):
         from assistant import hearing
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -543,6 +527,39 @@ class CloseAndDictateTests(unittest.TestCase):
             win.run_command = lambda line: ran.append(line)
             win.handle_audio(hearing.Hearing(text="read the time",
                                              engine=hearing.ENGINE_LOCAL,
-                                             confidence=0.2, level=50))
+                                             confidence=0.9, level=50))
             self.assertEqual(ran, [])
-            self.assertIn("say it again", win.answers.toPlainText().lower())
+            self.assertEqual(win.command.text(), "read the time")
+            self.assertIn("Press Send", win.answers.toPlainText())
+
+    def test_send_ends_the_capture_and_runs_what_was_heard(self):
+        from assistant import hearing
+
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            ran = []
+            win.run_command = lambda line: ran.append(line)
+            win._listening = True
+            win._stop_listening = None
+            win.handle_audio(hearing.Hearing(text="read the time",
+                                             engine=hearing.ENGINE_LOCAL,
+                                             confidence=0.9, level=50))
+            win.run_typed_command()
+            self.assertEqual(ran, ["read the time"])
+            self.assertFalse(win._listening)
+
+    def test_a_doubtful_phrase_is_sent_only_after_one_warning(self):
+        from assistant import hearing
+
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            ran = []
+            win.run_command = lambda line: ran.append(line)
+            win.handle_audio(hearing.Hearing(text="delete all notes",
+                                             engine=hearing.ENGINE_LOCAL,
+                                             confidence=0.2, level=50))
+            win.run_typed_command()
+            self.assertEqual(ran, [])
+            self.assertIn("not sure", win.answers.toPlainText().lower())
+            win.run_typed_command()
+            self.assertEqual(ran, ["delete all notes"])

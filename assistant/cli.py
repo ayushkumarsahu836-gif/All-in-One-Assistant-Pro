@@ -90,11 +90,13 @@ def dispatch(name: str, args: Sequence[str], context: Context) -> Result:
     """Run one command by name and turn every failure into words."""
     command = registry.get(name)
     if command is None:
-        message = "I do not know the command " + name + "."
+        message = ("I heard \"" + name + "\" and I do not have a command for that yet.")
         suggestions = registry.suggest(name)
         if suggestions:
             message += " Did you mean " + ", ".join(suggestions) + "?"
-        message += " Type help for the list of commands."
+        message += (" Say it again, press Dictate to put the words in the command field. "
+                    "Type help for the list of commands, or tell me what it should do "
+                    "and I will add it.")
         return fail(message)
     try:
         result = command.handler(context, list(args))

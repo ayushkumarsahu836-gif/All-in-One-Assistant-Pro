@@ -33,6 +33,15 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **6.2.0** gives him the flow he asked for: the microphone is a switch he
+  turns on and off, what he says lands in the command field and is spoken back,
+  Stop stops the microphone and Send ends the capture and runs the words.
+  Nothing said out loud runs until Send. Unknown commands no longer refuse:
+  they repeat what was heard, name the nearest commands, offer Dictate and
+  offer to add the thing asked for. The voice speaks the chosen language, reads
+  UTF-8 text so Hindi arrives intact, and reports a failure instead of going
+  quiet.
+
 - **6.1.1** tidies the hearing line in the settings into one sentence when no
   engine is installed yet.
 
@@ -430,12 +439,27 @@ puts the words in the command field, and leaves them there to be checked,
 corrected and sent with Enter; it never runs anything by itself. It is a button
 beside Send, a **Settings** menu item, and Ctrl+Shift+D.
 
-Whichever engine listens, three rules hold. The microphone level and the
-recognised words are shown in the window and spoken out loud. A phrase the
-engine is not sure about is read back as a question and asked for again rather
-than acted on. A phrase that changes something - delete, remove, install, shut
-down, send, type, run, a settings change - is read back and runs only after a
-spoken yes. On a machine with none of the three, `listen` says so in plain
+Nothing the assistant does not understand is answered with "I cannot do that".
+A phrase it has no command for comes back as what it heard, the nearest
+commands it does have, the offer of Dictate, and an offer to add the thing he
+asked for.
+
+The voice is picked to speak the chosen language: a named voice if he chose one,
+otherwise the first installed voice that speaks that language, so Hindi is not
+read out by an English voice. The Windows voice reads its text as UTF-8, so
+Hindi and every other script reach it intact instead of arriving as rubbish.
+When a voice fails, it is tried once more with the plain default voice, and if
+it still fails it says what went wrong and keeps the answers on the screen
+instead of going quiet.
+
+The microphone is a switch he works himself: **Microphone off** turns it on,
+**Microphone on** turns it off, and **Stop** stops listening. While it is on,
+every phrase he says is put in the command field and spoken back, with the
+microphone level beside it, and nothing runs until he presses **Send**. Send
+also ends a capture in progress: it stops the microphone, keeps the words that
+were already heard and runs them. A phrase the engine is less than sure about
+says so once, and the first Send asks before running it; the second Send runs
+it. On a machine with none of the three engines, `listen` says so in plain
 words and leaves you typing.
 
 Said plainly: here, the engines are tested with fakes and the window is

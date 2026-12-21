@@ -616,6 +616,12 @@ if AVAILABLE:
                 "checked, corrected and sent with Enter.")
             self.dictate_button.clicked.connect(self.dictate)
             row.addWidget(self.dictate_button)
+            self.stop_capture = QPushButton("Sto&p")
+            self.stop_capture.setAccessibleName("Stop listening")
+            self.stop_capture.setAccessibleDescription(
+                "Stops the microphone. What was already heard stays in the command field.")
+            self.stop_capture.clicked.connect(self.stop_listening)
+            row.addWidget(self.stop_capture)
             self.stop = QPushButton("S&top speaking")
             self.stop.setAccessibleName("Stop speaking")
             self.stop.clicked.connect(self.stop_speaking)
@@ -633,8 +639,11 @@ if AVAILABLE:
             self.updates_button.setAccessibleName("Check for updates")
             self.updates_button.clicked.connect(self.check_for_updates)
             row.addWidget(self.updates_button)
-            self.listen_button = QPushButton("S&tart listening")
-            self.listen_button.setAccessibleName("Start or stop listening")
+            self.listen_button = QPushButton("&Microphone off")
+            self.listen_button.setAccessibleName("Microphone, on or off")
+            self.listen_button.setAccessibleDescription(
+                "Switches the microphone on and off. While it is on, what you say is put "
+                "in the command field; press Send to run it, or Stop to stop listening.")
             self.listen_button.clicked.connect(self.toggle_listening)
             row.addWidget(self.listen_button)
             self.quit_button = QPushButton("&Close")
@@ -651,6 +660,7 @@ if AVAILABLE:
             self._stop_listening = None
             self._listen_thread = None
             self._pending = ""
+            self._unsure_send = False
             self._dictating = False
             self._shutting_down = False
             self.heard.connect(self.handle_heard)
@@ -672,7 +682,7 @@ if AVAILABLE:
                 return
             self._listening = True
             self._stop_listening = threading.Event()
-            self.listen_button.setText("Stop &listening")
+            self.listen_button.setText("Microphone &on")
             self.level_label.setText("Microphone level: listening")
             self.say(hearing.describe(self.context.config))
             self.show_words(listening.describe_step("open"))
@@ -714,7 +724,7 @@ if AVAILABLE:
                 thread.join(3.0)
             self._listen_thread = None
             if not self._shutting_down:
-                self.listen_button.setText("S&tart listening")
+                self.listen_button.setText("&Microphone off")
                 self.level_label.setText("Microphone level: not listening")
                 self.say(listening.describe_step("closed"))
 
@@ -755,27 +765,18 @@ if AVAILABLE:
                 self.level_label.setText("Microphone level: not listening")
                 return
             words = result.text.strip()
+            self.command.setText(words)
+            self.command.setFocus()
+            self.command.selectAll()
+            self._unsure_send = bool(result.unsure)
             self.show_words(result.describe())
-            self.context.speaker.say("I heard: " + words)
-            if self._pending:
-                waiting = self._pending
-                self._pending = ""
-                if words.strip().lower() in ("yes", "yes do it", "yes please", "haan",
-                                             "haan ji", "confirm"):
-                    self.run_command(waiting)
-                else:
-                    self.say("Cancelled. Nothing was done.")
-                return
+            note = ""
             if result.unsure:
-                self.say("I am not sure I heard that correctly, so nothing has been done. "
-                         "Please say it again, or type it.")
-                return
-            if needs_confirmation(words):
-                self._pending = words
-                self.say("That changes something. Say yes to run: " + words
-                         + ", or anything else to cancel.")
-                return
-            self.run_command(words)
+                note = " I am not sure of that one, so check it."
+                self.show_words("I am not sure of that one, so please check it before sending.")
+            self.context.speaker.say("I heard: " + words + "." + note
+                                     + " Press Send to run it, or Stop to stop listening.")
+            self.show_words("Press Send to run it, or correct the words first.")
 
         def dictate(self) -> None:
             """Listen once, put the words in the command field, and let him send them."""
@@ -940,8 +941,16 @@ if AVAILABLE:
             self.answers.append(words)
 
         def run_typed_command(self) -> None:
+            """Run what is in the command field. Send also ends a capture in progress."""
             line = self.command.text().strip()
             if not line:
+                return
+            if self._listening:
+                self.stop_listening()
+            if self._unsure_send:
+                self._unsure_send = False
+                self.say("I am not sure I heard that correctly. Press Send again to run it, "
+                         "or correct the words first.")
                 return
             self.command.clear()
             self.run_command(line)
@@ -1111,11 +1120,17 @@ if AVAILABLE:
             text, accepted = QInputDialog.getText(None, "The assistant asks", prompt)
             return text if accepted else ""
 
+        chosen_voice = str(config.get("speech_voice") or "").strip()
+        if not chosen_voice:
+            # A named language with no named voice used to mean an English voice
+            # reading Hindi words. Pick a voice that speaks that language.
+            chosen_voice = speech.voice_for_language(
+                str(config.get("speech_voice_language") or "english"))
         speaker = speech.Speaker(
             enabled=bool(config.get("speech_enabled")),
             rate=int(config.get("speech_rate")),
             volume=int(config.get("speech_volume")),
-            voice=str(config.get("speech_voice") or ""),
+            voice=chosen_voice,
             preferred=str(config.get("speech_backend") or ""),
             kokoro_model=str(config.get("kokoro_model") or ""),
             kokoro_voices=str(config.get("kokoro_voices") or ""),

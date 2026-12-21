@@ -192,7 +192,7 @@ class ListenTests(unittest.TestCase):
                 with mock.patch.object(listening, "listen_once", side_effect=lambda *a, **k: next(said)):
                     result = dispatch("listen", [], context)
         joined = "\n".join(output)
-        self.assertIn("I do not know the command", joined)
+        self.assertIn("do not have a command for that yet", joined)
         self.assertTrue(result.ok)
 
     def test_an_empty_phrase_keeps_listening_without_crashing(self):

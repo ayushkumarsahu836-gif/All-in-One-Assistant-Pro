@@ -34,7 +34,7 @@ class RepeatTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             context, output, _scripted = make_context(tmp, answers=["zzzz", "repeat", "exit"])
             cli.run_loop(context)
-        errors = [line for line in output if "do not know the command zzzz" in line]
+        errors = [line for line in output if 'I heard "zzzz"' in line]
         self.assertEqual(len(errors), 2, output)
 
     def test_a_sentence_can_ask_for_it(self):

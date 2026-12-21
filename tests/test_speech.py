@@ -98,7 +98,7 @@ class PowerShellScriptTests(unittest.TestCase):
     def test_the_words_never_reach_the_command_line(self):
         script = self.build()
         self.assertNotIn("hello", script)
-        self.assertIn("Get-Content -Raw -LiteralPath", script)
+        self.assertIn("Get-Content -Raw -Encoding UTF8 -LiteralPath", script)
 
 
 if __name__ == "__main__":

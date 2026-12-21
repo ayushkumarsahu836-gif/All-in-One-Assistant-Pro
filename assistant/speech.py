@@ -856,6 +856,44 @@ def detect_backend(rate: int = 0, volume: int = 100, voice: str = "",
     return NullBackend()
 
 
+#: Words that appear in a Windows voice's name for each language. A chosen voice
+#: that speaks the wrong language is why a reply can sound wrong even when the
+#: voice is working: an English voice reading Hindi words is not a Hindi reply.
+VOICE_LANGUAGE_WORDS = {
+    "hindi": ("hindi", "hemant", "kalpana", "hi-in"),
+    "english": ("english", "david", "zira", "mark", "hazel", "george", "en-in", "en-us",
+                "en-gb"),
+    "bengali": ("bengali", "bangla", "bn-in"),
+    "tamil": ("tamil", "ta-in"),
+    "telugu": ("telugu", "te-in"),
+    "marathi": ("marathi", "mr-in"),
+    "gujarati": ("gujarati", "gu-in"),
+    "kannada": ("kannada", "kn-in"),
+    "malayalam": ("malayalam", "ml-in"),
+    "urdu": ("urdu", "ur-in"),
+    "spanish": ("spanish", "es-es", "es-mx"),
+    "french": ("french", "fr-fr"),
+    "german": ("german", "de-de"),
+    "arabic": ("arabic", "ar-sa"),
+    "chinese": ("chinese", "zh-cn"),
+    "japanese": ("japanese", "ja-jp"),
+    "russian": ("russian", "ru-ru"),
+    "portuguese": ("portuguese", "pt-br"),
+}
+
+
+def voice_for_language(language: str, voices: Optional[List[str]] = None) -> str:
+    """The installed voice that speaks this language, or empty when none does."""
+    words = VOICE_LANGUAGE_WORDS.get((language or "").strip().lower(), ())
+    if not words:
+        return ""
+    for name in (voices if voices is not None else list_voices()):
+        lowered = name.lower()
+        if any(word in lowered for word in words):
+            return name
+    return ""
+
+
 _VOICE_CACHE: Optional[List[str]] = None
 
 
@@ -1001,9 +1039,22 @@ class Speaker:
             except Exception as exc:  # a broken voice must never stop the assistant
                 self._failures += 1
                 self.error = str(exc)
-                if self._failures >= 2:
+                if self._failures == 1:
+                    # The chosen voice may be the trouble rather than the engine:
+                    # try the plain default voice once before saying anything.
+                    try:
+                        self.backend.apply(voice="")
+                        self.backend.speak(item)
+                        self._failures = 0
+                        self.error = None
+                        continue
+                    except Exception as second:
+                        self.error = str(second)
+                        self._failures = 2
+                if self._failures >= 3:
                     self.enabled = False
-                    return
+                    self.error = ("the voice stopped working: " + str(self.error or "")
+                                  + ". The answers are still written on the screen.")
             finally:
                 self._queue.task_done()
                 if self._queue.unfinished_tasks == 0:

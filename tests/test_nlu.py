@@ -157,7 +157,7 @@ class RunLineTests(unittest.TestCase):
             context, _output, _scripted = make_context(tmp)
             result = cli.run_line("shut down the computer", context)
         self.assertFalse(result.ok)
-        self.assertIn("do not know", result.text)
+        self.assertIn("do not have a command for that yet", result.text)
 
     def test_a_search_keeps_its_capitals_and_drops_for(self):
         from unittest import mock

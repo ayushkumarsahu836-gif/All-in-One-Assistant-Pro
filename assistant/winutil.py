@@ -60,7 +60,7 @@ def speak_with_powershell(text: str, rate: int = 0, volume: int = 100, voice: st
         safe_voice = (voice or "").replace("'", "''")
         script = (
             "Add-Type -AssemblyName System.Speech;"
-            "$text = Get-Content -Raw -LiteralPath '" + safe_path + "';"
+            "$text = Get-Content -Raw -Encoding UTF8 -LiteralPath '" + safe_path + "';"
             "$voice = New-Object System.Speech.Synthesis.SpeechSynthesizer;"
             + ("try { $voice.SelectVoice('" + safe_voice + "') } catch { };" if safe_voice else "")
             + "$voice.Rate = " + str(int(rate)) + ";"
