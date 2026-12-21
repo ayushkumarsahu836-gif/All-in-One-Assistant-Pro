@@ -4,6 +4,24 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 3.3.0 - 2026-12-21
+
+### Added
+
+- A social preview card at docs/social-preview.png: 1280 by 640, dark, the name
+  and one line in large type, nothing decorative. GitHub takes it from Settings,
+  then Social preview.
+- The first screen of the README now says what it is, who it is for, how to
+  install it in one line, what works today, and invites a star without begging.
+
+### Changed
+
+- The repository description is "A screen-reader-first voice assistant for
+  Windows, written in Python. Answers in words, speaks them, and asks before it
+  changes anything." Topics now include assistive-technology, blind, jaws,
+  gemma, llama, openai-compatible and beginner-friendly beside the ones already
+  there.
+
 ## 3.2.0 - 2026-12-21
 
 ### Added

@@ -6,12 +6,28 @@
 [![Python 3.9 or newer](https://img.shields.io/badge/python-3.9%2B-blue)](https://www.python.org/)
 [![open issues](https://img.shields.io/github/issues/ayushkumarsahu836-gif/All-in-One-Assistant-Pro)](https://github.com/ayushkumarsahu836-gif/All-in-One-Assistant-Pro/issues)
 
-An all-in-one autonomous assistant for your day-to-day work. You type a
-sentence, it does the thing and says what it did, out loud and on the screen
-at the same time.
+**A screen-reader-first voice assistant for Windows.** Type a sentence, it does
+the thing, and it says what it did out loud and on the screen at the same time.
 
-It is written in Python, it is free, and it is meant to be changed by the
-people who use it.
+It is for people who work by ear: NVDA and JAWS users, and anyone who would
+rather type one short word than hunt through menus. Everything is keyboard only,
+every answer is spoken and printed, and anything that changes the computer asks
+first.
+
+Install it with the Windows setup program from the
+[newest release](https://github.com/ayushkumarsahu836-gif/All-in-One-Assistant-Pro/releases/latest);
+you do not need Python installed. Then type `help`.
+
+What works today: the time and date, battery, disk space, notes, to-dos, timers
+that speak, files and folders, opening programs, calculations, the voice with
+fifteen engines and no key ever, a settings screen, an installer that asks before
+it runs, skills you install with one yes, and `ask` with any of five model
+providers - with eight safe commands a model may run and nothing else. It also
+keeps working when the model does not.
+
+It is written in Python, it is free, and it is meant to be changed by the people
+who use it. If it is useful to you, a star helps other people find it; if it is
+not, the issue tracker is a good place to say why.
 
 ## Why it exists
 
@@ -1056,6 +1072,12 @@ is on the screen before you type INSTALL.
 - SECURITY.md says what the program touches on your computer, and how to report
   a security problem privately.
 - CHANGELOG.md says what changed in each version.
+
+## For whoever maintains this repository
+
+The social preview card is at [docs/social-preview.png](docs/social-preview.png),
+1280 by 640, dark background, the name and one line in large type. GitHub takes
+it from Settings, then Social preview, which has no API; upload that file there.
 
 ## Maintainer and contact
 

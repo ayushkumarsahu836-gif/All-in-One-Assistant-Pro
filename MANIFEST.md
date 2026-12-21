@@ -6,12 +6,12 @@ Regenerate this list with `python tools/make_manifest.py`.
 ## Top level
 
 - .gitignore (22 lines, 236 bytes): Files Git must never upload: caches, build output, and the settings the assistant writes.
-- CHANGELOG.md (549 lines, 26248 bytes): What changed in each version.
+- CHANGELOG.md (567 lines, 26956 bytes): What changed in each version.
 - CONTRIBUTING.md (99 lines, 3578 bytes): The rules for changes, and how to add a command.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
-- MANIFEST.md (114 lines, 7868 bytes): This file list.
+- MANIFEST.md (115 lines, 7919 bytes): This file list.
 - PRIVACY.md (74 lines, 3222 bytes)
-- README.md (1084 lines, 45545 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
+- README.md (1106 lines, 46827 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
 - ROADMAP.md (86 lines, 4771 bytes)
 - SECURITY.md (45 lines, 1911 bytes)
 - build_exe.bat (53 lines, 1322 bytes): Builds All-in-One-Assistant-Pro.exe with PyInstaller on Windows.
@@ -75,6 +75,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - docs/PUSH-TO-GITHUB.md (96 lines, 3553 bytes): How to publish the project on GitHub, with the keyboard.
 - docs/README.md (22 lines, 955 bytes)
 - docs/TESTING.md (222 lines, 13462 bytes): What has been tested, what has not, and how to check the Windows parts.
+- docs/social-preview.png (149 lines, 42596 bytes)
 
 ## installer/
 
@@ -111,4 +112,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_command_list.py (39 lines, 1179 bytes): Rebuilds the command list in README.md and docs/COMMANDS.md from the code.
 - tools/make_manifest.py (134 lines, 7682 bytes): Rebuilds this file.
 
-Total: 87 files, 15097 lines.
+Total: 88 files, 15287 lines.
