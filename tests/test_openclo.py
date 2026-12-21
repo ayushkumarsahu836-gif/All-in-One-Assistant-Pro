@@ -196,16 +196,19 @@ class AskTests(GatewayTestCase):
 
 
 class NothingIsInstalledTests(unittest.TestCase):
-    def test_the_bridge_never_installs_or_downloads_anything(self):
+    def test_the_only_installer_it_knows_is_openclaws_own_documented_one(self):
         source = pathlib.Path(openclo.__file__).read_text(encoding="utf-8")
-        for forbidden in ("pip install", "npm install", "curl ", "install.sh",
-                          "openclaw onboard", "subprocess.run([exe, \"install\""):
+        self.assertIn("https://openclaw.ai/install.sh", source)
+        self.assertIn("https://openclaw.ai/install.ps1", source)
+        for forbidden in ("pip install", "npm install", "openclaw onboard"):
             self.assertNotIn(forbidden, source)
 
-    def test_it_only_ever_talks_to_the_loopback_address(self):
+    def test_it_only_ever_talks_to_the_loopback_address_or_openclaws_own_site(self):
         source = pathlib.Path(openclo.__file__).read_text(encoding="utf-8")
         self.assertNotIn("http://", source.replace("http://127.0.0.1", ""))
-        self.assertNotIn("https://", source.replace("https://docs.openclaw.ai", ""))
+        for url in ("https://docs.openclaw.ai", "https://openclaw.ai"):
+            source = source.replace(url, "")
+        self.assertNotIn("https://", source)
 
     def test_the_token_is_only_read_from_the_settings_or_the_environment(self):
         source = pathlib.Path(openclo.__file__).read_text(encoding="utf-8")
@@ -295,6 +298,75 @@ class SendCommandTests(unittest.TestCase):
             result = dispatch("openclo", ["send", "telegram"], context)
         self.assertFalse(result.ok)
         self.assertIn("openclo send telegram", result.text)
+
+
+
+class ConnectTests(unittest.TestCase):
+    def test_the_documented_install_command_is_shown_and_nothing_runs_without_yes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp, answers=["no"])
+            with mock.patch.object(openclo, "program", return_value=""):
+                with mock.patch.object(openclo, "install") as installer:
+                    result = dispatch("openclo", ["connect"], context)
+        joined = "\n".join(output)
+        self.assertIn("https://openclaw.ai/install", joined)
+        self.assertIn("install.sh", joined)
+        self.assertFalse(result.ok)
+        self.assertIn("Nothing was installed", result.text)
+        installer.assert_not_called()
+
+    def test_a_yes_runs_the_installer_once(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp, answers=["yes"])
+            with mock.patch.object(openclo, "program", side_effect=["", ""]):
+                with mock.patch.object(openclo, "install", return_value=(True, "done")) as installer:
+                    result = dispatch("openclo", ["connect"], context)
+        installer.assert_called_once()
+        self.assertFalse(result.ok)
+        self.assertIn("still not found", result.text)
+
+    def test_a_running_gateway_is_reported_with_its_channels(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            with mock.patch.object(openclo, "program", return_value="/usr/bin/openclaw"):
+                with mock.patch.object(openclo, "gateway_status", return_value=(True, "Runtime: running")):
+                    with mock.patch.object(openclo, "channel_status", return_value=(["telegram"], "ok")):
+                        result = dispatch("openclo", ["connect"], context)
+        self.assertTrue(result.ok)
+        self.assertIn("gateway is running", result.text)
+        self.assertIn("telegram", result.text)
+        self.assertIn("QR code", result.text)
+
+    def test_starting_the_gateway_needs_its_own_yes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp, answers=["no"])
+            with mock.patch.object(openclo, "program", return_value="/usr/bin/openclaw"):
+                with mock.patch.object(openclo, "gateway_status", return_value=(False, "Runtime: stopped")):
+                    with mock.patch.object(openclo, "gateway_start") as starter:
+                        result = dispatch("openclo", ["connect"], context)
+        starter.assert_not_called()
+        self.assertIn("was not started", result.text)
+
+    def test_a_yes_starts_the_gateway_and_checks_it_again(self):
+        statuses = [(False, "Runtime: stopped"), (True, "Runtime: running")]
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp, answers=["yes"])
+            with mock.patch.object(openclo, "program", return_value="/usr/bin/openclaw"):
+                with mock.patch.object(openclo, "gateway_status", side_effect=statuses):
+                    with mock.patch.object(openclo, "gateway_start", return_value=(True, "started")) as starter:
+                        with mock.patch.object(openclo, "channel_status", return_value=([], "none")):
+                            result = dispatch("openclo", ["connect"], context)
+        starter.assert_called_once()
+        self.assertIn("gateway was started", result.text)
+
+    def test_it_never_promises_to_touch_openclaws_configuration(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            with mock.patch.object(openclo, "program", return_value="/usr/bin/openclaw"):
+                with mock.patch.object(openclo, "gateway_status", return_value=(True, "running")):
+                    with mock.patch.object(openclo, "channel_status", return_value=([], "")):
+                        result = dispatch("openclo", ["connect"], context)
+        self.assertIn("does not read or write OpenClaw's configuration", result.text)
 
 
 if __name__ == "__main__":

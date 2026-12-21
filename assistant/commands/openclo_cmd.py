@@ -73,10 +73,81 @@ def _send(ctx, words):
     return ok("Sent through " + channel + " to " + target + ". OpenClaw said: " + said)
 
 
+def _connect(ctx):
+    """Walk through connecting OpenClaw, asking before every step that changes anything."""
+    lines = []
+
+    if not openclo.program():
+        command = openclo.install_command()
+        ctx.emit("OpenClaw is not installed on this machine.\n\n"
+                 "Its own documentation gives this install command, exactly as shown:\n\n"
+                 "    " + command + "\n\n"
+                 "That downloads and runs OpenClaw's installer from openclaw.ai. It is the only "
+                 "place this assistant will ever run a downloaded installer, and only if you say "
+                 "yes here. Nothing else on your machine is touched by this assistant.")
+        ctx.speaker.say("OpenClaw is not installed. Its install command is on the screen. "
+                        "Should I run it?")
+        answer = ctx.ask("Run that install command? Type yes to run it, or anything else to stop: ").strip().lower()
+        if answer not in {"yes", "y", "haan", "ha"}:
+            return fail("Nothing was installed. When you want to, type openclo connect again, or "
+                        "install it yourself from " + openclo.DOCS + "/install")
+        worked, said = openclo.install()
+        if not worked:
+            return fail("The installer did not finish: " + said
+                        + ". Nothing else was changed. You can install it yourself from "
+                        + openclo.DOCS + "/install")
+        lines.append("The installer finished. " + said)
+        if not openclo.program():
+            return fail("The installer finished, but the openclaw program is still not found. "
+                        "Open a new terminal so the new program is on the path, then type "
+                        "openclo connect again.")
+
+    running, said = openclo.gateway_status()
+    if running:
+        lines.append("The gateway is running.")
+        if said:
+            lines.append("  It said: " + said[:300])
+    else:
+        ctx.emit("The gateway is not running. Starting it changes what runs on this machine, so "
+                 "it needs your yes first.\n  Command: openclaw gateway start")
+        answer = ctx.ask("Start the OpenClaw gateway? Type yes to start it, or anything else to stop: ").strip().lower()
+        if answer not in {"yes", "y", "haan", "ha"}:
+            lines.append("The gateway was not started. Nothing else was changed.")
+            return ok("\n".join(lines))
+        started, said = openclo.gateway_start()
+        if not started:
+            return fail("The gateway did not start: " + said
+                        + ". You can start it yourself with: openclaw gateway start")
+        lines.append("The gateway was started.")
+        running, said = openclo.gateway_status()
+        lines.append("  It now says: " + ("running" if running else "not running") + ".")
+
+    try:
+        ready, said = openclo.channel_status()
+    except openclo.OpenClawError as exc:
+        ready, said = [], str(exc)
+    if ready:
+        lines.append("Channels it reports as connected: " + ", ".join(ready) + ".")
+    else:
+        lines.append("No chat channel is connected yet.")
+
+    lines.append("")
+    lines.append("What only you can do, because it needs your own account:")
+    lines.append("  Telegram: make a bot token with BotFather, then: openclaw channels add "
+                 "--channel telegram --token <token>")
+    lines.append("  WhatsApp: pairing with a QR code you scan - openclaw channels add --channel whatsapp")
+    lines.append("  Discord, Slack, Signal: their own tokens or linking, in OpenClaw's own setup")
+    lines.append("")
+    lines.append("This assistant does not read or write OpenClaw's configuration, and it never "
+                 "copies your token anywhere. When a channel is connected, openclo channels lists "
+                 "it and openclo send uses it.")
+    return ok("\n".join(lines))
+
+
 @registry.command(
     "openclo",
-    "Checks OpenClaw, hands it a task, lists its chat channels, or sends a message through one.",
-    "openclo [ask <task> | channels | send <channel> <who> <text>]",
+    "Checks OpenClaw, connects it, hands it a task, lists its channels, or sends a message.",
+    "openclo [connect | ask <task> | channels | send <channel> <who> <text>]",
     category="ai",
     aliases=("openclaw", "claw"),
     example="openclo ask what is on my calendar tomorrow",
@@ -93,6 +164,9 @@ def cmd_openclo(ctx, args):
         except openclo.OpenClawError as exc:
             return fail(str(exc))
         return ok("OpenClaw answered:\n" + answer)
+    if action in {"connect", "install", "start", "setup"}:
+        return _connect(ctx)
+
     if action in {"channels", "channel", "apps"}:
         try:
             ready, said = openclo.channel_status()

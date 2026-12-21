@@ -311,3 +311,57 @@ def send(channel: str, target: str, message: str, dry_run: bool = False,
         return True, ("OpenClaw accepted the message and is still delivering it. Do not send it "
                       "again. " + said)
     return True, said or "sent"
+
+
+#: The install command OpenClaw's own documentation gives, per system. Shown
+#: exactly as written, and only ever run after the person says yes.
+INSTALL_COMMANDS = {
+    "windows": "iwr -useb https://openclaw.ai/install.ps1 | iex",
+    "posix": "curl -fsSL https://openclaw.ai/install.sh | bash",
+}
+
+
+def install_command() -> str:
+    """The documented install line for this system."""
+    import sys
+
+    return INSTALL_COMMANDS["windows"] if sys.platform.startswith("win") else INSTALL_COMMANDS["posix"]
+
+
+def install(timeout: float = 900.0) -> Tuple[bool, str]:
+    """Run OpenClaw's own documented installer, once, and say what happened.
+
+    This downloads and runs OpenClaw's installer script. It is only called
+    after the person has seen the exact command and said yes; nothing else in
+    this assistant does anything like it.
+    """
+    import sys
+
+    command = install_command()
+    if sys.platform.startswith("win"):
+        arguments = ["powershell", "-NoProfile", "-Command", command]
+    else:
+        arguments = ["bash", "-lc", command]
+    try:
+        done = subprocess.run(arguments, capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return False, "the installer could not be started: " + str(exc)
+    said = " ".join(((done.stdout or "") + " " + (done.stderr or "")).split())
+    if done.returncode != 0:
+        return False, "the installer answered with code " + str(done.returncode) + ". " + said[:400]
+    return True, said[:400] or "the installer finished"
+
+
+def gateway_status(timeout: float = 30.0) -> Tuple[bool, str]:
+    """Whether OpenClaw's gateway reports itself running, and its own words."""
+    code, out, err = _run(["gateway", "status"], timeout=timeout)
+    text = " ".join(((out or "") + " " + (err or "")).split())
+    running = code == 0 and ("running" in text.lower() or "healthy" in text.lower())
+    return running, text
+
+
+def gateway_start(timeout: float = 120.0) -> Tuple[bool, str]:
+    """Ask OpenClaw to start its own gateway service."""
+    code, out, err = _run(["gateway", "start"], timeout=timeout)
+    text = " ".join(((out or "") + " " + (err or "")).split())
+    return code == 0, text or "no answer"

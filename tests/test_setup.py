@@ -40,6 +40,29 @@ class RequirementTests(unittest.TestCase):
         self.assertGreaterEqual(catalog.machine_memory_gb(), 0.0)
 
 
+class EveryCommandOffersBothRoutesTests(unittest.TestCase):
+    def test_the_choices_name_both_routes_and_the_key_pages(self):
+        text = catalog.model_choices()
+        self.assertIn("A small model on this computer", text)
+        self.assertIn("A provider over the internet", text)
+        self.assertIn("https://github.com/settings/tokens", text)
+        self.assertIn("Nothing is hosted here", text)
+
+    def test_asking_without_a_model_offers_the_remote_route_right_there(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            result = dispatch("ask", ["what", "is", "the", "time"], context)
+        self.assertFalse(result.ok)
+        self.assertIn("A provider over the internet", result.text)
+        self.assertIn("https://github.com/settings/tokens", result.text)
+
+    def test_code_without_a_model_offers_it_too(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            result = dispatch("code", ["a", "loop"], context)
+        self.assertIn("A provider over the internet", result.text)
+
+
 class SetupTests(unittest.TestCase):
     def test_a_small_local_model_can_be_chosen(self):
         with tempfile.TemporaryDirectory() as tmp:

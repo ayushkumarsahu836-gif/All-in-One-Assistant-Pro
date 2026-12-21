@@ -12,11 +12,11 @@ from ..result import fail, ok
 
 
 def _missing(ctx, reason: str = "") -> str:
-    provider = ai.provider_of(ctx.config)
     message = "No AI model is set up yet, so there is no answer to give."
     if reason:
         message += " The reason: " + reason + "."
-    return message + " " + ai.setup_hint(ctx.config) + " Nothing was sent anywhere."
+    return (message + "\n\n" + catalog.model_choices()
+            + "\n\n" + ai.setup_hint(ctx.config) + " Nothing was sent anywhere.")
 
 
 def _timeout(ctx) -> float:

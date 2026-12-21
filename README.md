@@ -548,8 +548,8 @@ always printed.
   Lists what each model is for: the generation models from the provider, and the speech models on this machine.
   Also: `aimodels`, `llms`
 
-- `openclo [ask <task> | channels | send <channel> <who> <text>]`
-  Checks OpenClaw, hands it a task, lists its chat channels, or sends a message through one.
+- `openclo [connect | ask <task> | channels | send <channel> <who> <text>]`
+  Checks OpenClaw, connects it, hands it a task, lists its channels, or sends a message.
   Also: `openclaw`, `claw`
 
 - `pull <model name>`
@@ -818,6 +818,27 @@ What it does not use, and will not claim: OpenClaw's `/v1/responses` and
 store, and any channel it has not been given. Nothing is installed, started or
 configured here, and no token is copied out of OpenClaw.
 
+### Connecting it from here
+
+`openclo connect` walks through it, and asks before every step that changes
+anything on the machine:
+
+1. If the `openclaw` program is missing, it shows OpenClaw's own documented
+   install command for your system, exactly as written
+   (`iwr -useb https://openclaw.ai/install.ps1 | iex` on Windows,
+   `curl -fsSL https://openclaw.ai/install.sh | bash` elsewhere), and runs it
+   only if you type `yes`. That is the only downloaded installer this
+   assistant will ever run, and only there.
+2. If the gateway is not running, it offers `openclaw gateway start`, again
+   only after a `yes`, and then reports whether it came up.
+3. It lists the channels OpenClaw reports, and says plainly what only you can
+   do: a Telegram bot token from BotFather, WhatsApp pairing with a QR code you
+   scan, and Discord, Slack or Signal linking.
+
+It never reads or writes OpenClaw's own configuration, never copies your
+token, and never connects a channel for you, because those steps need your
+account and your eyes.
+
 Sending is the one action that reaches another person, so it works like this:
 
     openclo send telegram @mychat the exam is on Monday
@@ -850,6 +871,12 @@ not to us, and the key stays in your settings file.
 | Nemotron 3.5 Lightning 30B | tens of GB | about 60 GB | a workstation GPU | remote | a provider serving those weights |
 | Nemotron 3.5 Super 120B | a server's worth | about 240 GB | several server GPUs | remote | a provider serving those weights |
 | Gemini 4 Carbon, Neon, Helium | none here | none | none | remote | Gemini |
+
+Every command that needs a model shows both routes the moment one is missing:
+`ask`, `chat` and `code` answer with the same three clean choices, the small
+local models and the providers with their key pages, rather than a sentence
+telling you to read the setup. Nothing in the app is a paragraph you have to
+read to find the way forward.
 
 `models` prints this for every model it knows, with the same five facts, and
 says plainly when something is unknown instead of guessing. `setup`, then 1,

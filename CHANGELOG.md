@@ -4,6 +4,28 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 4.2.0 - 2026-12-21
+
+### Added
+
+- `openclo connect`: installs nothing without a yes, starts nothing without a
+  yes, and says which steps only the person can do. If OpenClaw is missing it
+  shows OpenClaw's own documented install command for the system and runs it
+  only on a yes; if the gateway is stopped it offers `openclaw gateway start`
+  on a second yes, then reports the status and the channels it found, and names
+  the Telegram bot token and the WhatsApp QR pairing as things only the person
+  can do. It never reads or writes OpenClaw's configuration and never copies a
+  token.
+- Every command that needs a model now offers both routes right there. `ask`,
+  `chat` and `code` with no model set print three clean choices - the small
+  local models by name, and the providers with their key pages - instead of a
+  sentence pointing at setup. Nothing in the app needs a paragraph read to
+  find the way forward.
+- 9 tests over connecting and the two routes: the documented install line
+  shown and nothing run without a yes, the installer run once on a yes, a
+  running gateway reported with its channels, the gateway start needing its own
+  yes, and the remote route appearing in `ask` and `code`. 543 tests in all.
+
 ## 4.1.0 - 2026-12-21
 
 ### Added

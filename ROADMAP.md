@@ -73,7 +73,11 @@ not when it has been written.
   in memory, disk, GPU or NPU, and the provider named when it is remote.
 - OpenClaw channels: listing them, and sending one message through one of them
   with the exact text and recipient shown before a typed yes.
-- 534 automated tests, run on Linux and on Windows.
+- `openclo connect`: OpenClaw's own install command shown and run only on a
+  yes, its gateway started only on a second yes, and the steps only the person
+  can take (a Telegram bot token, WhatsApp QR pairing) named plainly.
+- Both model routes offered wherever a model is needed, not only in setup.
+- 543 automated tests, run on Linux and on Windows.
 
 ## Next
 

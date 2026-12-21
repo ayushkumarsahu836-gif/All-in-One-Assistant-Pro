@@ -479,3 +479,19 @@ def report(config, timeout: float = ai.MODELS_TIMEOUT) -> str:
     lines.append("Choose a generation model with: settings set ai_model <name>. "
                  "Choose a voice with menu, item 4, or: settings set speech_backend <name>.")
     return "\n".join(lines)
+
+
+def model_choices() -> str:
+    """Three clean choices, short enough to pick from without reading a page."""
+    lines = ["No model is set up yet. Pick one:", ""]
+    lines.append("  1. A small model on this computer, no key:")
+    for _key, label, _command in SMALL_LOCAL:
+        lines.append("       " + label)
+    lines.append("  2. A provider over the internet, with your own key:")
+    lines.append("       GitHub Models, free to start - https://github.com/settings/tokens")
+    lines.append("       Gemini - https://aistudio.google.com/apikey")
+    lines.append("       OpenRouter - https://openrouter.ai/keys")
+    lines.append("")
+    lines.append("Type setup to choose, or setup again to change it. Nothing is hosted here: "
+                 "a provider means your own key.")
+    return "\n".join(lines)
