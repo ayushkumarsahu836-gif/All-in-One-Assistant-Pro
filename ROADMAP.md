@@ -22,7 +22,10 @@ not when it has been written.
 - Nine voice engines, five of them from programs already on the machine.
 - A Linux job and a macOS job in the workflow that run the tests and build a
   single file, kept with the run.
-- 327 automated tests, run on Linux and on Windows.
+- An `install` command that runs one installer file the person names, after
+  showing the exact line, the size and the SHA-256 and asking for the word
+  INSTALL each time.
+- 348 automated tests, run on Linux and on Windows.
 
 ## Next
 
@@ -34,8 +37,6 @@ not when it has been written.
 - Microphone input, once the command list has been used enough on a real
   Windows machine to trust it with a misheard word.
 
-- An `install` command that runs an installer file the person names, after
-  showing exactly what it will run and asking each time.
 
 ## Not going to happen
 

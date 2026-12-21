@@ -43,6 +43,10 @@ Generated from the code with `python tools/make_command_list.py`.
 - `excel`
   Opens Microsoft Excel.
 
+- `install <path to the installer>`
+  Runs an installer file you name, after showing exactly what it will run and asking each time.
+  Also: `installer`
+
 - `notepad`
   Opens Notepad.
 
@@ -242,4 +246,4 @@ Generated from the code with `python tools/make_command_list.py`.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 55 commands.
+Total: 56 commands.

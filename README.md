@@ -65,7 +65,7 @@ Read this part before you trust the assistant with anything.
 
 ### Tested, and passing
 
-327 automated tests, run with Python 3.10.12 on Linux:
+348 automated tests, run with Python 3.10.12 on Linux:
 
 - the command registry: adding, aliases, duplicate protection, suggestions
 - the line parser, including Windows paths with backslashes and quoted words
@@ -74,7 +74,7 @@ Read this part before you trust the assistant with anything.
 - timers: reading "10", "90s", "1h30m", counting down, cancelling
 - speech: the queue, the text fallback when no voice exists, and a voice that
   fails halfway
-- every one of the 55 commands answers with words and does not crash when run
+- every one of the 56 commands answers with words and does not crash when run
   with no arguments
 - the sentence layer: plain questions, timers in words, opening programs and
   folders, volume and voice, and a check that nothing destructive is ever
@@ -379,6 +379,10 @@ always printed.
 - `excel`
   Opens Microsoft Excel.
 
+- `install <path to the installer>`
+  Runs an installer file you name, after showing exactly what it will run and asking each time.
+  Also: `installer`
+
 - `notepad`
   Opens Notepad.
 
@@ -578,7 +582,7 @@ always printed.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 55 commands.
+Total: 56 commands.
 
 ## Safety: what is off by default
 
@@ -593,6 +597,9 @@ Off until you turn it on, and each still asks for a typed word:
   vanishing.
 - `type`. Turn it on with `settings set allow_typing yes`. It types into
   whichever window has focus, so it asks first.
+- Nothing installs itself. `install` only runs an installer file you name, shows
+  the exact line and the file's SHA-256 first, and asks you to type INSTALL
+  every time.
 
 One boundary, stated once: this assistant does not change its own source code,
 does not download code and run it, and does not install anything by itself. It
@@ -785,6 +792,8 @@ shown when that package is missing.
 - `assistant/skills.py` loads the skills you install, and stages what a model
   writes.
 - `assistant/commands/skills_cmd.py` is `skills` and `propose`.
+- `assistant/commands/install_cmd.py` is `install`, which runs an installer you
+  name after showing the exact line and asking for the word INSTALL.
 - `assistant/cli.py` is the prompt, the loop and the error handling.
 - `assistant/registry.py` is where commands are declared.
 - `assistant/speech.py` is the voice and its fallbacks.
@@ -820,6 +829,30 @@ start instead of stopping the assistant.
 What this is not: the assistant does not rewrite its own source, does not edit
 existing commands, and does not run anything a model wrote until you have said
 yes to that exact file. You decide; it proposes.
+
+## Running an installer you already have
+
+`install` runs one installer file that you name. It never fetches anything and
+never picks a file for you.
+
+    install C:\Users\you\Downloads\thing-setup.exe
+
+Before anything runs, it shows the full path, the size, the SHA-256 of the file
+so you can compare it with the publisher's, and the exact line it would run.
+Then it asks you to type INSTALL. A plain yes is not enough, and the answer is
+never remembered: the next installer asks again.
+
+It can run Windows `.exe`, `.msi`, `.msix`, `.appx`, `.bat`, `.cmd` and `.ps1`
+files on Windows; `.sh`, `.deb`, `.rpm` and `.AppImage` files on Linux; and
+`.pkg` and `.command` files on macOS. It refuses a `.dmg`, a `.zip` and an
+unknown file type, and it says why. It also refuses anything inside the skills
+staging folder, because that is where a model's writing waits for review.
+
+Two things to be clear about. The assistant does not check the file's signature
+or scan it; you decide whether to trust the installer, and the SHA-256 is there
+so you can compare it with the publisher. And an installer can change the
+computer in ways nothing undoes, so the sentence "nothing is undone afterwards"
+is on the screen before you type INSTALL.
 
 ## Where things are
 

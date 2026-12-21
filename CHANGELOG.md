@@ -4,6 +4,25 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 1.7.0 - 2026-12-21
+
+### Added
+
+- `install <path>`, which runs one installer file the person names. It shows
+  the full path, the size, the SHA-256 and the exact line it would run, then
+  asks for the word INSTALL. A plain yes is not enough and no answer is
+  remembered. It refuses disk images, archives, unknown file types, empty
+  files and anything inside the skills staging folder, and it says why. It does
+  not check a signature: the hash is there so the person can compare it with
+  the publisher.
+- 21 more automated tests for it, using a small shell script in place of a real
+  installer. 348 in total.
+
+### Not added, on purpose
+
+- No automatic download and no guessing which installer to run. The person
+  names the file; the assistant shows the line and asks.
+
 ## 1.6.0 - 2026-12-21
 
 ### Added

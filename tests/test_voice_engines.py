@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Dict, Iterator
 
 from assistant import speech
+from tests.helpers import needs_posix
 
 
 @contextlib.contextmanager
@@ -58,6 +59,7 @@ class EngineDiscoveryTests(unittest.TestCase):
                          "piper", "espeak-ng", "espeak", "spd-say", "say"):
             self.assertIn(expected, names)
 
+    @needs_posix
     def test_the_engines_from_other_programs_are_named(self):
         with fake_programs({"espeak-ng": STDIN_READER, "spd-say": ARG_WRITER,
                             "say": ARG_WRITER}):
@@ -67,6 +69,7 @@ class EngineDiscoveryTests(unittest.TestCase):
         self.assertTrue(rows["spd-say"][0])
         self.assertTrue(rows["say"][0])
 
+    @needs_posix
     def test_a_missing_program_says_so_and_is_not_available(self):
         with fake_programs({}):
             backend = speech.CommandBackend("espeak-ng", "espeak-ng", [])
@@ -75,6 +78,7 @@ class EngineDiscoveryTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             backend.speak("hello")
 
+    @needs_posix
     def test_the_choice_of_engine_is_respected(self):
         with fake_programs({"espeak-ng": STDIN_READER, "say": ARG_WRITER}):
             chosen = speech.detect_backend(preferred="say")
@@ -82,11 +86,13 @@ class EngineDiscoveryTests(unittest.TestCase):
         self.assertEqual(chosen.name, "say")
         self.assertEqual(automatic.name, "espeak-ng")
 
+    @needs_posix
     def test_an_unknown_preference_falls_back_instead_of_failing(self):
         with fake_programs({"spd-say": ARG_WRITER}):
             backend = speech.detect_backend(preferred="not-a-real-engine")
         self.assertEqual(backend.name, "spd-say")
 
+    @needs_posix
     def test_nothing_on_the_machine_means_no_voice_at_all(self):
         with fake_programs({}):
             backend = speech.detect_backend()
@@ -95,6 +101,7 @@ class EngineDiscoveryTests(unittest.TestCase):
 
 
 class EspeakTests(unittest.TestCase):
+    @needs_posix
     def test_the_sentence_goes_in_on_standard_input(self):
         with fake_programs({"espeak-ng": STDIN_READER}):
             backend = speech.detect_backend(preferred="espeak-ng")
@@ -102,6 +109,7 @@ class EspeakTests(unittest.TestCase):
             got = written()
         self.assertEqual(got, "Good morning. There are three reminders.")
 
+    @needs_posix
     def test_speed_and_volume_are_passed_as_settings(self):
         with fake_programs({"espeak-ng": STDIN_READER}):
             backend = speech.espeak_backend("espeak-ng", "espeak-ng", 4, 50, "")
@@ -109,11 +117,13 @@ class EspeakTests(unittest.TestCase):
         self.assertEqual(backend.args[backend.args.index("-s") + 1], str(175 + 4 * 15))
         self.assertEqual(backend.args[backend.args.index("-a") + 1], "100")
 
+    @needs_posix
     def test_a_chosen_voice_is_passed(self):
         with fake_programs({"espeak-ng": STDIN_READER}):
             backend = speech.espeak_backend("espeak-ng", "espeak-ng", 0, 100, "en-gb")
         self.assertEqual(backend.args[backend.args.index("-v") + 1], "en-gb")
 
+    @needs_posix
     def test_shell_characters_in_a_sentence_are_only_words(self):
         hostile = 'Say this; rm -rf /tmp/nothing $(touch /tmp/nothing) `id` && echo no'
         with fake_programs({"espeak-ng": STDIN_READER}):
@@ -122,6 +132,7 @@ class EspeakTests(unittest.TestCase):
             got = written()
         self.assertEqual(got, hostile)
 
+    @needs_posix
     def test_a_failing_program_is_reported_with_its_reason(self):
         with fake_programs({"espeak-ng": FAILING}):
             backend = speech.detect_backend(preferred="espeak-ng")
@@ -130,6 +141,7 @@ class EspeakTests(unittest.TestCase):
         self.assertIn("3", str(caught.exception))
         self.assertIn("the voice broke", str(caught.exception))
 
+    @needs_posix
     def test_a_program_that_never_finishes_gives_up(self):
         with fake_programs({"espeak-ng": SLOW}):
             backend = speech.CommandBackend("espeak-ng", "espeak-ng", ["--stdin"],
@@ -140,6 +152,7 @@ class EspeakTests(unittest.TestCase):
 
 
 class SpdSayTests(unittest.TestCase):
+    @needs_posix
     def test_the_sentence_is_one_argument(self):
         with fake_programs({"spd-say": ARG_WRITER}):
             backend = speech.detect_backend(preferred="spd-say")
@@ -147,6 +160,7 @@ class SpdSayTests(unittest.TestCase):
             lines = written().splitlines()
             self.assertEqual(lines[-1], "Two words, one argument.")
 
+    @needs_posix
     def test_speed_and_volume_are_scaled_to_its_range(self):
         with fake_programs({"spd-say": ARG_WRITER}):
             backend = speech.detect_backend(preferred="spd-say", rate=-3, volume=40)
@@ -155,6 +169,7 @@ class SpdSayTests(unittest.TestCase):
 
 
 class SayTests(unittest.TestCase):
+    @needs_posix
     def test_the_mac_voice_takes_the_sentence_and_a_voice_name(self):
         with fake_programs({"say": ARG_WRITER}):
             backend = speech.detect_backend(preferred="say", rate=2, voice="Samantha")
@@ -179,6 +194,7 @@ PLAYER = '#!/bin/sh\nprintf "%s\\n" "$@" >> "$FAKE_OUT.play"\n'
 
 
 class PiperTests(unittest.TestCase):
+    @needs_posix
     def test_a_voice_file_and_program_make_it_ready(self):
         with fake_programs({"piper": PIPER}) as root:
             model = root / "voice.onnx"
@@ -186,6 +202,7 @@ class PiperTests(unittest.TestCase):
             backend = speech.piper_backend("piper", str(model), 0, 100)
         self.assertTrue(backend.available)
 
+    @needs_posix
     def test_it_says_why_it_cannot_start(self):
         with fake_programs({}):
             missing_both = speech.piper_backend("", "", 0, 100)
@@ -195,6 +212,7 @@ class PiperTests(unittest.TestCase):
         self.assertFalse(missing_program.available)
         self.assertIn("Piper", missing_program.problem)
 
+    @needs_posix
     def test_the_sentence_is_written_by_piper_and_then_played(self):
         with fake_programs({"piper": PIPER, "aplay": PLAYER}) as root:
             model = root / "voice.onnx"
@@ -208,6 +226,7 @@ class PiperTests(unittest.TestCase):
 
 
 class SpeakerFallbackTests(unittest.TestCase):
+    @needs_posix
     def test_a_missing_preferred_engine_does_not_silence_the_assistant(self):
         with fake_programs({"espeak-ng": STDIN_READER}):
             speaker = speech.Speaker(enabled=True, preferred="kokoro")
@@ -219,6 +238,7 @@ class SpeakerFallbackTests(unittest.TestCase):
             self.assertEqual(name, "espeak-ng")
             self.assertEqual(spoke, "Still here.")
 
+    @needs_posix
     def test_switching_speed_while_running_is_allowed_or_says_no(self):
         with fake_programs({"espeak-ng": STDIN_READER}):
             backend = speech.detect_backend(preferred="espeak-ng")

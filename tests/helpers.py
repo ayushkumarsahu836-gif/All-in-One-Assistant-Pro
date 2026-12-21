@@ -1,6 +1,8 @@
 """Shared helpers for the test suite."""
 from __future__ import annotations
 
+import os
+import unittest
 from pathlib import Path
 from typing import List, Optional
 
@@ -12,6 +14,11 @@ from assistant.speech import Backend, Speaker
 from assistant.updates import UpdateError
 
 load_all()
+
+#: True where a shell and small shell scripts are available. The tests that put
+#: fake programs on the path need that, so they are skipped on Windows.
+POSIX_ONLY = os.name != "nt"
+needs_posix = unittest.skipUnless(POSIX_ONLY, "needs a shell and small shell scripts")
 
 #: The commands that ship. Taken before any test registers one of its own, so
 #: the documentation tests check the real command list, not the test extras.
