@@ -129,6 +129,7 @@ def run_line(line: str, context: Context) -> Result:
     # itself a repeat must not replace what it repeated.
     if result.text and not result.exit_requested and not result.echo:
         context.last_answer = result
+    context.last_line = raw
     return result
 
 

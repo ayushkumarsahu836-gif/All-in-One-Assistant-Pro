@@ -1,0 +1,46 @@
+# What is done, what is next, and what is not going to happen
+
+This is the honest list. Something is only under "done" when it has been run,
+not when it has been written.
+
+## Done, and run
+
+- A keyboard-first command prompt with 50 commands, spoken and printed.
+- Plain sentences: "what is the time", "set a timer for ten minutes", "open
+  notepad", and about fifty more phrasings.
+- A settings screen driven by numbers, with spoken prompts.
+- A voice that falls back: pywin32, pyttsx3, the Windows PowerShell voice, and
+  text only when nothing else works.
+- Timers that survive closing the window.
+- Notes and a to-do list, kept in files on your own computer.
+- A self-check (`doctor`) and a problem report (`report`).
+- An update check that reads this project's releases and never installs.
+- A local AI layer through Ollama, standard library only.
+- A Windows installer, built and attached to every release by GitHub Actions.
+- 253 automated tests, run on Linux and on Windows.
+
+## Next
+
+- More of Ollama's own abilities as commands: pulling a model, chat with
+  history, and the rest of what the local API offers.
+- More local voice engines besides Kokoro, each with a clear "not installed"
+  line.
+- A Linux build and a macOS build from the same workflow.
+- Microphone input, once the command list has been used enough on a real
+  Windows machine to trust it with a misheard word.
+
+## Not going to happen
+
+- An assistant that rewrites its own source and runs it. An assistant that can
+  change itself cannot be checked by the person relying on it. If something is
+  wrong, `report` collects what a maintainer needs and you decide what changes.
+- Downloading code and running it automatically.
+- Anything that spends money, sends messages to other people, or changes a
+  setting on a website, without you asking for that exact thing.
+- An Android application. This is a Python program for a desktop; a phone
+  assistant would be a different program with a different interface, and
+  calling this one portable would be a story rather than a fact.
+- A promise that the Windows-only parts work. They are written carefully and
+  the test suite runs on Windows, but nobody has yet used the voice, the
+  battery reading, the volume keys or the installer on a real Windows machine
+  and said so.

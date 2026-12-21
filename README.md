@@ -1,5 +1,11 @@
 # All-in-One Assistant Pro
 
+[![the newest release](https://img.shields.io/github/v/release/ayushkumarsahu836-gif/All-in-One-Assistant-Pro?label=release)](https://github.com/ayushkumarsahu836-gif/All-in-One-Assistant-Pro/releases)
+[![the Windows build](https://img.shields.io/github/actions/workflow/status/ayushkumarsahu836-gif/All-in-One-Assistant-Pro/build-installer.yml?label=windows%20build)](https://github.com/ayushkumarsahu836-gif/All-in-One-Assistant-Pro/actions/workflows/build-installer.yml)
+[![the licence](https://img.shields.io/github/license/ayushkumarsahu836-gif/All-in-One-Assistant-Pro)](LICENSE)
+[![Python 3.9 or newer](https://img.shields.io/badge/python-3.9%2B-blue)](https://www.python.org/)
+[![open issues](https://img.shields.io/github/issues/ayushkumarsahu836-gif/All-in-One-Assistant-Pro)](https://github.com/ayushkumarsahu836-gif/All-in-One-Assistant-Pro/issues)
+
 An all-in-one autonomous assistant for your day-to-day work. You type a
 sentence, it does the thing and says what it did, out loud and on the screen
 at the same time.
@@ -56,7 +62,7 @@ Read this part before you trust the assistant with anything.
 
 ### Tested, and passing
 
-253 automated tests, run with Python 3.10.12 on Linux:
+263 automated tests, run with Python 3.10.12 on Linux:
 
 - the command registry: adding, aliases, duplicate protection, suggestions
 - the line parser, including Windows paths with backslashes and quoted words
@@ -65,7 +71,7 @@ Read this part before you trust the assistant with anything.
 - timers: reading "10", "90s", "1h30m", counting down, cancelling
 - speech: the queue, the text fallback when no voice exists, and a voice that
   fails halfway
-- every one of the 49 commands answers with words and does not crash when run
+- every one of the 50 commands answers with words and does not crash when run
   with no arguments
 - the sentence layer: plain questions, timers in words, opening programs and
   folders, volume and voice, and a check that nothing destructive is ever
@@ -375,6 +381,10 @@ always printed.
   Says the last answer again.
   Also: `again`, `saythatagain`
 
+- `report`
+  Builds a short report about a problem, ready to paste into a GitHub issue.
+  Also: `problem`, `bug`, `bugreport`
+
 - `version`
   Shows the version, the voice in use and where the settings live.
   Also: `about`
@@ -504,7 +514,7 @@ always printed.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 49 commands.
+Total: 50 commands.
 
 ## Safety: what is off by default
 
@@ -519,6 +529,14 @@ Off until you turn it on, and each still asks for a typed word:
   vanishing.
 - `type`. Turn it on with `settings set allow_typing yes`. It types into
   whichever window has focus, so it asks first.
+
+One boundary, stated once: this assistant does not change its own source code,
+does not download code and run it, and does not install anything by itself. It
+is a program you can read, and every change to it comes from a person who
+decided to make that change. An assistant that rewrites itself cannot be
+checked by the person relying on it, and that would cost more trust than it
+saves. When something is wrong, `report` collects what a maintainer needs, and
+the change happens in the open, where you can see it.
 
 What this assistant will not do, and why: it does not shut down, restart,
 lock, delete, or type into another window until you turn that on, and even then
@@ -588,6 +606,19 @@ If something does not work, run `doctor`, then `repeat` to hear the last answer
 again, and send the whole `doctor` report with the bug. It says what is
 missing without needing to guess.
 
+## Reporting a problem
+
+Type `report`. It builds a short text you can paste into a GitHub issue: the
+version, your Python, the voice engine, what you typed, what you heard, the
+checks that are not OK, and the last lines of the error log. Your home folder
+is shortened to `%USERPROFILE%` and no address, name or note goes into it.
+
+It also saves the same text to `problem-report.txt` beside the settings, so you
+can attach the file instead of pasting.
+
+Add one line at the top saying what you expected and what happened instead.
+That is the part only you can write.
+
 ## Checking for a newer version
 
 Type `update`. The assistant reads the project's public releases on GitHub,
@@ -649,7 +680,7 @@ Notes:
 
     python -m unittest discover -s tests -t . -v
 
-253 tests. They need no Windows, no internet and no extra packages. The AI
+263 tests. They need no Windows, no internet and no extra packages. The AI
 tests start a small server of their own on this machine. One test is
 skipped when send2trash is already installed, because it checks the message
 shown when that package is missing.
@@ -686,6 +717,7 @@ shown when that package is missing.
   processes and the network.
 - `assistant/commands/menu_cmd.py` is the settings screen.
 - `assistant/commands/doctor_cmd.py` is the self-check.
+- `assistant/commands/report_cmd.py` builds the problem report.
 - `assistant/cli.py` is the prompt, the loop and the error handling.
 - `assistant/registry.py` is where commands are declared.
 - `assistant/speech.py` is the voice and its fallbacks.
@@ -696,6 +728,14 @@ shown when that package is missing.
 - `build_exe.bat` makes a Windows exe.
 - `installer/` holds the Inno Setup script.
 - `.github/workflows/` holds the build that makes the installer on GitHub.
+
+## Where things are
+
+- docs/README.md lists every document.
+- ROADMAP.md says what is done, what is next, and what will not happen.
+- SECURITY.md says what the program touches on your computer, and how to report
+  a security problem privately.
+- CHANGELOG.md says what changed in each version.
 
 ## Contributing
 

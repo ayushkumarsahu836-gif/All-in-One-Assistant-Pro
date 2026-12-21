@@ -1,0 +1,22 @@
+# Docs
+
+Start with the README in the top folder: it is the manual.
+
+- [COMMANDS.md](COMMANDS.md) - every command with its usage line, generated
+  from the code.
+- [TESTING.md](TESTING.md) - what has been tested, what has not, and the exact
+  steps to check the Windows-only parts on a Windows machine.
+- [INSTALLER.md](INSTALLER.md) - how the Windows installer is built, the one
+  manual step, and how to install it with no mouse.
+- [PUSH-TO-GITHUB.md](PUSH-TO-GITHUB.md) - how the project was first published,
+  kept for anyone doing the same thing.
+
+Elsewhere:
+
+- [SECURITY.md](../SECURITY.md) - what the program does on your computer, and
+  how to report a security problem privately.
+- [ROADMAP.md](../ROADMAP.md) - what is done, what is next, and what is
+  deliberately not going to happen.
+- [CONTRIBUTING.md](../CONTRIBUTING.md) - how to add a command, and the rules
+  for changes.
+- [CHANGELOG.md](../CHANGELOG.md) - what changed in each version.

@@ -26,6 +26,8 @@ class Context:
     fetch: Callable[..., object] = fetch_json
     #: The last answer, so `repeat` can say it again.
     last_answer: Optional[Result] = None
+    #: The last line that was typed, for the problem report.
+    last_line: str = ""
 
     def emit(self, text: str) -> None:
         """Show and speak something that was not the answer to a command."""

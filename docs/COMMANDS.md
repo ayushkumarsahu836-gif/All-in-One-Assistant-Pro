@@ -87,6 +87,10 @@ Generated from the code with `python tools/make_command_list.py`.
   Says the last answer again.
   Also: `again`, `saythatagain`
 
+- `report`
+  Builds a short report about a problem, ready to paste into a GitHub issue.
+  Also: `problem`, `bug`, `bugreport`
+
 - `version`
   Shows the version, the voice in use and where the settings live.
   Also: `about`
@@ -216,4 +220,4 @@ Generated from the code with `python tools/make_command_list.py`.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 49 commands.
+Total: 50 commands.
