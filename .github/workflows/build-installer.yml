@@ -131,12 +131,32 @@ jobs:
           path: dist/installer/*.exe
           if-no-files-found: error
 
+      - name: Write the release notes from the CHANGELOG
+        if: matrix.arch == 'x64' && startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $version = "${{ steps.version.outputs.version }}"
+          $lines = Get-Content CHANGELOG.md
+          $started = $false
+          $out = New-Object System.Collections.Generic.List[string]
+          $out.Add("All-in-One Assistant Pro $version")
+          $out.Add("")
+          foreach ($line in $lines) {
+            if (-not $started -and $line -match "^## $([regex]::Escape($version)) ") { $started = $true; continue }
+            if ($started -and $line -match "^## ") { break }
+            if ($started) { $out.Add($line) }
+          }
+          $out.Add("")
+          $out.Add("The Windows setup for 64-bit Windows is attached below. Nothing else changed.")
+          Set-Content -Path release-notes.md -Value $out -Encoding utf8
+          Write-Host "Release notes: $($out.Count) lines"
+
       - name: Attach the installer to the release for this tag
         if: matrix.arch == 'x64' && startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: dist/installer/*.exe
-          generate_release_notes: true
+          body_path: release-notes.md
 
   linux:
     name: Linux ${{ matrix.arch }}
