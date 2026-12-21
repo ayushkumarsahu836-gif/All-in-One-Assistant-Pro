@@ -459,10 +459,16 @@ FEEDBACK_URL = PROJECT + "/issues/new"
 
 
 def _document(name: str) -> str:
-    """Read one of the project's own documents, if it sits beside the program."""
+    """The document that travels inside the program, or a file beside it if newer."""
     from pathlib import Path
     import sys
 
+    from .. import documents
+
+    if name == "LICENSE":
+        return documents.LICENCE
+    if name == "PRIVACY.md":
+        return documents.PRIVACY
     places = [Path.cwd(), Path(getattr(sys, "_MEIPASS", ".")), Path(__file__).resolve().parents[2]]
     for folder in places:
         path = folder / name
@@ -482,7 +488,9 @@ def _document(name: str) -> str:
     aliases=("contact",),
 )
 def cmd_feedback(ctx, args):
-    """The way to reach the person who made this, from inside the program."""
+    """The way to reach the person who made this, and it opens the issues page."""
+    from .. import winutil
+
     lines = [
         "Help and feedback.",
         "Email: " + CONTACT_EMAIL,
@@ -492,7 +500,18 @@ def cmd_feedback(ctx, args):
         "That is enough to start.",
     ]
     ctx.emit("\n".join(lines))
-    return ok("Email " + CONTACT_EMAIL + ", or open the issues page at " + FEEDBACK_URL + ".")
+    opener = getattr(ctx, "open_page", None) or winutil.open_target
+    opened = ""
+    try:
+        did_open, said = opener(FEEDBACK_URL)
+        if did_open:
+            opened = " The issues page is open in your browser."
+        elif said:
+            opened = " The browser did not open it: " + said + "."
+    except Exception:
+        opened = ""
+    return ok("Email " + CONTACT_EMAIL + ", or open the issues page at " + FEEDBACK_URL + "."
+              + opened)
 
 
 @registry.command(

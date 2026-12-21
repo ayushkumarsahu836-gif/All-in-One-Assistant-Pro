@@ -73,6 +73,71 @@ def why_not_available() -> str:
 
 if AVAILABLE:
 
+    class TextViewDialog(QDialog):
+        """A document, shown inside the window, readable by a screen reader."""
+
+        def __init__(self, parent, title: str, body: str) -> None:
+            super().__init__(parent)
+            self.setWindowTitle(title)
+            self.resize(700, 500)
+            layout = QVBoxLayout(self)
+            self.heading = QLabel(title)
+            self.heading.setAccessibleName(title)
+            layout.addWidget(self.heading)
+            self.text = QTextEdit()
+            self.text.setReadOnly(True)
+            self.text.setPlainText(body)
+            self.text.setAccessibleName(title + " text")
+            layout.addWidget(self.text)
+            row = QHBoxLayout()
+            self.close_button = QPushButton("&Close")
+            self.close_button.setAccessibleName("Close")
+            self.close_button.clicked.connect(self.accept)
+            self.close_button.setDefault(True)
+            row.addWidget(self.close_button)
+            layout.addLayout(row)
+            self.text.setFocus()
+
+    class FeedbackDialog(QDialog):
+        """Help and feedback: the address, the project, and the issues page."""
+
+        def __init__(self, parent, email: str, project: str, issues: str) -> None:
+            super().__init__(parent)
+            self.setWindowTitle("Help and feedback")
+            self.email = email
+            self.issues = issues
+            layout = QVBoxLayout(self)
+            self.heading = QLabel("Help and feedback")
+            self.heading.setAccessibleName("Help and feedback")
+            layout.addWidget(self.heading)
+            self.body = QLabel(
+                "Email: " + email + "\n\n"
+                "Issues go straight to the project: " + issues + "\n\n"
+                "Project page: " + project + "\n\n"
+                "When you write, say what you typed, what you expected, and what you got. "
+                "That is enough to start.")
+            self.body.setWordWrap(True)
+            self.body.setAccessibleName("Help and feedback details")
+            self.body.setTextInteractionFlags(Qt.TextSelectableByKeyboard)
+            layout.addWidget(self.body)
+            row = QHBoxLayout()
+            self.open_button = QPushButton("&Open the issues page")
+            self.open_button.setAccessibleName("Open the GitHub issues page in the browser")
+            self.open_button.clicked.connect(self.open_issues)
+            self.open_button.setDefault(True)
+            row.addWidget(self.open_button)
+            self.close_button = QPushButton("&Close")
+            self.close_button.setAccessibleName("Close")
+            self.close_button.clicked.connect(self.accept)
+            row.addWidget(self.close_button)
+            layout.addLayout(row)
+            self.open_button.setFocus()
+
+        def open_issues(self) -> str:
+            worked, said = winutil.open_target(self.issues)
+            self.body.setText(self.body.text() + "\n\n" + said)
+            return said
+
     class ModelDownloadDialog(QDialog):
         """Pick a model, download it, and let the assistant set it up.
 
@@ -569,13 +634,13 @@ if AVAILABLE:
             self.action_about = QAction("&About", self)
             self.action_feedback = QAction("Help and &feedback", self)
             self.action_feedback.setShortcut(QKeySequence("Ctrl+H"))
-            self.action_feedback.triggered.connect(lambda: self.run_command("feedback"))
+            self.action_feedback.triggered.connect(self.open_feedback)
             help_menu.addAction(self.action_feedback)
             self.action_licence = QAction("&Licence", self)
-            self.action_licence.triggered.connect(lambda: self.run_command("licence"))
+            self.action_licence.triggered.connect(self.open_licence)
             help_menu.addAction(self.action_licence)
             self.action_privacy = QAction("&Privacy policy", self)
-            self.action_privacy.triggered.connect(lambda: self.run_command("privacy"))
+            self.action_privacy.triggered.connect(self.open_privacy)
             help_menu.addAction(self.action_privacy)
 
             self.action_about.setShortcut(QKeySequence("F9"))
@@ -714,6 +779,27 @@ if AVAILABLE:
         def update_went_wrong(self, reason: str) -> None:
             QMessageBox.warning(self, "The update did not finish", reason)
             self.say("The update did not finish: " + reason + ". Nothing was replaced.")
+
+        def open_feedback(self) -> None:
+            """Help and feedback, in the window, with the issues page a button away."""
+            from .commands.core import CONTACT_EMAIL, FEEDBACK_URL, PROJECT
+
+            dialog = FeedbackDialog(self, CONTACT_EMAIL, PROJECT, FEEDBACK_URL)
+            dialog.exec()
+            self.say("Help and feedback: email " + CONTACT_EMAIL + ", or the issues page at "
+                     + FEEDBACK_URL + ".")
+
+        def open_licence(self) -> None:
+            from .commands.core import _document
+
+            dialog = TextViewDialog(self, "Licence", _document("LICENSE"))
+            dialog.exec()
+
+        def open_privacy(self) -> None:
+            from .commands.core import _document
+
+            dialog = TextViewDialog(self, "Privacy policy", _document("PRIVACY.md"))
+            dialog.exec()
 
         def open_model_download(self) -> None:
             """Pick a model, download it, and let the assistant set it up."""

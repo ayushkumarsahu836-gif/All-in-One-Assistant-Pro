@@ -383,3 +383,42 @@ class VoicePreviewTests(unittest.TestCase):
             dialog.preview_language.setCurrentText("bengali")
             self.assertEqual(dialog.save(), [])
         self.assertEqual(context.config.get("speech_voice_language"), "bengali")
+
+
+@needs_window
+class HelpInsideTheWindowTests(unittest.TestCase):
+    def test_the_feedback_dialog_names_the_address_and_the_issues_page(self):
+        from assistant.commands.core import CONTACT_EMAIL, FEEDBACK_URL, PROJECT
+
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            dialog = window.FeedbackDialog(win, CONTACT_EMAIL, PROJECT, FEEDBACK_URL)
+            self.assertIn("ayushkumarsahu836@gmail.com", dialog.body.text())
+            self.assertIn("issues/new", dialog.issues)
+            self.assertTrue(dialog.open_button.accessibleName())
+
+    def test_the_feedback_dialog_opens_the_issues_page_when_asked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            dialog = window.FeedbackDialog(win, "a@b.c", "https://example.invalid",
+                                           "https://example.invalid/issues/new")
+            with mock.patch.object(window.winutil, "open_target",
+                                   return_value=(True, "Opening it")) as opener:
+                dialog.open_issues()
+            opener.assert_called_once_with("https://example.invalid/issues/new")
+
+    def test_the_licence_and_the_privacy_policy_show_their_text(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            licence = window.TextViewDialog(win, "Licence", "MIT License text")
+            privacy = window.TextViewDialog(win, "Privacy policy", "what stays here")
+            self.assertIn("MIT", licence.text.toPlainText())
+            self.assertTrue(privacy.text.isReadOnly())
+            self.assertTrue(privacy.text.accessibleName())
+
+    def test_the_help_menu_opens_the_dialogs_inside_the_window(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            with mock.patch.object(window.FeedbackDialog, "exec", return_value=0) as shown:
+                win.open_feedback()
+            shown.assert_called_once()

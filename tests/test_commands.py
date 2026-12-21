@@ -471,3 +471,27 @@ class PreviewTests(unittest.TestCase):
             with mock.patch("assistant.winutil.open_target") as opener:
                 dispatch("preview", ["tamil"], context)
             opener.assert_not_called()
+
+
+class EmbeddedDocumentsTests(unittest.TestCase):
+    """The licence and the policy travel inside the program, not beside it."""
+
+    def test_the_embedded_copies_match_the_files(self):
+        import pathlib
+
+        from assistant import documents
+
+        root = pathlib.Path(__file__).resolve().parent.parent
+        self.assertEqual(documents.LICENCE.strip(),
+                         (root / "LICENSE").read_text(encoding="utf-8").strip())
+        self.assertEqual(documents.PRIVACY.strip(),
+                         (root / "PRIVACY.md").read_text(encoding="utf-8").strip())
+
+    def test_feedback_opens_the_issues_page(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp)
+            with mock.patch("assistant.winutil.open_target",
+                            return_value=(True, "Opening it")) as opener:
+                dispatch("feedback", [], context)
+            opener.assert_called_once()
+        self.assertTrue(any("issues/new" in line for line in output))
