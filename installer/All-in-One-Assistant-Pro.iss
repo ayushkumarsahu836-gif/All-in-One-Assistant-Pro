@@ -88,7 +88,7 @@ Source: "..\PRIVACY.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion isreadme
 
 [Icons]
-Name: "{group}\{#MyAppName} {#MyAppVersion}"; Filename: "{app}\{#MyAppExeName}"
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{group}\{#MyAppName} on GitHub"; Filename: "{#MyAppURL}"
 Name: "{group}\Privacy policy"; Filename: "{app}\PRIVACY.md"
 Name: "{group}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"

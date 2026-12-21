@@ -74,12 +74,33 @@ jobs:
         shell: pwsh
         run: python -m pip install --upgrade pyside6-essentials
 
-      - name: Build the exe
+      - name: Build the windowed exe
+        if: matrix.window == 'yes'
+        shell: pwsh
+        run: >
+          python -m PyInstaller --noconfirm --clean --onefile
+          --collect-submodules assistant
+          --name All-in-One-Assistant-Pro
+          --windowed main.py
+
+      - name: Build the console exe for 32-bit Windows
+        if: matrix.window != 'yes'
         shell: pwsh
         run: >
           python -m PyInstaller --noconfirm --clean --onefile
           --collect-submodules assistant
           --name All-in-One-Assistant-Pro --console main.py
+
+      - name: Check the exe opens as a window and not a console
+        if: matrix.window == 'yes'
+        shell: pwsh
+        run: |
+          $path = "dist\All-in-One-Assistant-Pro.exe"
+          $bytes = [System.IO.File]::ReadAllBytes($path)
+          $pe = [System.BitConverter]::ToInt32($bytes, 0x3C)
+          $subsystem = [System.BitConverter]::ToUInt16($bytes, $pe + 24 + 68)
+          Write-Host "PE subsystem: $subsystem (2 is Windows GUI, 3 is console)"
+          if ($subsystem -ne 2) { throw "This build would open a console window. Subsystem was $subsystem." }
 
       - name: Keep the exe with this run
         uses: actions/upload-artifact@v4

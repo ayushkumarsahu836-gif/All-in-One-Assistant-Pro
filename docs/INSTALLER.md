@@ -95,3 +95,18 @@ Not verified here, because neither can run on this Linux machine:
 
 The first workflow run is the real test of both. If a step fails, the run page
 shows which one and why.
+
+
+## No console window
+
+The 64-bit setup carries a windowed build: PyInstaller's `--windowed`, so the
+executable's PE subsystem is 2 (Windows GUI) and no console window opens with
+it. The build job reads that byte out of the file it just made and fails if it
+is 3, so a console build cannot reach a release by accident.
+
+The 32-bit build is still made with `--console`, because PySide6 has no 32-bit
+Windows package. A 32-bit machine therefore gets the console version, and the
+setup for it is not built.
+
+The Start menu entry, the desktop shortcut, the Program Files folder and the
+uninstall entry all read All-in-One Assistant Pro, with no version after it.

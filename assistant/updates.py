@@ -23,9 +23,11 @@ TAGS_URL = "https://api.github.com/repos/" + REPO + "/tags"
 TIMEOUT = 8
 
 NO_AUTOMATIC = (
-    "Automatic updates are not enabled: this assistant never downloads or "
-    "installs anything by itself."
+    "Nothing is downloaded or installed until you say yes: this assistant never "
+    "does either by itself."
 )
+
+INSTALLER_SUFFIX = "-x64-setup.exe"
 
 KEEPS_SETTINGS = (
     "Installing the newer setup over the old one keeps your settings: they live "
@@ -168,3 +170,82 @@ def check(fetch: Optional[Callable[[str], Any]] = None,
         elif said:
             opened = " The browser did not open it: " + said + "."
     return message + opened + " " + KEEPS_SETTINGS + " " + NO_AUTOMATIC
+
+
+class NoInstaller(UpdateError):
+    """The newer release has no setup file for this machine."""
+
+
+def release(fetch: Optional[Callable[[str], Any]] = None) -> dict:
+    """The newest release, with its tag, page and assets."""
+    reader = fetch or fetch_json
+    data = reader(RELEASES_URL)
+    if not isinstance(data, dict) or not data.get("tag_name"):
+        raise NoRelease("the project has no published release yet")
+    return data
+
+
+def installer(fetch: Optional[Callable[[str], Any]] = None) -> Tuple[str, str, str, int]:
+    """(tag, file name, download address, size in bytes) for the Windows setup."""
+    data = release(fetch)
+    tag = str(data.get("tag_name") or "")
+    assets = data.get("assets") or []
+    for asset in assets:
+        if not isinstance(asset, dict):
+            continue
+        name = str(asset.get("name") or "")
+        if name.endswith(INSTALLER_SUFFIX):
+            url = str(asset.get("browser_download_url") or "")
+            size = int(asset.get("size") or 0)
+            if url:
+                return tag, name, url, size
+    raise NoInstaller("the newer release has no Windows setup file attached to it")
+
+
+def download(url: str, destination: str, expected_size: int = 0,
+             timeout: float = 120.0) -> str:
+    """Fetch the setup file to destination, and check it is all there."""
+    import os
+
+    request = urllib.request.Request(
+        url, headers={"User-Agent": "All-in-One-Assistant-Pro/" + __version__})
+    partial = destination + ".part"
+    written = 0
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response, \
+                open(partial, "wb") as handle:
+            while True:
+                chunk = response.read(65536)
+                if not chunk:
+                    break
+                handle.write(chunk)
+                written += len(chunk)
+    except (urllib.error.URLError, OSError) as exc:
+        try:
+            os.remove(partial)
+        except OSError:
+            pass
+        raise UpdateError("the download did not finish: " + str(exc)) from None
+    if expected_size and written != expected_size:
+        try:
+            os.remove(partial)
+        except OSError:
+            pass
+        raise UpdateError("the download was " + str(written) + " bytes but should have been "
+                          + str(expected_size) + ", so it was thrown away")
+    os.replace(partial, destination)
+    return destination
+
+
+def install(setup_path: str) -> str:
+    """Run the setup file that was just downloaded. Only ever after a yes."""
+    import subprocess
+    import sys
+
+    if not sys.platform.startswith("win"):
+        raise UpdateError("the setup file can only be run on Windows")
+    try:
+        subprocess.Popen([setup_path, "/SILENT", "/CLOSEAPPLICATIONS", "/NORESTART"])
+    except OSError as exc:
+        raise UpdateError("the setup file could not be started: " + str(exc)) from None
+    return "The new version is installing itself now. This copy can be closed."

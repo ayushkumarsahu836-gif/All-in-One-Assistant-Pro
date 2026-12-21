@@ -4,6 +4,32 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 5.2.1 - 2026-12-21
+
+### Fixed
+
+- The Windows 64-bit build was made with PyInstaller's console mode, so a
+  console window opened behind the application. It is now a windowed build, and
+  the workflow reads the executable's PE subsystem and fails the build if it is
+  not 2, which is the Windows GUI. The 32-bit build stays the console, because
+  the window toolkit has no 32-bit package.
+- The Start menu entry is now the plain name, All-in-One Assistant Pro, with no
+  version after it.
+- Enter now presses the focused button, the same as Space, so nothing needs a
+  mouse and neither key is required in particular.
+
+### Added
+
+- Download a model: a button in the window, Ctrl+D, a menu item, F11 in the
+  console and the command `download`. It lists the small models, downloads the
+  one chosen, makes it the chosen model, and tries it with a short question, so
+  "downloaded" means it answered. If it will not run, the answer says so and
+  points at the fallback provider.
+- Check for updates can download and install the new version from inside the
+  application. It asks first, downloads the setup file for this machine, checks
+  its size, runs it, and closes this copy when it starts. Nothing is downloaded
+  unless the answer is yes.
+
 ## 5.2.0 - 2026-12-21
 
 ### Added

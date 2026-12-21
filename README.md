@@ -33,6 +33,15 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **5.2.1** makes the Windows program a windowed application with no console
+  window behind it, and the build now checks the executable's own header so a
+  console build cannot be published by mistake. It adds **Download a model** in
+  the window (Ctrl+D, F11, `download`): the model is downloaded, made the chosen
+  model, and tried with a short question. Check for updates can now download and
+  install the new version from inside the app, after a yes. Enter presses the
+  focused button as well as Space. The Start menu entry is the plain name,
+  All-in-One Assistant Pro.
+
 - **5.2.0** adds the three switches he asked for: the microphone on or off, the
   model, and the provider, each changeable in the settings, plus a **How to get
   the API** button beside the provider that opens that provider's own key page.
@@ -649,6 +658,10 @@ always printed.
   Downloads a model onto this computer. Only for the local provider, and it asks first.
   Also: `downloadmodel`, `getmodel`
 
+- `download [model name]`
+  Downloads a model, sets it up by itself, and says whether it answers.
+  Also: `downloadmodel`, `getmodel`
+
 - `setup [again | ollama]`
   Chooses where the model runs and sets it up: a small one here, or a provider with a key.
   Also: `firstrun`, `getstarted`
@@ -889,7 +902,7 @@ always printed.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 65 commands.
+Total: 66 commands.
 
 ## The window
 
@@ -957,6 +970,7 @@ does exactly the same thing, so nothing depends on a key working.
 | F8 | checks for a newer version and says what it found | `update` |
 | F9 | reads the version, the voice and where the settings live | `version` |
 | F10 | closes the assistant | `quit` |
+| F11 | picks a model, downloads it and sets it up | `download` |
 
 These are unmodified function keys on purpose: NVDA owns NVDA plus a letter or
 a function key, JAWS owns Insert plus a key, and Windows owns Alt and Control
@@ -1186,6 +1200,18 @@ can attach the file instead of pasting.
 
 Add one line at the top saying what you expected and what happened instead.
 That is the part only you can write.
+
+## Downloading a model from inside the app
+
+The window has a **Download a model** button, Ctrl+D, a menu item, and the
+command `download`, and the console has F11. Choose a model from the list, and
+it is downloaded, made the chosen model, and then tried with a short question.
+The answer says whether it worked. If it did not, and a provider is set under
+If a local model fails, questions go there instead.
+
+Ollama has to be installed and running for a model to be downloaded and used on
+this computer. If it is not, the assistant says so, gives the download page,
+and changes nothing.
 
 ## Checking for a newer version
 

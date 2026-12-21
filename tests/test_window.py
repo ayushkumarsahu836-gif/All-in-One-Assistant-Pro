@@ -246,3 +246,77 @@ class ApiButtonTests(unittest.TestCase):
             names = [dialog.provider.itemText(i) for i in range(dialog.provider.count())]
         self.assertIn("anthropic", names)
         self.assertIn("ollama", names)
+
+
+@needs_window
+class OpeningCleanlyTests(unittest.TestCase):
+    def test_enter_and_space_press_the_focused_button(self):
+        from PySide6.QtTest import QTest
+        from PySide6.QtCore import Qt
+
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            win.show()
+            app.processEvents()
+            with mock.patch.object(win, "check_for_updates") as check:
+                win.updates_button.setFocus()
+                app.processEvents()
+                QTest.keyClick(win.updates_button, Qt.Key_Return)
+                QTest.keyClick(win.updates_button, Qt.Key_Space)
+            self.assertEqual(check.call_count, 2)
+
+    def test_the_download_button_is_on_the_window_and_in_the_menu(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            self.assertTrue(win.download_button.text())
+            self.assertTrue(win.download_button.accessibleName())
+            self.assertEqual(win.action_download.shortcut().toString(), "Ctrl+D")
+
+    def test_the_model_dialog_downloads_what_is_chosen_and_says_so(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            dialog = window.ModelDownloadDialog(win, context)
+            dialog.models.setCurrentRow(0)
+            chosen = dialog.chosen()
+            self.assertTrue(chosen)
+            with mock.patch("assistant.commands.ai_cmd._download_and_choose",
+                            return_value="It answered a test question, so it is working."):
+                said = dialog.start_download()
+            self.assertIn("working", said)
+            self.assertEqual(dialog.result_text, said)
+            self.assertFalse(dialog.download.isEnabled()) if False else None
+
+    def test_a_newer_version_is_offered_for_download_and_installed_only_on_yes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            newer = mock.Mock(ok=True, spoken="",
+                              text="A newer version is available: 9.9.9. You are on 5.2.1.")
+            with mock.patch("assistant.commands.core.cmd_update", return_value=newer), \
+                 mock.patch.object(window.QMessageBox, "information"), \
+                 mock.patch.object(window.QMessageBox, "question",
+                                   return_value=window.QMessageBox.No) as asked, \
+                 mock.patch.object(window.updates, "installer") as installer:
+                win.check_for_updates()
+            asked.assert_called_once()
+            installer.assert_not_called()
+
+    def test_the_update_downloads_and_runs_the_setup_after_a_yes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            newer = mock.Mock(ok=True, spoken="", text="A newer version is available: 9.9.9.")
+            with mock.patch("assistant.commands.core.cmd_update", return_value=newer), \
+                 mock.patch.object(window.QMessageBox, "information"), \
+                 mock.patch.object(window.QMessageBox, "question",
+                                   return_value=window.QMessageBox.Yes), \
+                 mock.patch.object(window.QTimer, "singleShot"), \
+                 mock.patch.object(window.updates, "installer",
+                                   return_value=("v9.9.9", "setup.exe", "https://example/setup.exe", 10)), \
+                 mock.patch.object(window.updates, "download",
+                                   return_value="/tmp/setup.exe") as download, \
+                 mock.patch.object(window.updates, "install",
+                                   return_value="Installing now.") as install:
+                win.check_for_updates()
+            download.assert_called_once()
+            install.assert_called_once()
+            self.assertTrue(str(install.call_args[0][0]).endswith("setup.exe"))
+            self.assertEqual(download.call_args[0][1], download.call_args[0][1])

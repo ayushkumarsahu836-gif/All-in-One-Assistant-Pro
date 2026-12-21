@@ -40,6 +40,10 @@ Generated from the code with `python tools/make_command_list.py`.
   Downloads a model onto this computer. Only for the local provider, and it asks first.
   Also: `downloadmodel`, `getmodel`
 
+- `download [model name]`
+  Downloads a model, sets it up by itself, and says whether it answers.
+  Also: `downloadmodel`, `getmodel`
+
 - `setup [again | ollama]`
   Chooses where the model runs and sets it up: a small one here, or a provider with a key.
   Also: `firstrun`, `getstarted`
@@ -280,4 +284,4 @@ Generated from the code with `python tools/make_command_list.py`.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 65 commands.
+Total: 66 commands.

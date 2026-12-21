@@ -12,23 +12,26 @@ Windows exposes them to NVDA and JAWS the way it exposes any other application.
 """
 from __future__ import annotations
 
+import pathlib
 import sys
+import tempfile
 from typing import List, Optional
 
 try:
-    from PySide6.QtCore import Qt, Signal
+    from PySide6.QtCore import Qt, QTimer, Signal
     from PySide6.QtGui import QAction, QKeySequence
     from PySide6.QtWidgets import (
         QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
-        QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMainWindow, QMessageBox,
-        QPushButton, QSpinBox, QTextEdit, QVBoxLayout, QWidget,
+        QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem,
+        QMainWindow, QMessageBox, QPushButton, QSpinBox, QTextEdit, QVBoxLayout,
+        QWidget,
     )
 
     AVAILABLE = True
 except Exception:  # no toolkit on this machine: the console still works
     AVAILABLE = False
 
-from . import __version__, ai, listening, roles, speech, updates, winutil
+from . import __version__, ai, catalog, listening, roles, speech, updates, winutil
 from .config import Config, default_config_dir
 from .commands import load_all
 from .context import Context
@@ -45,6 +48,70 @@ def why_not_available() -> str:
 
 
 if AVAILABLE:
+
+    class ModelDownloadDialog(QDialog):
+        """Pick a model, download it, and let the assistant set it up."""
+
+        def __init__(self, parent, context: Context) -> None:
+            super().__init__(parent)
+            self.context = context
+            self.result_text = "Nothing was downloaded."
+            self.setWindowTitle("Download a model")
+            layout = QVBoxLayout(self)
+            self.title = QLabel(
+                "Which model should be downloaded and set up? A model is one to eight "
+                "gigabytes on disk, and needs several gigabytes of memory to run.")
+            self.title.setWordWrap(True)
+            layout.addWidget(self.title)
+
+            self.models = QListWidget()
+            self.models.setAccessibleName("Models you can download")
+            for key, label, _command in catalog.SMALL_LOCAL:
+                item = QListWidgetItem(label + " (" + key + ")")
+                item.setData(Qt.UserRole, key)
+                self.models.addItem(item)
+            self.models.setCurrentRow(0)
+            layout.addWidget(self.models)
+
+            self.status = QLabel("Nothing downloaded yet.")
+            self.status.setWordWrap(True)
+            self.status.setAccessibleName("Download status")
+            layout.addWidget(self.status)
+
+            row = QHBoxLayout()
+            self.download = QPushButton("&Download and set it up")
+            self.download.setAccessibleName("Download the chosen model and set it up")
+            self.download.clicked.connect(self.start_download)
+            row.addWidget(self.download)
+            self.close_button = QPushButton("&Close")
+            self.close_button.setAccessibleName("Close without downloading")
+            self.close_button.clicked.connect(self.reject)
+            row.addWidget(self.close_button)
+            layout.addLayout(row)
+
+        def chosen(self) -> str:
+            item = self.models.currentItem()
+            return str(item.data(Qt.UserRole)) if item is not None else ""
+
+        def start_download(self) -> str:
+            """Download what is chosen, set it up, and say what happened."""
+            from .commands.ai_cmd import download_model
+
+            name = self.chosen()
+            if not name:
+                self.result_text = "Nothing was chosen, so nothing was downloaded."
+                self.status.setText(self.result_text)
+                return self.result_text
+            self.status.setText("Downloading " + name + ". This can take a while.")
+            QApplication.processEvents()
+            try:
+                said = download_model(self.context, name)
+            except Exception as exc:  # a failed download must never take the window down
+                said = "The model could not be downloaded: " + str(exc)
+            self.result_text = said
+            self.status.setText(said)
+            self.context.emit(said)
+            return said
 
     class SettingsDialog(QDialog):
         """Every setting, as ordinary labelled controls."""
@@ -272,6 +339,11 @@ if AVAILABLE:
             self.settings_button.setAccessibleName("Settings")
             self.settings_button.clicked.connect(self.open_settings)
             row.addWidget(self.settings_button)
+            self.download_button = QPushButton("Download a &model")
+            self.download_button.setAccessibleName("Download a model and set it up")
+            self.download_button.clicked.connect(self.open_model_download)
+            row.addWidget(self.download_button)
+
             self.updates_button = QPushButton("Check for &updates")
             self.updates_button.setAccessibleName("Check for updates")
             self.updates_button.clicked.connect(self.check_for_updates)
@@ -391,6 +463,12 @@ if AVAILABLE:
             self.action_read_all.triggered.connect(self.read_every_setting)
             settings_menu.addAction(self.action_read_all)
 
+            self.action_download = QAction("&Download a model", self)
+            self.action_download.setShortcut(QKeySequence("Ctrl+D"))
+            self.action_download.setStatusTip("Downloads a model, sets it up, and tries it")
+            self.action_download.triggered.connect(self.open_model_download)
+            settings_menu.addAction(self.action_download)
+
             self.action_api = QAction("How to get the &API key", self)
             self.action_api.setShortcut(QKeySequence("Ctrl+K"))
             self.action_api.setStatusTip("Opens the page where this provider makes its API keys")
@@ -487,6 +565,49 @@ if AVAILABLE:
             if result.spoken:
                 self.context.speaker.say(result.spoken)
             QMessageBox.information(self, "Check for updates", result.text or "Done.")
+
+            if "A newer version is available" not in (result.text or ""):
+                return
+            answer = QMessageBox.question(
+                self,
+                "Download and install the new version",
+                "Download the new version now and install it from here?\n\n"
+                "Nothing is downloaded unless you choose Yes. The setup file runs after it "
+                "has been downloaded and checked, and this copy closes when it starts.",
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No,
+            )
+            if answer != QMessageBox.Yes:
+                self.say("Nothing was downloaded. The release page has the new version when you want it.")
+                return
+            self.say("Downloading the new version now.")
+            try:
+                tag, name, address, size = updates.installer()
+                folder = pathlib.Path(tempfile.mkdtemp(prefix="aio-update-"))
+                target = str(folder / name)
+                updates.download(address, target, size)
+                said = updates.install(target)
+            except Exception as exc:  # a failed update must never take the window down
+                QMessageBox.warning(self, "The update did not finish", str(exc))
+                self.say("The update did not finish: " + str(exc) + ". Nothing was replaced.")
+                return
+            self.say(said)
+            QTimer.singleShot(1500, self.close)
+
+        def keyPressEvent(self, event) -> None:
+            """Enter presses the focused button, the same as Space does."""
+            if event.key() in (Qt.Key_Return, Qt.Key_Enter):
+                widget = self.focusWidget()
+                if isinstance(widget, QPushButton):
+                    widget.click()
+                    return
+            super().keyPressEvent(event)
+
+        def open_model_download(self) -> None:
+            """Pick a model, download it, and let the assistant set it up."""
+            dialog = ModelDownloadDialog(self, self.context)
+            dialog.exec()
+            self.say(dialog.result_text)
 
         def open_settings(self) -> None:
             dialog = SettingsDialog(self, self.context)

@@ -74,7 +74,7 @@ class CheckTests(unittest.TestCase):
 
     def test_it_never_says_it_will_install_anything(self):
         for message in (updates.check(offline), updates.check(release("v9.9.9"))):
-            self.assertIn("Automatic updates are not enabled", message)
+            self.assertIn("until you say yes", message)
 
     def test_tags_are_used_when_there_is_no_release(self):
         def fetch(url, timeout=1.0):

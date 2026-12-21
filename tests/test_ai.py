@@ -1068,7 +1068,7 @@ class PullTests(ServerTestCase):
             result = dispatch("pull", ["llama3.2"], context)
             self.assertEqual(context.config.get("ai_model"), "llama3.2")
         self.assertTrue(result.ok, result.text)
-        self.assertIn("ready", result.text)
+        self.assertIn("downloaded and is now the chosen model", result.text)
 
 
 if __name__ == "__main__":

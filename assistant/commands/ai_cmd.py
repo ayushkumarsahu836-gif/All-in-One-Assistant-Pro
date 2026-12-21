@@ -583,7 +583,7 @@ def cmd_setup(ctx, args):
     "Downloads a model onto this computer. Only for the local provider, and it asks first.",
     "pull <model name>",
     category="ai",
-    aliases=("downloadmodel", "getmodel"),
+    aliases=("pullmodel",),
     example="pull llama3.2",
 )
 def cmd_pull(ctx, args):
@@ -607,13 +607,81 @@ def cmd_pull(ctx, args):
     ):
         return ok("Cancelled. Nothing was downloaded.")
 
+    return ok(_download_and_choose(ctx, name))
+
+
+def _download_and_choose(ctx, name: str) -> str:
+    """Download a model, choose it, and say whether it answers. Shared by pull and download."""
+    was = (ai.provider_of(ctx.config), str(ctx.config.get("ai_model") or ""))
+    try:
+        ctx.config.set("ai_provider", "ollama")
+    except (KeyError, ValueError):
+        pass
     try:
         status = ai.pull(name, ctx.config)
     except ai.AIError as exc:
-        return fail("The model could not be downloaded: " + str(exc) + ". " + ai.setup_hint(ctx.config))
+        try:
+            ctx.config.set("ai_provider", was[0])
+            ctx.config.set("ai_model", was[1])
+        except (KeyError, ValueError):
+            pass
+        return ("The model could not be downloaded: " + str(exc) + ". Ollama has to be "
+                "installed and running first, from https://ollama.com/download. Nothing was "
+                "changed. " + ai.setup_hint(ctx.config))
     try:
         ctx.config.set("ai_model", name)
         ctx.config.save()
     except (OSError, ValueError):
         pass
-    return ok("The model " + name + " is ready: " + status + ". It is now the chosen model.")
+    words = "The model " + name + " is downloaded and is now the chosen model: " + status + "."
+    try:
+        ai.ask("Say ready.", ctx.config, timeout=60)
+    except ai.AIError as exc:
+        fallback = str(ctx.config.get("ai_fallback_provider") or "").strip()
+        words += " It was installed, but it did not answer here (" + str(exc) + "). "
+        if fallback:
+            words += ("A question will go to " + fallback + " instead, because that is set "
+                      "under If a local model fails.")
+        else:
+            words += ("Set If a local model fails in the settings, or ask through a provider "
+                      "instead, so a question still gets an answer.")
+        return words
+    return words + " It answered a test question, so it is working."
+
+
+def download_model(ctx, name: str) -> str:
+    """Download and set up one model, for the window's Download button."""
+    return _download_and_choose(ctx, name)
+
+
+@registry.command(
+    "download",
+    "Downloads a model, sets it up by itself, and says whether it answers.",
+    "download [model name]",
+    category="ai",
+    aliases=("downloadmodel", "getmodel"),
+    example="download llama3.2:1b",
+)
+def cmd_download(ctx, args):
+    """One path: pick a model, it downloads, it becomes the model, and it is tried."""
+    name = " ".join(args).strip()
+    if not name:
+        lines = ["Which model should be downloaded and set up?"]
+        for index, (key, label, _command) in enumerate(catalog.SMALL_LOCAL, start=1):
+            lines.append("  " + str(index) + ". " + label + " - " + catalog.requirement_line(key))
+        ctx.emit("\n".join(lines))
+        answer = ctx.ask("Number, or the model name: ").strip()
+        if not answer:
+            return ok("Nothing was chosen, so nothing was downloaded.")
+        if answer.isdigit() and 1 <= int(answer) <= len(catalog.SMALL_LOCAL):
+            name = catalog.SMALL_LOCAL[int(answer) - 1][0]
+        else:
+            name = answer
+    if not ctx.confirm(
+        "This downloads the model " + name + " onto this computer, sets it up, and tries it. "
+        "A model is one to eight gigabytes on disk and needs several gigabytes of memory, so a "
+        "small laptop may not manage it. If it will not run, a question goes to the provider "
+        "set under If a local model fails."
+    ):
+        return ok("Cancelled. Nothing was downloaded.")
+    return ok(_download_and_choose(ctx, name))

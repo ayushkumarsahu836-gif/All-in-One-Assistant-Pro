@@ -28,6 +28,7 @@ KEYS: Dict[str, Tuple[str, str]] = {
     "F8": ("update", "Checking for updates."),
     "F9": ("version", "Reading the version."),
     "F10": ("quit", "Closing."),
+    "F11": ("download", "Choosing a model to download."),
 }
 
 #: One plain line each, for the `shortcuts` command and the help.
@@ -42,6 +43,7 @@ DESCRIPTIONS = {
     "F8": "update: checks for a newer version and says what it found",
     "F9": "version: reads the version, the voice in use and where the settings live",
     "F10": "quit: closes the assistant, the same as typing exit",
+    "F11": "download: picks a model, downloads it, sets it up and tries it",
 }
 
 #: The combinations a screen reader already owns, so nobody wonders why they
@@ -69,6 +71,7 @@ def describe() -> str:
 WINDOWS_FUNCTION_KEYS = {
     ";": "F1", "<": "F2", "=": "F3", ">": "F4", "?": "F5",
     "@": "F6", "A": "F7", "B": "F8", "C": "F9", "D": "F10",
+    "\x85": "F11", "\x86": "F12",
 }
 
 #: The second byte of a Windows arrow or editing key, after the 0xE0 prefix.
@@ -81,6 +84,7 @@ WINDOWS_ARROW_KEYS = {
 POSIX_FUNCTION_KEYS = {
     "11": "F1", "12": "F2", "13": "F3", "14": "F4", "15": "F5",
     "17": "F6", "18": "F7", "19": "F8", "20": "F9", "21": "F10",
+    "23": "F11", "24": "F12",
 }
 
 

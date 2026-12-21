@@ -285,12 +285,12 @@ class VoiceCommandTests(unittest.TestCase):
         self.assertIn("Windows speech recognition", result.text)
         self.assertIn("not available here", result.text)
 
-    def test_update_says_it_never_updates_itself(self):
+    def test_update_says_nothing_happens_without_a_yes(self):
         with tempfile.TemporaryDirectory() as tmp:
             context, _output, _scripted = make_context(tmp)
             result = dispatch("update", [], context)
         self.assertTrue(result.ok)
-        self.assertIn("not enabled", result.text)
+        self.assertIn("until you say yes", result.text)
 
 
 class TimerCommandTests(unittest.TestCase):
