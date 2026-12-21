@@ -35,6 +35,8 @@ KEY_PAGES = {
                "the model runs remotely, at Google"),
     "openai": ("whoever runs your gateway", "depends on that gateway",
                "the model runs wherever that gateway is"),
+    "anthropic": ("https://console.anthropic.com/settings/keys", "pay as you go",
+                  "the model runs remotely, at Anthropic"),
     "ollama": ("https://ollama.com/download", "free, and no key at all",
                "the model runs on this computer, and needs enough memory for it"),
 }
@@ -153,6 +155,8 @@ REQUIREMENTS = {
                            "remote", "a provider that serves NVIDIA's open weights"),
     "muse-glimmer": ("about 32 GB", "about 20 GB", "one RTX 4090, or a Mac with 32 GB",
                      "remote or local", "OpenRouter serves it; it also runs locally on that hardware"),
+    "llama3.2:1b": ("about 2 GB", "about 1.3 GB", "no GPU or NPU needed", "local", ""),
+    "llama3.2": ("about 4 GB", "about 2 GB", "no GPU or NPU needed", "local", ""),
     "gemma4:12b": ("about 8 GB", "about 8 GB", "no GPU needed, one helps", "local", ""),
     "gemma4:26b-a4b": ("about 16 GB", "about 16 GB", "no GPU needed, one helps",
                        "local", ""),
@@ -171,8 +175,12 @@ REQUIREMENTS = {
 #: The models a normal laptop can run, smallest first, with the command that
 #: fetches each one through Ollama.
 SMALL_LOCAL = (
+    ("llama3.2:1b", "Llama 3.2 1B, about 1.3 GB - the smallest useful one",
+     "ollama pull llama3.2:1b"),
     ("nemotron-3.5-bolt-e2b", "Nemotron 3.5 Bolt E2B, about 2 GB",
      "ollama pull nemotron-3.5-bolt-e2b"),
+    ("llama3.2:3b", "Llama 3.2 3B, about 2 GB",
+     "ollama pull llama3.2:3b"),
     ("nemotron-3.5-bolt-e4b", "Nemotron 3.5 Bolt E4B, about 4 GB",
      "ollama pull nemotron-3.5-bolt-e4b"),
     ("gemma4:12b", "Gemma 4 12B, about 8 GB",
@@ -218,6 +226,36 @@ def remote_route() -> str:
     return ("Nothing is hosted by this assistant: a remote model means a provider you have a "
             "key for, which serves that model. The key is yours, and the question goes to that "
             "provider, not to us.")
+
+
+#: Open source voice models worth having, and whether this assistant can drive
+#: them today. "ready" means the engine is wired and will be used when its files
+#: are present; "not wired" means the model exists and is described here, but
+#: this assistant cannot speak through it yet, and says so rather than pretending.
+VOICE_MODELS = (
+    ("Kokoro", "English, and a handful of other languages", "ready",
+     "small, fast and the best sounding of the ones that run on a 2 GB laptop"),
+    ("Piper", "over 30 languages, one voice file each", "ready",
+     "fast and offline; the widest language coverage here"),
+    ("Coqui TTS (including XTTS-v2)", "many, and it can clone a voice", "ready",
+     "the XTTS-v2 models are multilingual; they need about 2 GB of memory"),
+    ("F5-TTS", "English and Chinese in the released models", "ready",
+     "an MIT licensed model; it needs PyTorch and about 4 GB"),
+    ("Mimic3", "several, through its voices", "ready",
+     "Mycroft's neural voice, offline"),
+    ("eSpeak NG", "over 100 languages", "ready",
+     "robotic but tiny, and it covers almost every language"),
+    ("Festival", "English mainly, other voices available", "ready",
+     "the older Linux system voice"),
+    ("Bark", "many, including Hindi", "not wired",
+     "expressive but slow; it needs a GPU to be usable in a conversation"),
+    ("StyleTTS2", "English mainly", "not wired",
+     "excellent quality, but it needs a GPU and a fair amount of setup"),
+    ("MeloTTS", "English, Spanish, French, Chinese, Japanese, Korean", "not wired",
+     "fast on a CPU and multilingual, which makes it a good next one to wire"),
+    ("Parler-TTS", "English mainly", "not wired",
+     "a description controls the voice; heavy for a small laptop"),
+)
 
 
 #: engine name -> one line about what it is for.
@@ -463,6 +501,11 @@ def report(config, timeout: float = ai.MODELS_TIMEOUT) -> str:
         lines.append("  " + name + " - [offline, on this machine, open weights] " + purpose
                      + " - " + needs)
         lines.append("      " + requirement_line(name))
+    lines.append("")
+    lines.append("Voice models, and which of them this assistant can speak through today:")
+    for name, languages, status, note in VOICE_MODELS:
+        lines.append("  " + name + " - languages: " + languages + ". " + note
+                     + " (" + ("ready here" if status == "ready" else "not wired yet") + ")")
     lines.append("")
     lines.append("No voice engine needs an API or a key, ever: speaking happens on this "
                  "machine. Only the model that answers questions can be remote.")

@@ -30,6 +30,7 @@ from typing import Any, Dict, List, Optional
 GITHUB_BASE = "https://models.github.ai/inference"
 OPENROUTER_BASE = "https://openrouter.ai/api/v1"
 GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/openai"
+ANTHROPIC_BASE = "https://api.anthropic.com/v1"
 OLLAMA_BASE = "http://localhost:11434"
 DEFAULT_PROVIDER = "github"
 DEFAULT_TIMEOUT = 30
@@ -40,8 +41,35 @@ PROVIDERS = {
     "openrouter": "OpenRouter, at " + OPENROUTER_BASE + ", which carries Llama, Gemma and many others",
     "gemini": "Google Gemini, at " + GEMINI_BASE + ", Google's OpenAI-compatible address",
     "openai": "another address that speaks the OpenAI way, such as a company gateway",
+    "anthropic": "Anthropic, at " + ANTHROPIC_BASE + ", which serves the Claude models",
     "ollama": "a model running on this computer",
 }
+
+#: The name of each provider's own page, for the button that opens it. The
+#: address itself lives in catalog.KEY_PAGES, so there is one list of them.
+API_LABELS = {
+    "github": "GitHub Models token page",
+    "openrouter": "OpenRouter keys page",
+    "gemini": "Google AI Studio key page",
+    "openai": "OpenAI API keys page",
+    "anthropic": "Anthropic console keys page",
+    "ollama": "Ollama download page",
+}
+
+
+#: The Claude models worth naming, so the field is never empty for Anthropic.
+ANTHROPIC_MODELS = ("claude-sonnet-4-5", "claude-opus-4-1", "claude-haiku-4-5")
+
+
+def api_page(provider: str):
+    """The label and address of the page where that provider's key is made."""
+    from .catalog import KEY_PAGES
+
+    name = (provider or "").strip().lower()
+    if name not in KEY_PAGES:
+        name = DEFAULT_PROVIDER
+    return API_LABELS.get(name, name + " page"), KEY_PAGES[name][0]
+
 
 #: One example model per provider, so the person has something to type.
 EXAMPLES = {
@@ -49,6 +77,7 @@ EXAMPLES = {
     "openrouter": "meta-llama/llama-3.1-70b-instruct",
     "gemini": "gemini-2.0-flash",
     "openai": "YOUR_MODEL",
+    "anthropic": "claude-sonnet-4-5",
     "ollama": "llama3.2",
 }
 
@@ -78,6 +107,11 @@ SETUP = {
         "Set the address with: settings set ai_base_url https://your-address/v1, "
         "then the key with: settings set ai_key YOUR_KEY, then the model with: "
         "settings set ai_model YOUR_MODEL."
+    ),
+    "anthropic": (
+        "Make a key at https://console.anthropic.com/settings/keys, then: settings set ai_key YOUR_KEY, "
+        "then a model such as: settings set ai_model claude-sonnet-4-5. The settings screen has a "
+        "button that opens that page for you."
     ),
     "ollama": (
         "Install Ollama from https://ollama.com and start it, then download a "
@@ -115,15 +149,19 @@ def base_url_of(config) -> str:
         return chosen or OPENROUTER_BASE
     if provider == "gemini":
         return chosen or GEMINI_BASE
+    if provider == "anthropic":
+        return chosen or ANTHROPIC_BASE
     if provider == "ollama":
         return chosen or OLLAMA_BASE
     return chosen
 
 
 def _request(url: str, payload: Optional[Dict[str, Any]] = None, timeout: float = DEFAULT_TIMEOUT,
-             key: str = "") -> Any:
+             key: str = "", extra_headers: Optional[Dict[str, str]] = None) -> Any:
     data = None
     headers = {"Accept": "application/json"}
+    if extra_headers:
+        headers.update(extra_headers)
     if payload is not None:
         data = json.dumps(payload).encode("utf-8")
         headers["Content-Type"] = "application/json"
@@ -179,6 +217,42 @@ def _answer_from(data: Any) -> str:
     return answer.strip()
 
 
+def _anthropic_answer(messages: List[Dict[str, Any]], config, wait: float) -> str:
+    """Anthropic speaks its own dialect, so it gets its own call."""
+    model = str(config.get("ai_model") or "").strip()
+    key = str(config.get("ai_key") or "").strip()
+    if not model:
+        raise AIError("no model is chosen yet")
+    if not key:
+        raise AIError("no key is set for anthropic")
+    system = "\n".join(str(item.get("content") or "") for item in messages
+                       if item.get("role") == "system")
+    convo = [
+        {"role": ("assistant" if item.get("role") == "assistant" else "user"),
+         "content": str(item.get("content") or "")}
+        for item in messages if item.get("role") in ("user", "assistant")
+    ]
+    if not convo:
+        raise AIError("there was no question to ask")
+    payload: Dict[str, Any] = {"model": model, "max_tokens": 1024, "messages": convo}
+    if system:
+        payload["system"] = system
+    data = _request(
+        base_url_of(config) + "/messages", payload, wait, "",
+        extra_headers={"x-api-key": key, "anthropic-version": "2023-06-01"},
+    )
+    parts: List[str] = []
+    blocks = data.get("content") if isinstance(data, dict) else None
+    if isinstance(blocks, list):
+        for block in blocks:
+            if isinstance(block, dict) and block.get("type") == "text":
+                parts.append(str(block.get("text") or ""))
+    answer = "".join(parts).strip()
+    if not answer:
+        raise AIError("the model answered with nothing")
+    return answer
+
+
 def ask(question: str, config, timeout: Optional[float] = None) -> str:
     """One question, one answer."""
     question = (question or "").strip()
@@ -193,6 +267,8 @@ def ask(question: str, config, timeout: Optional[float] = None) -> str:
         raise AIError("no key is set for " + provider)
     wait = float(timeout if timeout is not None else config.get("ai_timeout") or DEFAULT_TIMEOUT)
 
+    if provider == "anthropic":
+        return _anthropic_answer([{"role": "user", "content": question}], config, wait)
     if provider == "ollama":
         payload = {"model": model, "prompt": question, "stream": False}
         data = _request(base_url_of(config) + "/api/generate", payload, wait)
@@ -246,7 +322,7 @@ def ask_with_tools(question: str, config, runner, timeout: Optional[float] = Non
     question = (question or "").strip()
     if not question:
         raise AIError("there was no question to ask")
-    if provider_of(config) == "ollama":
+    if provider_of(config) in ("ollama", "anthropic"):
         return ask(question, config, timeout), []
     wait = float(timeout if timeout is not None else config.get("ai_timeout") or DEFAULT_TIMEOUT)
     role_line = ""
@@ -311,6 +387,8 @@ def chat(messages: List[Dict[str, str]], config, timeout: Optional[float] = None
         raise AIError("no key is set for " + provider)
     wait = float(timeout if timeout is not None else config.get("ai_timeout") or DEFAULT_TIMEOUT)
 
+    if provider == "anthropic":
+        return _anthropic_answer(messages, config, wait)
     if provider == "ollama":
         payload = {"model": model, "messages": messages, "stream": False}
         data = _request(base_url_of(config) + "/api/chat", payload, wait)
@@ -325,6 +403,8 @@ def chat(messages: List[Dict[str, str]], config, timeout: Optional[float] = None
 
 def models(config, timeout: float = MODELS_TIMEOUT) -> List[str]:
     """The models a local Ollama has. Empty for the remote providers."""
+    if provider_of(config) == "anthropic":
+        return list(ANTHROPIC_MODELS)
     if provider_of(config) != "ollama":
         return []
     data = _request(base_url_of(config) + "/api/tags", None, timeout)

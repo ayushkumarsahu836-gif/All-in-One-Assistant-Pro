@@ -11,6 +11,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -1072,3 +1073,64 @@ class PullTests(ServerTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AnthropicTests(unittest.TestCase):
+    """Anthropic speaks its own dialect; these check the call it actually gets."""
+
+    def test_anthropic_is_a_provider_with_its_own_address(self):
+        self.assertIn("anthropic", ai.PROVIDERS)
+        self.assertIn("anthropic", ai.EXAMPLES)
+        self.assertIn("anthropic", ai.SETUP)
+        self.assertIn("anthropic", catalog.KEY_PAGES)
+        config = {"ai_provider": "anthropic"}
+        self.assertEqual(ai.base_url_of(config), "https://api.anthropic.com/v1")
+
+    def test_the_page_where_its_key_is_made_is_known(self):
+        label, address = ai.api_page("anthropic")
+        self.assertIn("Anthropic", label)
+        self.assertEqual(address, "https://console.anthropic.com/settings/keys")
+        for name in ai.PROVIDERS:
+            label, address = ai.api_page(name)
+            self.assertTrue(label)
+            self.assertTrue(address)
+
+    def test_an_answer_comes_out_of_the_content_blocks(self):
+        seen = {}
+
+        def fake_request(url, payload=None, timeout=30, key="", extra_headers=None):
+            seen["url"] = url
+            seen["payload"] = payload
+            seen["headers"] = extra_headers or {}
+            return {"content": [{"type": "text", "text": "Hello "},
+                                {"type": "text", "text": "there."}]}
+
+        config = {"ai_provider": "anthropic", "ai_model": "claude-sonnet-4-5", "ai_key": "sk-ant-test"}
+        with mock.patch.object(ai, "_request", side_effect=fake_request):
+            answer = ai.ask("Say hello", config)
+        self.assertEqual(answer, "Hello there.")
+        self.assertTrue(seen["url"].endswith("/messages"))
+        self.assertEqual(seen["payload"]["model"], "claude-sonnet-4-5")
+        self.assertEqual(seen["payload"]["messages"], [{"role": "user", "content": "Say hello"}])
+        self.assertEqual(seen["headers"]["x-api-key"], "sk-ant-test")
+        self.assertEqual(seen["headers"]["anthropic-version"], "2023-06-01")
+
+    def test_a_system_line_is_sent_the_way_anthropic_expects(self):
+        seen = {}
+
+        def fake_request(url, payload=None, timeout=30, key="", extra_headers=None):
+            seen["payload"] = payload
+            return {"content": [{"type": "text", "text": "ok"}]}
+
+        config = {"ai_provider": "anthropic", "ai_model": "claude-sonnet-4-5", "ai_key": "k"}
+        with mock.patch.object(ai, "_request", side_effect=fake_request):
+            ai.chat([{"role": "system", "content": "Be brief."},
+                     {"role": "user", "content": "Hi"}], config)
+        self.assertEqual(seen["payload"]["system"], "Be brief.")
+        self.assertEqual(seen["payload"]["messages"], [{"role": "user", "content": "Hi"}])
+
+    def test_the_key_is_required_and_masked(self):
+        config = {"ai_provider": "anthropic", "ai_model": "claude-sonnet-4-5", "ai_key": ""}
+        with self.assertRaises(ai.AIError):
+            ai.ask("Hello", config)
+        self.assertNotIn("sk-ant", ai.mask("sk-ant-abcdefgh"))

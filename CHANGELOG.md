@@ -4,6 +4,35 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 5.2.0 - 2026-12-21
+
+### Added
+
+- The microphone has a switch of its own in the settings, in the window and as
+  item 9 on the settings screen, so it can be turned off and on at any time
+  rather than only at the moment the window opens.
+- A model installed on this computer can fall back to a provider over the
+  internet when it will not run. "If a local model fails" and "Model there" in
+  the settings choose where it goes; with both empty nothing is sent anywhere
+  and the failure is reported plainly.
+- Anthropic is a sixth provider, with its own address, headers, request shape
+  and model names, and Claude models are in the list of what each one needs.
+- A "How to get the API" button beside the provider in the settings dialog, an
+  `apikey` command, Ctrl+K in the window and F4 in the console, all opening the
+  page where the chosen provider makes its keys. Nothing is filled in or
+  created for him.
+- The voice list now names every open source voice model worth using, with its
+  languages and whether this assistant can drive it today, and F6 lists the
+  voices on the machine.
+- The small local models include Llama 3.2 1B and 3B, so a two gigabyte
+  machine has something that fits.
+
+### Changed
+
+- The settings screen has 13 numbered items: the microphone and the fallback
+  provider were added before the update check, so the update check is now 11,
+  reading every setting is 12 and closing is 13.
+
 ## 5.1.1 - 2026-12-21
 
 ### Fixed

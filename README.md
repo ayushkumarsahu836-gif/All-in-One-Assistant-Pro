@@ -24,7 +24,7 @@ fifteen engines and no key ever, a name of your own choosing, one question about
 what you mostly do that changes how answers are written, spoken commands through
 Windows' own speech recognition, a settings screen, an installer that asks before
 it runs, skills you install with one yes, and `ask` with any of five model
-five providers - with eight safe commands a model may run and nothing else. It also
+six providers - with eight safe commands a model may run and nothing else. It also
 keeps working when the model does not.
 
 It is written in Python, it is free, and it is meant to be changed by the people
@@ -32,6 +32,15 @@ who use it. If it is useful to you, a star helps other people find it; if it is
 not, the issue tracker is a good place to say why.
 
 ## What changed recently
+
+- **5.2.0** adds the three switches he asked for: the microphone on or off, the
+  model, and the provider, each changeable in the settings, plus a **How to get
+  the API** button beside the provider that opens that provider's own key page.
+  Anthropic joins as a sixth provider. A model installed on this computer can
+  now fall back to a provider over the internet when it will not run, and that
+  provider and model are settings of their own. The voice list now names every
+  open source voice model that is worth using, with which ones this assistant
+  can drive today.
 
 - **5.1.1** puts the role description back under the role, above the microphone setting. **5.1.0** opens the microphone with the window, so it can be spoken to without switching anything on, with a Start/Stop listening button and a setting to turn that off. **5.0.0** is a window, not a console. Standard labelled controls, a menu bar,
   Tab and Shift+Tab between fields, arrows inside a list, Enter or Space to
@@ -185,6 +194,16 @@ run on Windows:
   fake recogniser; no microphone has ever been opened by this project
 - `processes` on Windows, which reads tasklist, and `network` on Windows, which
   reads netsh. Both are written but only the Linux paths have run
+- the Anthropic route. The request it sends is tested against a fake answer of
+  the shape Anthropic returns, and the address and headers are checked, but no
+  real Claude model has been asked anything and no Anthropic key has been used
+- the fallback from a local model to a provider. The choice is tested with a
+  fake failing model and a fake provider; no real installed model has failed
+  over to a real provider here
+- the **How to get the API** button opening a browser. The address it asks for
+  is tested; whether a browser opens on Windows is not
+- the voice models marked not wired yet: Bark, StyleTTS2, MeloTTS and
+  Parler-TTS are named, not implemented
 
 If one of these does not work, open an issue. Say the command you typed and
 the words you got back. That is enough to start.
@@ -373,6 +392,27 @@ Everything else works with no model at all: time, date, battery, disk, notes,
 to-dos, timers, files, folders, calculations, the voice, the settings, the
 shortcuts and the skills you installed. `doctor` says what is working right now.
 
+## Getting a key for the provider you chose
+
+Each provider makes its keys on its own page. The settings dialog has a **How
+to get the API** button beside the provider list, and `apikey` does the same
+from the console: both open the page for the provider that is chosen right
+now, in the ordinary browser.
+
+| Provider | Page where its key is made |
+| --- | --- |
+| GitHub Models | https://github.com/settings/tokens |
+| OpenRouter | https://openrouter.ai/keys |
+| Google Gemini | https://aistudio.google.com/apikey |
+| OpenAI, or a gateway | https://platform.openai.com/api-keys |
+| Anthropic | https://console.anthropic.com/settings/keys |
+| Ollama, on this computer | https://ollama.com/download, and no key at all |
+
+Nothing is filled in on that page and nothing is created for him: he makes or
+copies the key there himself, pastes it into the settings with Control V, and
+the assistant keeps it in the settings file, masked whenever it is shown.
+`apikey` never prints the key, only its masked form.
+
 ## Asking a model that lives somewhere else
 
 The models are not on this computer, and they are not downloaded to it. Many of
@@ -509,6 +549,30 @@ in a sentence can be read as a command.
 
 `voices` lists the engines and says which are ready, and why the others are
 not. `menu`, then 4, chooses one; automatic choice is the default.
+
+### Voice models worth having
+
+`models` lists these, with their languages and whether this assistant can drive
+them today. Nothing is downloaded and no weights are in this project.
+
+| Voice model | Languages | Ready here |
+| --- | --- | --- |
+| Kokoro | English and a few others | yes |
+| Piper | over 30 languages, one file each | yes |
+| Coqui TTS, including XTTS-v2 | many, and it can clone a voice | yes |
+| F5-TTS | English and Chinese in the released models | yes |
+| Mimic3 | several, through its voices | yes |
+| eSpeak NG | over 100 languages | yes |
+| Festival | English mainly | yes |
+| Bark | many, including Hindi | not wired yet |
+| StyleTTS2 | English mainly | not wired yet |
+| MeloTTS | English, Spanish, French, Chinese, Japanese, Korean | not wired yet |
+| Parler-TTS | English mainly | not wired yet |
+
+"Ready here" means the engine is written and will be used when its files are
+present; the ones marked not wired yet are named so the list is honest rather
+than short. Every one of them speaks while it works: the sentence it is saying
+is spoken, not printed and left silent.
 
 The Piper engine needs two paths in the settings file, `piper_binary` and
 `piper_model`, and the Kokoro engine needs `kokoro_model` and `kokoro_voices`.
@@ -706,6 +770,10 @@ always printed.
 
 ### Settings
 
+- `apikey`
+  Opens the page where the chosen provider makes API keys, and says how to set one.
+  Also: `keypage`, `getkey`
+
 - `menu`
   Opens the settings screen: numbered choices, spoken prompts, keyboard only.
   Also: `setup`, `configure`
@@ -821,7 +889,7 @@ always printed.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 64 commands.
+Total: 65 commands.
 
 ## The window
 
@@ -846,10 +914,26 @@ Everything is done from the keyboard, in the usual way:
 
 The microphone opens by itself when the window opens, if speech recognition is available and the setting to listen on start is on. The window says so out loud, repeats what it heard before doing anything, and a Stop listening button, or saying stop listening, closes it at once. If the microphone never answers, it closes itself and says so.
 
+The microphone is his to switch off as well: in the settings dialog the
+**Microphone** checkbox turns it off so that nothing opens with the window, and
+**Listen as soon as the window opens** decides whether it starts by itself when
+it is on. In the console the same switch is `menu`, then 9.
+
+Beside the provider in the settings dialog there is a **How to get the API**
+button. It opens that provider's own page, the one where its keys are made, in
+the ordinary browser: GitHub's tokens page, OpenRouter's keys page, Google AI
+Studio, the OpenAI keys page, the Anthropic console, or the Ollama download
+page. Nothing is filled in and nothing is created for him; he makes or copies
+the key there himself and pastes it into the settings. `apikey` does the same
+from the console.
+
 Keys in the window: **Ctrl+U** checks for updates, **Ctrl+,** opens the
-settings, **Ctrl+Shift+V** turns the voice on or off, **Ctrl+R** reads every
-setting out, **F1** lists the commands, **F9** reads the version, **Ctrl+Q**
-closes.
+settings, **Ctrl+K** opens the page where the chosen provider makes API keys,
+**Ctrl+Shift+V** turns the voice on or off, **Ctrl+M** turns the microphone on
+or off, **Ctrl+R** reads every setting out, **F1** lists the commands, **F9**
+reads the version, **Ctrl+Q** closes. In the console the same things are F4 for
+the API page, F6 for the voices, F7 for the settings, F8 for the update check
+and F9 for the version.
 
 The window needs PySide6 (`pip install pyside6-essentials`). The Windows setup
 program installs it for you. On a machine without it the assistant falls back to
@@ -866,7 +950,9 @@ does exactly the same thing, so nothing depends on a key working.
 | F1 | lists every command, or explains the one you name | `help` |
 | F2 | says the last answer again | `repeat` |
 | F3 | stops the voice at once | `stop` |
+| F4 | opens the page where this provider makes API keys | `apikey` |
 | F5 | clears the screen and says so | `clear` |
+| F6 | lists the voices on this machine | `voices` |
 | F7 | opens the settings screen | `menu` |
 | F8 | checks for a newer version and says what it found | `update` |
 | F9 | reads the version, the voice and where the settings live | `version` |
@@ -939,12 +1025,26 @@ and each one has to be connected in OpenClaw first (`openclaw channels add`).
 this computer, or a provider over the internet. Everything a local model can do
 here also works through a provider, so a small machine is not a wall.
 
+A model can be installed on this computer if he chooses, and both paths are
+there for every model: if the model that is installed will not run, the question
+goes to the provider chosen under **If a local model fails**, and the answer
+says which way it came. With that setting empty nothing is sent anywhere and he
+is told plainly that the local model did not answer.
+
+Every model asked about today is in this list: Llama, Gemma, Nemotron, Muse
+Glimmer, Claude, Gemini, and anything Ollama serves locally. `models` prints
+them, with what each one needs, and says which provider serves it. The
+assistant supports all of them; what differs is memory, disk and whether a
+provider carries them, which is the table below.
+
 Nothing is hosted by this assistant. A remote model means a provider **you**
 have a key for, which serves that model; the question goes to that provider,
 not to us, and the key stays in your settings file.
 
 | Model | Memory | Disk | GPU or NPU | Where | Provider |
 | --- | --- | --- | --- | --- | --- |
+| Llama 3.2 1B | about 2 GB | about 1.3 GB | not needed | local | none |
+| Llama 3.2 3B | about 4 GB | about 2 GB | not needed | local | none |
 | Nemotron 3.5 Bolt E2B | about 3 GB | about 2 GB | not needed | local | none |
 | Nemotron 3.5 Bolt E4B | about 6 GB | about 4 GB | not needed | local | none |
 | Gemma 4 12B | about 8 GB | about 8 GB | not needed, one helps | local | none |
@@ -954,6 +1054,7 @@ not to us, and the key stays in your settings file.
 | Nemotron 3.5 Lightning 30B | tens of GB | about 60 GB | a workstation GPU | remote | a provider serving those weights |
 | Nemotron 3.5 Super 120B | a server's worth | about 240 GB | several server GPUs | remote | a provider serving those weights |
 | Gemini 4 Carbon, Neon, Helium | none here | none | none | remote | Gemini |
+| Claude Sonnet 4.5, Opus 4.1, Haiku 4.5 | none here | none | none | remote | Anthropic |
 
 Every command that needs a model shows both routes the moment one is missing:
 `ask`, `chat` and `code` answer with the same three clean choices, the small
@@ -1027,14 +1128,17 @@ as well as printed:
 1. Voice: on or off
 2. Voice to use: which of the voices on this machine
 3. Speaking speed: minus 10 to 10, zero is normal
-4. Voice engine: which of the four speaks
-5. AI model: which local model answers `ask`
+4. Voice engine: which one speaks
+5. AI model: which model answers `ask`, on this machine or over the internet
 6. AI provider: which service answers, and whether its key is set
 7. What it calls itself
 8. What you mostly do here: student, developer, writer, researcher, general
-9. Check for updates
-10. Read out every setting, with what each one does
-11. Close the settings screen
+9. Microphone: on or off, and this switch is his to use whenever he wants
+10. If a local model fails, use: which provider answers when a model installed
+    here will not run, and which model to ask for there
+11. Check for updates
+12. Read out every setting, with what each one does
+13. Close the settings screen
 
 Type a number, press Enter. Every choice is confirmed out loud, and an empty
 answer closes the screen without changing anything. `voices` lists the voices

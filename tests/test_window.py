@@ -172,6 +172,32 @@ class ListeningInTheWindowTests(unittest.TestCase):
         self.assertIn("Windows speech recognition", joined)
         self.assertIn("did not answer three times", joined)
 
+    def test_the_microphone_can_be_switched_off_from_the_settings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            dialog = window.SettingsDialog(win, context)
+            self.assertTrue(dialog.microphone.isChecked())
+            dialog.microphone.setChecked(False)
+            self.assertEqual(dialog.save(), [])
+        self.assertFalse(context.config.get("microphone_enabled"))
+
+    def test_the_fallback_provider_is_a_list_in_the_settings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            dialog = window.SettingsDialog(win, context)
+            self.assertEqual(dialog.fallback.itemText(0), "none")
+            self.assertGreater(dialog.fallback.count(), 1)
+            dialog.fallback.setCurrentText("github")
+            dialog.fallback_model.setText("openai/gpt-4o-mini")
+            dialog.save()
+        self.assertEqual(context.config.get("ai_fallback_provider"), "github")
+        self.assertEqual(context.config.get("ai_fallback_model"), "openai/gpt-4o-mini")
+
+    def test_the_microphone_has_its_own_key(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            self.assertEqual(win.action_microphone.shortcut().toString(), "Ctrl+M")
+
     def test_the_setting_to_listen_on_start_is_in_the_settings(self):
         with tempfile.TemporaryDirectory() as tmp:
             app, context, win = build(tmp)
@@ -196,3 +222,27 @@ class LaunchTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@needs_window
+class ApiButtonTests(unittest.TestCase):
+    def test_the_settings_dialog_has_a_button_for_the_providers_key_page(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            dialog = window.SettingsDialog(win, context)
+            self.assertTrue(dialog.api_button.text())
+            self.assertTrue(dialog.api_button.accessibleName())
+            dialog.provider.setCurrentText("anthropic")
+            with mock.patch.object(window.winutil, "open_target",
+                                   return_value=(True, "Opening the page")) as opener, \
+                 mock.patch.object(window.QMessageBox, "information"):
+                dialog.open_api_page()
+            opener.assert_called_once_with("https://console.anthropic.com/settings/keys")
+
+    def test_every_provider_is_in_the_list_including_anthropic(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            dialog = window.SettingsDialog(win, context)
+            names = [dialog.provider.itemText(i) for i in range(dialog.provider.count())]
+        self.assertIn("anthropic", names)
+        self.assertIn("ollama", names)

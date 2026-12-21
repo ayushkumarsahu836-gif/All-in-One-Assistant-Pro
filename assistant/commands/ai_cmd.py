@@ -30,6 +30,69 @@ def _chat_store(ctx) -> ai.ChatStore:
     return ai.ChatStore(Path(ctx.config.path).parent / "chat.json")
 
 
+    """Try the same question through a provider, when a local model will not run.
+
+    Returns (answer, note) or (None, why). The settings are put back exactly as
+    they were, so a fallback never quietly changes what the person chose.
+    """
+    fallback = str(ctx.config.get("ai_fallback_provider") or "").strip()
+    if not fallback or fallback == "ollama":
+        return None, "no fallback provider is set"
+    if not str(ctx.config.get("ai_key") or "").strip():
+        return None, "there is no key for " + fallback
+    saved_provider = ai.provider_of(ctx.config)
+    saved_model = str(ctx.config.get("ai_model") or "")
+    model = str(ctx.config.get("ai_fallback_model") or "").strip() or ai.EXAMPLES.get(fallback, "")
+    if not model:
+        return None, "no model is named for " + fallback
+    try:
+        ctx.config.set("ai_provider", fallback)
+        ctx.config.set("ai_model", model)
+        answer = ai.ask(question, ctx.config, _timeout(ctx))
+    except ai.AIError as exc:
+        return None, "the provider " + fallback + " could not answer either: " + str(exc)
+    finally:
+        try:
+            ctx.config.set("ai_provider", saved_provider)
+            ctx.config.set("ai_model", saved_model)
+        except Exception:
+            pass
+    return answer, ("The local model did not run, so this answer came through "
+                    + fallback + " (" + model + ") instead.")
+
+
+def _through_a_provider(ctx, question: str):
+    """Try the same question through a provider, when a local model will not run.
+
+    Returns (answer, note) or (None, why). The settings are put back exactly as
+    they were, so a fallback never quietly changes what the person chose.
+    """
+    fallback = str(ctx.config.get("ai_fallback_provider") or "").strip()
+    if not fallback or fallback == "ollama":
+        return None, "no fallback provider is set"
+    if not str(ctx.config.get("ai_key") or "").strip():
+        return None, "there is no key for " + fallback
+    saved_provider = ai.provider_of(ctx.config)
+    saved_model = str(ctx.config.get("ai_model") or "")
+    model = str(ctx.config.get("ai_fallback_model") or "").strip() or ai.EXAMPLES.get(fallback, "")
+    if not model:
+        return None, "no model is named for " + fallback
+    try:
+        ctx.config.set("ai_provider", fallback)
+        ctx.config.set("ai_model", model)
+        answer = ai.ask(question, ctx.config, _timeout(ctx))
+    except ai.AIError as exc:
+        return None, "the provider " + fallback + " could not answer either: " + str(exc)
+    finally:
+        try:
+            ctx.config.set("ai_provider", saved_provider)
+            ctx.config.set("ai_model", saved_model)
+        except Exception:
+            pass
+    return answer, ("The local model did not run, so this answer came through "
+                    + fallback + " (" + model + ") instead.")
+
+
 @registry.command(
     "ask",
     "Asks the model you chose, and speaks the answer.",
@@ -54,6 +117,11 @@ def cmd_ask(ctx, args):
         else:
             answer, actions = ai.ask(question, ctx.config, _timeout(ctx)), []
     except ai.AIError as exc:
+        if ai.provider_of(ctx.config) == "ollama":
+            answer, note = _through_a_provider(ctx, question)
+            if answer:
+                return ok("Answered through " + str(ctx.config.get("ai_fallback_provider"))
+                          + ". " + note + "\n\n" + answer)
         local = _without_the_model(ctx, question)
         head = ("The model could not answer: " + str(exc) + ". "
                 + ai.setup_hint(ctx.config) + " Nothing was invented.")

@@ -13,7 +13,7 @@ from tests.helpers import make_context
 class MenuTests(unittest.TestCase):
     def test_the_screen_lists_numbered_choices(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, output, _scripted = make_context(tmp, answers=["5", "11"])
+            context, output, _scripted = make_context(tmp, answers=["5", "13"])
             result = dispatch("menu", [], context)
         self.assertTrue(result.ok, result.text)
         screen = "\n".join(output)
@@ -32,7 +32,7 @@ class MenuTests(unittest.TestCase):
 
     def test_the_voice_can_be_turned_off_and_saved(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, output, _scripted = make_context(tmp, answers=["1", "11"])
+            context, output, _scripted = make_context(tmp, answers=["1", "13"])
             dispatch("menu", [], context)
             self.assertFalse(context.speaker.enabled)
             self.assertFalse(context.config.get("speech_enabled"))
@@ -42,23 +42,23 @@ class MenuTests(unittest.TestCase):
 
     def test_the_speed_is_stored_and_bounded(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, _output, _scripted = make_context(tmp, answers=["3", "4", "11"])
+            context, _output, _scripted = make_context(tmp, answers=["3", "4", "13"])
             dispatch("menu", [], context)
             self.assertEqual(context.config.get("speech_rate"), 4)
         with tempfile.TemporaryDirectory() as tmp:
-            context, _output, _scripted = make_context(tmp, answers=["3", "99", "11"])
+            context, _output, _scripted = make_context(tmp, answers=["3", "99", "13"])
             dispatch("menu", [], context)
             self.assertEqual(context.config.get("speech_rate"), 0)
 
     def test_slower_and_faster_words_work(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, _output, _scripted = make_context(tmp, answers=["3", "faster", "11"])
+            context, _output, _scripted = make_context(tmp, answers=["3", "faster", "13"])
             dispatch("menu", [], context)
         self.assertEqual(context.config.get("speech_rate"), 1)
 
     def test_the_summary_reads_every_setting(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, output, _scripted = make_context(tmp, answers=["10", "11"])
+            context, output, _scripted = make_context(tmp, answers=["12", "13"])
             dispatch("menu", [], context)
         joined = "\n".join(output)
         for key in context.config.keys():
@@ -66,20 +66,20 @@ class MenuTests(unittest.TestCase):
 
     def test_an_unknown_number_asks_again(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, output, _scripted = make_context(tmp, answers=["12", "11"])
+            context, output, _scripted = make_context(tmp, answers=["99", "13"])
             dispatch("menu", [], context)
         self.assertTrue(any("number from 1 to" in line for line in output))
 
     def test_a_machine_with_no_voice_choice_says_so(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, output, _scripted = make_context(tmp, answers=["2", "11"])
+            context, output, _scripted = make_context(tmp, answers=["2", "13"])
             with mock.patch.object(speech, "list_voices", return_value=[]):
                 dispatch("menu", [], context)
         self.assertTrue(any("does not offer a choice of voice" in line for line in output))
 
     def test_a_voice_can_be_chosen_from_a_list(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, output, _scripted = make_context(tmp, answers=["2", "2", "11"])
+            context, output, _scripted = make_context(tmp, answers=["2", "2", "13"])
             with mock.patch.object(speech, "list_voices", return_value=["David", "Zira"]):
                 dispatch("menu", [], context)
             self.assertEqual(context.config.get("speech_voice"), "Zira")
@@ -89,7 +89,7 @@ class MenuTests(unittest.TestCase):
 
     def test_a_voice_number_off_the_list_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, output, _scripted = make_context(tmp, answers=["2", "10", "11"])
+            context, output, _scripted = make_context(tmp, answers=["2", "99", "13"])
             with mock.patch.object(speech, "list_voices", return_value=["David"]):
                 dispatch("menu", [], context)
             self.assertEqual(context.config.get("speech_voice"), "")
@@ -97,7 +97,7 @@ class MenuTests(unittest.TestCase):
 
     def test_the_screen_never_needs_a_mouse(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, output, scripted = make_context(tmp, answers=["1", "1", "11"])
+            context, output, scripted = make_context(tmp, answers=["1", "1", "13"])
             dispatch("menu", [], context)
         self.assertTrue(scripted.prompts)
         self.assertTrue(all(prompt.endswith(": ") or "Number" in prompt for prompt in scripted.prompts))
@@ -106,7 +106,7 @@ class MenuTests(unittest.TestCase):
 class NameAndRoleChoiceTests(unittest.TestCase):
     def test_the_screen_shows_the_name_and_the_role(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, output, _scripted = make_context(tmp, answers=["10"])
+            context, output, _scripted = make_context(tmp, answers=["12"])
             dispatch("menu", [], context)
         joined = "\n".join(output)
         self.assertIn("What it calls itself", joined)
@@ -114,7 +114,7 @@ class NameAndRoleChoiceTests(unittest.TestCase):
 
     def test_the_name_can_be_changed_and_is_saved(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, output, _scripted = make_context(tmp, answers=["7", "Gita", "11"])
+            context, output, _scripted = make_context(tmp, answers=["7", "Gita", "13"])
             dispatch("menu", [], context)
             saved = context.config.path.read_text(encoding="utf-8")
         self.assertIn("Gita", saved)
@@ -122,21 +122,21 @@ class NameAndRoleChoiceTests(unittest.TestCase):
 
     def test_an_empty_name_keeps_the_current_one(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, output, _scripted = make_context(tmp, answers=["7", "", "11"])
+            context, output, _scripted = make_context(tmp, answers=["7", "", "13"])
             dispatch("menu", [], context)
         self.assertEqual(context.config.get("assistant_name"), "")
         self.assertTrue(any("Nothing was changed" in line for line in output))
 
     def test_the_role_can_be_changed_from_the_screen(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, output, _scripted = make_context(tmp, answers=["8", "3", "11"])
+            context, output, _scripted = make_context(tmp, answers=["8", "3", "13"])
             dispatch("menu", [], context)
         self.assertEqual(context.config.get("role"), "writer")
         self.assertTrue(any("Set up for writer" in line for line in output))
 
     def test_the_update_check_is_on_the_screen_and_runs(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, output, _scripted = make_context(tmp, answers=["9", "11"])
+            context, output, _scripted = make_context(tmp, answers=["11", "13"])
             dispatch("menu", [], context)
         joined = "\n".join(output)
         self.assertIn("Check for updates", joined)
@@ -144,7 +144,7 @@ class NameAndRoleChoiceTests(unittest.TestCase):
 
     def test_a_role_number_off_the_list_changes_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, output, _scripted = make_context(tmp, answers=["8", "42", "11"])
+            context, output, _scripted = make_context(tmp, answers=["8", "42", "13"])
             dispatch("menu", [], context)
         self.assertEqual(context.config.get("role"), "")
         self.assertTrue(any("not one of the numbers" in line for line in output))
@@ -174,7 +174,7 @@ class VoicesCommandTests(unittest.TestCase):
 class EngineAndModelTests(unittest.TestCase):
     def test_the_engine_list_marks_what_is_ready(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, output, _scripted = make_context(tmp, answers=["4", "11"])
+            context, output, _scripted = make_context(tmp, answers=["4", "13"])
             dispatch("menu", [], context)
         joined = "\n".join(output)
         self.assertIn("Voice engines", joined)
@@ -183,19 +183,19 @@ class EngineAndModelTests(unittest.TestCase):
 
     def test_choosing_an_engine_is_saved(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, _output, _scripted = make_context(tmp, answers=["4", "1", "11"])
+            context, _output, _scripted = make_context(tmp, answers=["4", "1", "13"])
             dispatch("menu", [], context)
             self.assertEqual(context.config.get("speech_backend"), "windows-sapi")
 
     def test_an_engine_that_is_not_ready_says_so(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, output, _scripted = make_context(tmp, answers=["4", "4", "11"])
+            context, output, _scripted = make_context(tmp, answers=["4", "4", "13"])
             dispatch("menu", [], context)
         self.assertTrue(any("not ready" in line for line in output), output)
 
     def test_the_model_list_comes_from_the_server(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, output, _scripted = make_context(tmp, answers=["5", "2", "11"])
+            context, output, _scripted = make_context(tmp, answers=["5", "2", "13"])
             context.config.set("ai_provider", "ollama")
             with mock.patch.object(menu_cmd.ai, "models", return_value=["llama3.2", "qwen2.5"]):
                 dispatch("menu", [], context)
@@ -206,7 +206,7 @@ class EngineAndModelTests(unittest.TestCase):
         from assistant.ai import AIError
 
         with tempfile.TemporaryDirectory() as tmp:
-            context, output, _scripted = make_context(tmp, answers=["5", "11"])
+            context, output, _scripted = make_context(tmp, answers=["5", "13"])
             context.config.set("ai_provider", "ollama")
             with mock.patch.object(menu_cmd.ai, "models", side_effect=AIError("nothing answered at http://localhost:11434")):
                 result = dispatch("menu", [], context)
@@ -216,14 +216,14 @@ class EngineAndModelTests(unittest.TestCase):
     def test_the_provider_can_be_changed(self):
         with tempfile.TemporaryDirectory() as tmp:
             position = str(list(ai.PROVIDERS).index("ollama") + 1)
-            context, output, _scripted = make_context(tmp, answers=["6", position, "11"])
+            context, output, _scripted = make_context(tmp, answers=["6", position, "13"])
             dispatch("menu", [], context)
             self.assertEqual(context.config.get("ai_provider"), "ollama")
         self.assertTrue(any("ollama" in line for line in output))
 
     def test_a_remote_provider_asks_for_a_key(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, output, _scripted = make_context(tmp, answers=["6", "1", "ghp_secret_token", "11"])
+            context, output, _scripted = make_context(tmp, answers=["6", "1", "ghp_secret_token", "13"])
             dispatch("menu", [], context)
             self.assertEqual(context.config.get("ai_provider"), "github")
             self.assertEqual(context.config.get("ai_key"), "ghp_secret_token")
@@ -232,3 +232,48 @@ class EngineAndModelTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MicrophoneSwitchTests(unittest.TestCase):
+    def test_the_microphone_can_be_switched_off_and_on_from_the_screen(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp, answers=["9", "13"])
+            dispatch("menu", [], context)
+            self.assertFalse(context.config.get("microphone_enabled"))
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp, answers=["9", "9", "13"])
+            dispatch("menu", [], context)
+            self.assertTrue(context.config.get("microphone_enabled"))
+        self.assertTrue(any("Microphone: on" in line for line in output))
+
+    def test_the_fallback_provider_can_be_chosen_from_the_screen(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp, answers=["10", "2", "claude-sonnet-4-5", "13"])
+            dispatch("menu", [], context)
+            self.assertTrue(context.config.get("ai_fallback_provider"))
+            self.assertEqual(context.config.get("ai_fallback_model"), "claude-sonnet-4-5")
+        self.assertTrue(any("fails" in line for line in output))
+
+
+class ApiPageTests(unittest.TestCase):
+    def test_apikey_names_the_page_for_the_chosen_provider_and_opens_it(self):
+        from assistant import ai
+
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp, answers=[])
+            context.config.set("ai_provider", "anthropic")
+            with mock.patch("assistant.winutil.open_target",
+                            return_value=(True, "Opening the page")) as opener:
+                dispatch("apikey", [], context)
+            opener.assert_called_once()
+        joined = "\n".join(output)
+        self.assertIn("https://console.anthropic.com/settings/keys", joined)
+        self.assertIn("anthropic", joined)
+        self.assertNotIn("sk-", joined)
+
+    def test_ollama_needs_no_key_and_no_page(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp, answers=[])
+            context.config.set("ai_provider", "ollama")
+            dispatch("apikey", [], context)
+        self.assertTrue(any("needs no key" in line for line in output))

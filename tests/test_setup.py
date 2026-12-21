@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from assistant import catalog
+from assistant import ai, catalog
 from assistant.cli import dispatch
 from tests.helpers import make_context
 
@@ -106,3 +106,43 @@ class SetupTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LocalThenRemoteTests(unittest.TestCase):
+    """A local model that will not run falls back to a provider, and says so."""
+
+    def test_a_failed_local_model_is_answered_through_the_provider(self):
+        calls = []
+
+        def fake_ask(question, config, timeout=None):
+            calls.append(ai.provider_of(config))
+            if ai.provider_of(config) == "ollama":
+                raise ai.AIError("nothing answered at http://localhost:11434")
+            return "The answer from the provider."
+
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            context.config.set("ai_provider", "ollama")
+            context.config.set("ai_model", "llama3.2:1b")
+            context.config.set("ai_key", "ghp_secret")
+            context.config.set("ai_fallback_provider", "github")
+            with mock.patch("assistant.commands.ai_cmd.ai.ask", side_effect=fake_ask):
+                result = dispatch("ask", ["what", "is", "a", "loop"], context)
+            self.assertEqual(calls, ["ollama", "github"])
+            self.assertEqual(ai.provider_of(context.config), "ollama")
+            self.assertEqual(context.config.get("ai_model"), "llama3.2:1b")
+        self.assertTrue(result.ok)
+        self.assertIn("Answered through github", result.text)
+        self.assertIn("The answer from the provider.", result.text)
+
+    def test_with_no_fallback_the_local_failure_is_still_reported(self):
+        def fake_ask(question, config, timeout=None):
+            raise ai.AIError("nothing answered at http://localhost:11434")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            context.config.set("ai_provider", "ollama")
+            context.config.set("ai_model", "llama3.2:1b")
+            with mock.patch("assistant.commands.ai_cmd.ai.ask", side_effect=fake_ask):
+                result = dispatch("ask", ["what", "is", "a", "loop"], context)
+        self.assertIn("could not answer", result.text)

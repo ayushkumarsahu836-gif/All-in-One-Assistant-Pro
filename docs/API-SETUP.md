@@ -47,6 +47,42 @@ line `gh auth token` prints a token you can paste.
 
 ## OpenRouter: many makers' models, including Meta's and Google's open ones
 
+## The quick way: the button that opens the right page
+
+You do not have to find these pages yourself. In the window, choose the
+provider in Settings and press **How to get the API**, or press **Ctrl+K**, or
+type `apikey`. In the console, **F4** does the same. Each one opens the page
+for the provider that is chosen at that moment:
+
+| Provider | Page |
+| --- | --- |
+| GitHub Models | https://github.com/settings/tokens |
+| OpenRouter | https://openrouter.ai/keys |
+| Google Gemini | https://aistudio.google.com/apikey |
+| OpenAI, or a gateway | https://platform.openai.com/api-keys |
+| Anthropic | https://console.anthropic.com/settings/keys |
+| Ollama | https://ollama.com/download, and no key at all |
+
+The page opens in your browser. Nothing is filled in, and no key is made for
+you: make or copy it there yourself, then paste it into the settings with
+Control V. The assistant keeps it in the settings file and shows it masked,
+as `ab...yz (hidden)`, never in full.
+
+## Anthropic (Claude models)
+
+1. Open https://console.anthropic.com/settings/keys, or press Ctrl+K with
+   Anthropic chosen as the provider.
+2. Make a key and copy it.
+3. In the assistant: `settings set ai_provider anthropic`, then
+   `settings set ai_key YOUR_KEY`, then `settings set ai_model claude-sonnet-4-5`
+   (or `claude-opus-4-1`, or `claude-haiku-4-5`).
+4. Check it worked: `aimodel` shows the provider, the model and the masked key.
+
+Anthropic does not speak the OpenAI dialect, so the assistant sends it
+Anthropic's own request shape and headers. That path is tested against a fake
+answer of the right shape; no real Claude model has been asked anything from
+this project yet.
+
 1. Open https://openrouter.ai/keys and sign in. Find "Create key", press Enter,
    name it, and press Enter again.
 2. Copy the key, which starts with `sk-or-`.

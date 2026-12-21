@@ -21,7 +21,9 @@ class KeyListTests(unittest.TestCase):
     def test_every_key_has_a_command(self):
         for key in shortcuts.KEYS:
             self.assertTrue(shortcuts.command_for(key))
-        self.assertEqual(shortcuts.command_for("F4"), "")
+        self.assertEqual(shortcuts.command_for("F11"), "")
+        self.assertEqual(shortcuts.command_for("F4"), "apikey")
+        self.assertEqual(shortcuts.command_for("F6"), "voices")
 
     def test_only_unmodified_function_keys_are_used(self):
         # A screen reader owns its modifier plus a letter, and Windows owns Alt

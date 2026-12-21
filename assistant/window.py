@@ -28,7 +28,7 @@ try:
 except Exception:  # no toolkit on this machine: the console still works
     AVAILABLE = False
 
-from . import __version__, ai, listening, roles, speech, updates
+from . import __version__, ai, listening, roles, speech, updates, winutil
 from .config import Config, default_config_dir
 from .commands import load_all
 from .context import Context
@@ -90,7 +90,16 @@ if AVAILABLE:
             self.provider.addItems(list(ai.PROVIDERS))
             self.provider.setCurrentText(ai.provider_of(self.config))
             self.provider.setAccessibleName("AI provider")
-            form.addRow("AI provider:", self.provider)
+            self.provider_row = QWidget()
+            provider_row = QHBoxLayout(self.provider_row)
+            provider_row.setContentsMargins(0, 0, 0, 0)
+            provider_row.addWidget(self.provider, 1)
+            self.api_button = QPushButton("How to get the &API")
+            self.api_button.setAccessibleName("How to get the API key for this provider")
+            self.api_button.setToolTip("Opens this provider's own page, where you make the key yourself")
+            self.api_button.clicked.connect(self.open_api_page)
+            provider_row.addWidget(self.api_button)
+            form.addRow("AI provider:", self.provider_row)
 
             self.name = QLineEdit(roles.name_of(self.config))
             self.name.setAccessibleName("What the assistant calls itself")
@@ -102,15 +111,34 @@ if AVAILABLE:
             self.role.setAccessibleName("What you mostly do here")
             form.addRow("What you mostly do:", self.role)
 
+            self.fallback = QComboBox()
+            self.fallback.addItem("none")
+            for name in ai.PROVIDERS:
+                if name != "ollama":
+                    self.fallback.addItem(name)
+            self.fallback.setCurrentText(str(self.config.get("ai_fallback_provider") or "none"))
+            self.fallback.setAccessibleName("Provider to use when a local model will not run")
+            form.addRow("If a local model fails:", self.fallback)
+
+            self.fallback_model = QLineEdit(str(self.config.get("ai_fallback_model") or ""))
+            self.fallback_model.setAccessibleName("Model to use through that provider")
+            self.fallback_model.setPlaceholderText("leave empty for the provider's default")
+            form.addRow("Model there:", self.fallback_model)
+
             self.role_note = QLabel(roles.ROLES.get(roles.role_of(self.config), ""))
             self.role_note.setWordWrap(True)
             form.addRow("", self.role_note)
             self.role.currentTextChanged.connect(self._role_changed)
 
+            self.microphone = QCheckBox("Microphone on")
+            self.microphone.setChecked(bool(self.config.get("microphone_enabled", True)))
+            self.microphone.setAccessibleName("Microphone on or off")
+            form.addRow("Microphone:", self.microphone)
+
             self.listen_on_start = QCheckBox("Listen as soon as the window opens")
             self.listen_on_start.setChecked(bool(self.config.get("listen_on_start", True)))
             self.listen_on_start.setAccessibleName("Listen as soon as the window opens")
-            form.addRow("Microphone:", self.listen_on_start)
+            form.addRow("On start:", self.listen_on_start)
 
             buttons = QHBoxLayout()
             self.updates = QPushButton("Check for &updates")
@@ -135,6 +163,19 @@ if AVAILABLE:
             self.setTabOrder(self.provider, self.name)
             self.setTabOrder(self.name, self.role)
             self.setTabOrder(self.role, self.updates)
+
+        def open_api_page(self) -> None:
+            """Open the page where this provider's key is made. Nothing is filled in."""
+            provider = self.provider.currentText().strip()
+            label, address = ai.api_page(provider)
+            worked, said = winutil.open_target(address)
+            QMessageBox.information(
+            self,
+            "How to get the API key",
+            label + ": " + address + "\n\n" + said
+            + "\n\nMake or copy the key on that page yourself, then paste it here with "
+              "Control V. The key is kept in your settings file and shown only masked.",
+            )
 
         def _role_changed(self, name: str) -> None:
             self.role_note.setText(roles.ROLES.get(name, ""))
@@ -167,6 +208,10 @@ if AVAILABLE:
                 "assistant_name": self.name.text().strip(),
                 "role": self.role.currentText().strip(),
                 "listen_on_start": self.listen_on_start.isChecked(),
+                "microphone_enabled": self.microphone.isChecked(),
+                "ai_fallback_provider": ("" if self.fallback.currentText() == "none"
+                                         else self.fallback.currentText().strip()),
+                "ai_fallback_model": self.fallback_model.text().strip(),
             }
 
         def save(self) -> List[str]:
@@ -247,7 +292,9 @@ if AVAILABLE:
             self._listening = False
             self._stop_listening = None
             self.heard.connect(self.handle_heard)
-            if listening.available() and bool(context.config.get("listen_on_start", True)):
+            if (listening.available()
+                    and bool(context.config.get("microphone_enabled", True))
+                    and bool(context.config.get("listen_on_start", True))):
                 self.start_listening()
 
         def start_listening(self) -> None:
@@ -334,10 +381,20 @@ if AVAILABLE:
             self.action_voice.setShortcut(QKeySequence("Ctrl+Shift+V"))
             self.action_voice.triggered.connect(self.toggle_voice)
             settings_menu.addAction(self.action_voice)
+            self.action_microphone = QAction("&Microphone on or off", self)
+            self.action_microphone.setShortcut(QKeySequence("Ctrl+M"))
+            self.action_microphone.triggered.connect(self.toggle_microphone)
+            settings_menu.addAction(self.action_microphone)
             self.action_read_all = QAction("&Read every setting", self)
             self.action_read_all.setShortcut(QKeySequence("Ctrl+R"))
             self.action_read_all.triggered.connect(self.read_every_setting)
             settings_menu.addAction(self.action_read_all)
+
+            self.action_api = QAction("How to get the &API key", self)
+            self.action_api.setShortcut(QKeySequence("Ctrl+K"))
+            self.action_api.setStatusTip("Opens the page where this provider makes its API keys")
+            self.action_api.triggered.connect(lambda: self.run_command("apikey"))
+            settings_menu.addAction(self.action_api)
 
             help_menu = self.menuBar().addMenu("&Help")
             self.action_help = QAction("&Command list", self)
@@ -396,6 +453,17 @@ if AVAILABLE:
             self.context.speaker.stop()
             self.show_words("Stopped speaking.")
 
+        def toggle_microphone(self) -> None:
+            """Turn the microphone on or off, and remember the choice."""
+            on = not bool(self.context.config.get("microphone_enabled", True))
+            self.context.config.set("microphone_enabled", on)
+            self.context.config.save()
+            if on:
+                self.start_listening()
+            else:
+                self.stop_listening()
+            self.say("The microphone is " + ("on" if on else "off") + ".")
+
         def toggle_voice(self) -> None:
             on = not bool(self.context.config.get("speech_enabled"))
             self.context.config.set("speech_enabled", on)
@@ -423,6 +491,10 @@ if AVAILABLE:
             dialog = SettingsDialog(self, self.context)
             if dialog.exec() == QDialog.Accepted:
                 problems = dialog.save()
+                if not self.context.config.get("microphone_enabled", True):
+                    self.stop_listening()
+                elif not self._listening:
+                    self.start_listening()
                 self.setWindowTitle(roles.name_of(self.context.config) + " " + __version__)
                 if problems:
                     self.say("Some settings could not be saved: " + "; ".join(problems))

@@ -12,7 +12,7 @@ from .. import ai, speech
 from ..registry import registry
 from ..result import fail, ok
 
-CHOICES = 11
+CHOICES = 13
 
 
 def voice_state(ctx) -> str:
@@ -54,6 +54,18 @@ def role_now(ctx) -> str:
     return roles.role_of(ctx.config) + ", " + roles.ROLES.get(roles.role_of(ctx.config), "")
 
 
+def microphone_state(ctx) -> str:
+    return "on" if ctx.config.get("microphone_enabled") else "off"
+
+
+def fallback_name(ctx) -> str:
+    provider = str(ctx.config.get("ai_fallback_provider") or "").strip()
+    if not provider:
+        return "nothing, say what happened"
+    model = str(ctx.config.get("ai_fallback_model") or "").strip()
+    return provider + (", model " + model if model else "")
+
+
 def screen_text(ctx) -> str:
     """The whole screen, as words, in the order it is spoken."""
     return "\n".join(
@@ -67,9 +79,11 @@ def screen_text(ctx) -> str:
             "  6. AI provider: " + provider_name(ctx),
             "  7. What it calls itself: " + name_now(ctx),
             "  8. What you mostly do here: " + role_now(ctx),
-            "  9. Check for updates",
-            "  10. Read out every setting",
-            "  11. Close the settings screen",
+            "  9. Microphone: " + microphone_state(ctx),
+            "  10. If a local model fails, use: " + fallback_name(ctx),
+            "  11. Check for updates",
+            "  12. Read out every setting",
+            "  13. Close the settings screen",
         ]
     )
 
@@ -220,7 +234,9 @@ def _choose_provider(ctx) -> str:
         lines.append("  " + str(index) + ". " + name + ": " + ai.PROVIDERS[name])
     lines.append("The key is kept in the settings file and shown only masked.")
     lines.append("Model names: Llama (meta-llama/llama-3.1-70b-instruct at OpenRouter), "
-                 "Gemma (google/gemma-2-9b-it), Gemini (gemini-2.0-flash).")
+                 "Gemma (google/gemma-2-9b-it), Gemini (gemini-2.0-flash), "
+                 "Claude (claude-sonnet-4-5 at Anthropic).")
+    lines.append("For the page where that provider's key is made, type apikey.")
     ctx.emit("\n".join(lines))
     answer = ctx.ask("Provider number: ").strip()
     if not answer:
@@ -276,6 +292,47 @@ def _choose_role(ctx) -> str:
     return "Set up for " + chosen + ": " + roles.ROLES[chosen] + ". " + message
 
 
+def _toggle_microphone(ctx) -> str:
+    """The microphone switch the user controls himself."""
+    from .. import listening
+
+    if ctx.config.get("microphone_enabled"):
+        message = _save(ctx, "microphone_enabled", False)
+        return ("The microphone is off. It will not open, even when the window opens, "
+                "until you switch it back on. " + message)
+    if not listening.available():
+        return ("Speech recognition is not available on this machine, so the microphone cannot "
+                "be used yet. Installing the speech package turns it on. " + _save(ctx, "microphone_enabled", True))
+    message = _save(ctx, "microphone_enabled", True)
+    return "The microphone is on. " + message
+
+
+def _choose_fallback(ctx) -> str:
+    """Where the question goes when a model installed here will not run."""
+    names = list(ai.PROVIDERS)
+    lines = ["If a model installed on this computer will not run, where should the question go instead?"]
+    lines.append("  0. Nowhere: say plainly what happened and stop.")
+    for index, name in enumerate(names, start=1):
+        lines.append("  " + str(index) + ". " + name + ": " + ai.PROVIDERS[name])
+    ctx.emit("\n".join(lines))
+    answer = ctx.ask("Number: ").strip()
+    if not answer:
+        return "Nothing was changed."
+    if not answer.isdigit() or not 0 <= int(answer) <= len(names):
+        return "That is not one of the numbers on the screen. Nothing was changed."
+    if answer == "0":
+        said = _save(ctx, "ai_fallback_provider", "")
+        said += " " + _save(ctx, "ai_fallback_model", "")
+        return said + " A model that will not run is reported, not replaced."
+    chosen = names[int(answer) - 1]
+    said = "Chosen. " + _save(ctx, "ai_fallback_provider", chosen)
+    ctx.emit("Which model should answer there? Type the name, or press Enter alone to leave it empty and use that provider's default.")
+    model = ctx.ask("Model: ").strip()
+    if model:
+        said += " " + _save(ctx, "ai_fallback_model", model)
+    return said
+
+
 def _check_for_updates(ctx) -> str:
     """Check for a newer version, and say plainly what was found."""
     from .core import cmd_update
@@ -315,9 +372,9 @@ def cmd_menu(ctx, args):
     while True:
         ctx.emit(screen_text(ctx))
         answer = ctx.ask("Number: ").strip().lower()
-        if answer in {"", "11", "close", "exit", "quit", "band"}:
+        if answer in {"", "13", "close", "exit", "quit", "band"}:
             break
-        made_a_change = answer in {"1", "2", "3", "4", "5", "6", "7", "8"}
+        made_a_change = answer in {"1", "2", "3", "4", "5", "6", "7", "8", "9", "10"}
         if answer == "1":
             said = _toggle_voice(ctx)
         elif answer == "2":
@@ -335,8 +392,12 @@ def cmd_menu(ctx, args):
         elif answer == "8":
             said = _choose_role(ctx)
         elif answer == "9":
-            said = _check_for_updates(ctx)
+            said = _toggle_microphone(ctx)
         elif answer == "10":
+            said = _choose_fallback(ctx)
+        elif answer == "11":
+            said = _check_for_updates(ctx)
+        elif answer == "12":
             said = _read_everything(ctx)
         else:
             said = "Please type a number from 1 to " + str(CHOICES) + "."
@@ -349,6 +410,34 @@ def cmd_menu(ctx, args):
     else:
         closing += " Nothing was changed."
     return ok(closing)
+
+
+@registry.command(
+    "apikey",
+    "Opens the page where the chosen provider makes API keys, and says how to set one.",
+    "apikey",
+    category="settings",
+    aliases=("keypage", "getkey"),
+)
+def cmd_apikey(ctx, args):
+    """The page belongs to the provider; nothing is filled in or created for him."""
+    from .. import winutil
+
+    provider = ai.provider_of(ctx.config)
+    label, address = ai.api_page(provider)
+    if provider == "ollama":
+        ctx.emit(label + ": " + address + "\nOllama needs no key at all.")
+        return ok("Ollama needs no key. " + address)
+    worked, said = winutil.open_target(address)
+    lines = [
+        label + " for " + provider + ":",
+        "  " + address,
+        said + ("." if not said.endswith(".") else ""),
+        "Make or copy the key there yourself, then set it here with: settings set ai_key YOUR_KEY",
+        "The key is kept in the settings file and shown only masked, as " + ai.mask(ctx.config.get("ai_key")),
+    ]
+    ctx.emit("\n".join(lines))
+    return ok(label + " for " + provider + ": " + address + ". " + said)
 
 
 @registry.command(

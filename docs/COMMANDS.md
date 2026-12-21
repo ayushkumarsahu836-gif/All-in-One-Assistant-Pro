@@ -161,6 +161,10 @@ Generated from the code with `python tools/make_command_list.py`.
 
 ### Settings
 
+- `apikey`
+  Opens the page where the chosen provider makes API keys, and says how to set one.
+  Also: `keypage`, `getkey`
+
 - `menu`
   Opens the settings screen: numbered choices, spoken prompts, keyboard only.
   Also: `setup`, `configure`
@@ -276,4 +280,4 @@ Generated from the code with `python tools/make_command_list.py`.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 64 commands.
+Total: 65 commands.
