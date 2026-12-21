@@ -49,6 +49,7 @@ def build_context(
             piper_binary=str(config.get("piper_binary") or ""),
             piper_model=str(config.get("piper_model") or ""),
             coqui_model=str(config.get("coqui_model") or ""),
+            f5tts_model=str(config.get("f5tts_model") or ""),
         )
     context = Context(
         config=config,

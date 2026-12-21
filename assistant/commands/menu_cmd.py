@@ -144,6 +144,7 @@ def _choose_engine(ctx) -> str:
         piper_binary=str(ctx.config.get("piper_binary") or ""),
         piper_model=str(ctx.config.get("piper_model") or ""),
         coqui_model=str(ctx.config.get("coqui_model") or ""),
+        f5tts_model=str(ctx.config.get("f5tts_model") or ""),
     )
     lines = ["Voice engines. Type the number you want, or 0 for automatic."]
     for index, (name, available, reason) in enumerate(rows, start=1):
@@ -300,6 +301,7 @@ def cmd_voices(ctx, args):
         piper_binary=str(ctx.config.get("piper_binary") or ""),
         piper_model=str(ctx.config.get("piper_model") or ""),
         coqui_model=str(ctx.config.get("coqui_model") or ""),
+        f5tts_model=str(ctx.config.get("f5tts_model") or ""),
     )
     lines = ["Voice engines on this machine:"]
     for name, available, reason in rows:

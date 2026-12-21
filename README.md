@@ -65,7 +65,7 @@ Read this part before you trust the assistant with anything.
 
 ### Tested, and passing
 
-425 automated tests, run with Python 3.10.12 on Linux:
+427 automated tests, run with Python 3.10.12 on Linux:
 
 - the command registry: adding, aliases, duplicate protection, suggestions
 - the line parser, including Windows paths with backslashes and quoted words
@@ -240,14 +240,23 @@ is never written to the log or to `report`.
 | `openai` | any address that speaks the same way, such as a company gateway | whoever runs that gateway |
 | `ollama` | a model running on this computer | no key; nothing leaves the machine |
 
-Model names you can type, as examples:
+Model names that were checked against the provider or the model's own page on
+21 December 2026, and nothing older is listed as current:
 
-- Llama (Meta's models): `meta-llama/llama-3.1-70b-instruct` at OpenRouter, or
-  `llama3.2` with Ollama.
-- Gemma (Google's open models): `google/gemma-2-9b-it` at OpenRouter, or
-  `gemma3` with Ollama.
-- Gemini: `gemini-2.0-flash`.
-- GitHub Models: `openai/gpt-4o-mini`.
+- Meta's Muse Glimmer 1.5, released 18 December 2026: `meta/muse-glimmer-1.5`
+  at OpenRouter. A 30B dense multimodal model built for agentic work on one
+  machine, which needs about 32 GB of memory on a Mac or a PC with one RTX 4090.
+- Google's Gemma 4, the current open family (Apache 2.0, 2 April 2026), by its
+  own model card names: `google/gemma-4-E2B-it` (2.3B effective parameters),
+  `google/gemma-4-E4B-it` (4.5B), `google/gemma-4-26B-A4B-it` (26B total, 4B
+  active) and `google/gemma-4-31B-it` (31B). With Ollama: `gemma4:12b` and
+  `gemma4:26b-a4b`. The published pages do not give a memory figure for each
+  variant, so the memory need is marked unknown rather than guessed.
+- Gemini, by the model codes on Google's API models page: `gemini-4-carbon`,
+  `gemini-4-neon`, `gemini-helium`.
+- GitHub Models: no name was confirmed on 21 December 2026, so none is listed.
+  When the provider answers, its own list appears in `models`; `model` says
+  whether the chosen name is live.
 
 Nothing about the model is baked in: `ai_model` is whatever name your provider
 uses, and `ai_base_url` overrides the address for any provider except GitHub.
@@ -296,10 +305,12 @@ starts again.
 
 ## Voice engines
 
-Fourteen engines can speak, and every extra one is optional: nothing is
+Fifteen engines can speak, and every extra one is optional: nothing is
 downloaded by the assistant, and an engine that is not installed says so and the
 assistant falls back to the next one. Coqui TTS (the open source Python
-library), Piper, pico2wave, flite, festival and mimic3 join the ones below. The assistant uses the first one that is ready on your
+library), F5-TTS (MIT, from https://github.com/SWivid/F5-TTS), Piper, pico2wave,
+flite, festival and mimic3 join the ones below. `models` gives each engine's
+languages and whether it is ready. The assistant uses the first one that is ready on your
 machine, and falls back instead of going quiet:
 
 1. `windows-sapi`, the Windows voice through pywin32. The fastest.
@@ -652,6 +663,7 @@ the assistant never installs or downloads any of it.
 | `kokoro` | the kokoro-onnx package plus its model files | about 1 GB | about 350 MB |
 | `piper` | the Piper program plus one voice file | about 300 MB | about 60 MB per voice |
 | `coqui` | the TTS package from Coqui | about 2 GB | about 1 GB per model |
+| `f5tts` | the f5-tts package from https://github.com/SWivid/F5-TTS, plus PyTorch and its weights | about 4 GB | about 2 GB per model |
 | `pyttsx3` | the pyttsx3 package | under 100 MB | under 10 MB |
 | `espeak-ng` | the espeak-ng package from your system | under 100 MB | about 20 MB |
 | `espeak` | the espeak package from your system | under 100 MB | about 15 MB |

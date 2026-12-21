@@ -593,17 +593,29 @@ class KeysAndLocalityTests(unittest.TestCase):
             context.config.set("ai_base_url", "http://127.0.0.1:9/v1")
             _source, rows = catalog.generation_rows(context.config, timeout=0.5)
         lines = dict(rows)
-        big = lines["meta-llama/llama-3.1-70b-instruct"]
-        self.assertIn("cannot run on a small laptop", big)
-        small = lines["google/gemma-2-9b-it"]
-        self.assertIn("cannot run on a small laptop", small)
+        self.assertIn("cannot run on a small laptop", lines["meta/muse-glimmer-1.5"])
+        self.assertIn("32 GB", lines["meta/muse-glimmer-1.5"])
 
-    def test_a_local_model_that_fits_says_what_it_needs(self):
+    def test_an_unknown_size_is_called_unknown_not_guessed(self):
         from assistant import catalog
 
-        self.assertIn("runs on this machine only with about 2 GB",
-                      catalog.size_note("llama3.2"))
-        self.assertIn("cannot run on a small laptop", catalog.size_note("llama-3.1-70b"))
+        self.assertIn("unknown", catalog.size_note("google/gemma-4-E2B-it"))
+        self.assertNotIn("cannot run", catalog.size_note("google/gemma-4-E2B-it"))
+
+    def test_the_verified_gemma_4_names_are_the_ones_on_its_model_cards(self):
+        from assistant import catalog
+
+        names = [name for name, _purpose in catalog.GEMMA4]
+        self.assertIn("google/gemma-4-E2B-it", names)
+        self.assertIn("google/gemma-4-E4B-it", names)
+        self.assertIn("google/gemma-4-31B-it", names)
+        self.assertIn("google/gemma-4-26B-A4B-it", names)
+
+    def test_a_local_model_says_what_it_needs(self):
+        from assistant import catalog
+
+        note = catalog.size_note("gemma4:12b")
+        self.assertIn("unknown", note)
 
     def test_every_local_option_says_what_to_install_and_how_big(self):
         from assistant import catalog, speech
@@ -636,7 +648,7 @@ class CatalogTests(ServerTestCase):
         self.assertIn(source, {"provider", "documented"})
         self.assertTrue(rows)
 
-    def test_a_provider_that_cannot_be_reached_falls_back_to_the_documented_names(self):
+    def test_a_provider_that_cannot_be_reached_falls_back_to_the_confirmed_names(self):
         with tempfile.TemporaryDirectory() as tmp:
             context, _output, _scripted = make_context(tmp)
             context.config.set("ai_provider", "openrouter")
@@ -644,8 +656,7 @@ class CatalogTests(ServerTestCase):
             source, rows = catalog.generation_rows(context.config, timeout=0.5)
         self.assertEqual(source, "documented")
         names = [name for name, _purpose in rows]
-        self.assertIn("meta-llama/llama-3.1-70b-instruct", names)
-        self.assertIn("google/gemma-2-9b-it", names)
+        self.assertIn("meta/muse-glimmer-1.5", names)
 
     def test_the_report_says_where_the_list_came_from(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -656,7 +667,7 @@ class CatalogTests(ServerTestCase):
         self.assertIn("Generation models", text)
         self.assertIn("Speech models", text)
         self.assertIn("documentation", text)
-        self.assertIn("gemini-2.0-flash", text)
+        self.assertIn("gemini-4-carbon", text)
 
     def test_every_speech_engine_has_one_line(self):
         from assistant import speech

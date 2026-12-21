@@ -349,6 +349,50 @@ class PicoBackend(Backend):
                 pass
 
 
+class F5TTSBackend(Backend):
+    """F5-TTS, an MIT licensed open model, if it is installed.
+
+    Its own repository is https://github.com/SWivid/F5-TTS. The package, PyTorch
+    and the weights are not part of this project and are never downloaded by the
+    assistant; without them this engine says why and another voice is used.
+    """
+
+    name = "f5tts"
+
+    def __init__(self, rate: int = 0, volume: int = 100, model: str = "") -> None:
+        self.rate = int(rate)
+        self.volume = int(volume)
+        self.model = (model or "").strip()
+        self._engine = None
+        self.available = False
+        self.problem = ""
+        if not self.model:
+            self.problem = "no F5-TTS model is set (f5tts_model)"
+            return
+        try:
+            from f5_tts.api import F5TTS  # type: ignore
+
+            self._engine = F5TTS(model=self.model)
+            self.available = True
+        except Exception as exc:
+            self.problem = ("the f5-tts package and its weights are not installed, "
+                            "or the model would not load: " + str(exc))
+
+    def speak(self, text: str) -> None:
+        if self._engine is None:
+            raise RuntimeError(self.problem or "F5-TTS is not ready")
+        handle, path = tempfile.mkstemp(suffix=".wav", prefix="assistant-f5tts-")
+        os.close(handle)
+        try:
+            self._engine.infer(ref_file=None, ref_text=None, gen_text=text, file_wave=path)
+            play_wav(path, self.volume)
+        finally:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+
+
 def play_wav(path: str, volume: int = 100) -> None:
     """Play a WAV file on this machine and wait for it to finish."""
     if winutil.is_windows():
@@ -404,17 +448,20 @@ BACKENDS = (
     "flite",
     "festival",
     "mimic3",
+    "f5tts",
 )
 
 
 def _build_backend(name: str, rate: int, volume: int, voice: str,
                    kokoro_model: str, kokoro_voices: str,
                    piper_binary: str = "", piper_model: str = "",
-                   coqui_model: str = "") -> Optional[Backend]:
+                   coqui_model: str = "", f5tts_model: str = "") -> Optional[Backend]:
     if name == "piper":
         return piper_backend(piper_binary, piper_model, rate, volume)
     if name == "coqui":
         return CoquiBackend(rate, volume, coqui_model)
+    if name == "f5tts":
+        return F5TTSBackend(rate, volume, f5tts_model)
     if name == "pico2wave":
         return PicoBackend(rate, volume, voice)
     if name == "flite":
@@ -454,7 +501,8 @@ def _build_backend(name: str, rate: int, volume: int, voice: str,
 def detect_backend(rate: int = 0, volume: int = 100, voice: str = "",
                    preferred: str = "", kokoro_model: str = "",
                    kokoro_voices: str = "", piper_binary: str = "",
-                   piper_model: str = "", coqui_model: str = "") -> Backend:
+                   piper_model: str = "", coqui_model: str = "",
+                   f5tts_model: str = "") -> Backend:
     """Pick the voice to use, trying the chosen one first."""
     order = list(BACKENDS)
     if preferred in order:
@@ -462,7 +510,8 @@ def detect_backend(rate: int = 0, volume: int = 100, voice: str = "",
         order.insert(0, preferred)
     for name in order:
         backend = _build_backend(name, rate, volume, voice, kokoro_model,
-                                 kokoro_voices, piper_binary, piper_model, coqui_model)
+                                 kokoro_voices, piper_binary, piper_model, coqui_model,
+                                 f5tts_model)
         if backend is not None and backend.available:
             return backend
     return NullBackend()
@@ -486,12 +535,13 @@ def list_voices() -> List[str]:
 def describe_backends(rate: int = 0, volume: int = 100, voice: str = "",
                       kokoro_model: str = "", kokoro_voices: str = "",
                       piper_binary: str = "", piper_model: str = "",
-                      coqui_model: str = "") -> List[Tuple[str, bool, str]]:
+                      coqui_model: str = "", f5tts_model: str = "") -> List[Tuple[str, bool, str]]:
     """(name, available, reason) for every voice engine, for the settings screen."""
     rows: List[Tuple[str, bool, str]] = []
     for name in BACKENDS:
         backend = _build_backend(name, rate, volume, voice, kokoro_model,
-                                 kokoro_voices, piper_binary, piper_model, coqui_model)
+                                 kokoro_voices, piper_binary, piper_model, coqui_model,
+                                 f5tts_model)
         if backend is None:
             rows.append((name, False, "unknown engine"))
             continue
@@ -545,10 +595,11 @@ class Speaker:
                  rate: int = 0, volume: int = 100, voice: str = "",
                  preferred: str = "", kokoro_model: str = "",
                  kokoro_voices: str = "", piper_binary: str = "",
-                 piper_model: str = "", coqui_model: str = "") -> None:
+                 piper_model: str = "", coqui_model: str = "",
+                 f5tts_model: str = "") -> None:
         self.backend = backend if backend is not None else detect_backend(
             rate, volume, voice, preferred, kokoro_model, kokoro_voices,
-            piper_binary, piper_model, coqui_model,
+            piper_binary, piper_model, coqui_model, f5tts_model,
         )
         self.enabled = bool(enabled) and self.backend.available
         self._queue: "queue.Queue[Optional[str]]" = queue.Queue()

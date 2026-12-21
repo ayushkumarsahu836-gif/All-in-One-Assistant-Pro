@@ -113,6 +113,7 @@ SETTING_HELP = {
     "kokoro_model": "Path to the Kokoro model file, if you installed Kokoro. Empty until then.",
     "kokoro_voices": "Path to the Kokoro voices file, if you installed Kokoro. Empty until then.",
     "piper_binary": "The Piper program, if you installed Piper. Empty until then.",
+    "f5tts_model": "The F5-TTS model name, if you installed that package and its weights. Empty until then.",
     "coqui_model": "The Coqui TTS model name, if you installed that package. Empty until then.",
     "piper_model": "The Piper voice file, if you installed Piper. Empty until then.",
     "ai_endpoint": "The address of the local model server. Ollama uses http://localhost:11434.",

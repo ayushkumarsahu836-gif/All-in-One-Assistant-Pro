@@ -4,6 +4,40 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 2.4.0 - 2026-12-21
+
+### Changed
+
+- The model catalogue was checked against current releases on 21 December 2026
+  and corrected. Older names are no longer listed as current:
+  - Meta's Muse Glimmer 1.5 (18 December 2026), `meta/muse-glimmer-1.5` at
+    OpenRouter, with its documented need of about 32 GB of memory on a Mac or a
+    PC with one RTX 4090.
+  - Google's Gemma 4 (Apache 2.0, 2 April 2026) by its model card names:
+    `google/gemma-4-E2B-it`, `google/gemma-4-E4B-it`,
+    `google/gemma-4-26B-A4B-it`, `google/gemma-4-31B-it`, and `gemma4:12b` /
+    `gemma4:26b-a4b` on Ollama.
+  - Gemini by the codes on Google's API page: `gemini-4-carbon`,
+    `gemini-4-neon`, `gemini-helium`.
+  - GitHub Models: no name was confirmed, so none is listed, and the screen says
+    that plainly instead of repeating an old one.
+- Where a memory figure is not published, the line says unknown rather than
+  guessing, and a model is only marked "cannot run on a small laptop" when that
+  is documented.
+- Every voice engine now carries its languages, and F5-TTS (MIT) joins as an
+  optional local engine beside Coqui, Piper, Kokoro, mimic3, flite, festival,
+  pico2wave, espeak-ng, espeak, spd-say and the system voices. Nothing is
+  downloaded and no weights are in the repository.
+
+### Based on
+
+- https://blog.google/innovation-and-ai/technology/developers-tools/gemma-4/,
+  https://deepmind.google/models/gemma/gemma-4/, https://huggingface.co/blog/gemma4,
+  https://research.meta.ai/blog/muse-glimmer-1-5,
+  https://thenewstack.io/meta-muse-glimmer-1-5-local/, OpenRouter's own model
+  list at https://openrouter.ai/api/v1/models, https://ollama.com/library/gemma4/tags,
+  https://ai.google.dev/gemini-api/docs/models and https://github.com/SWivid/F5-TTS.
+
 ## 2.3.0 - 2026-12-21
 
 ### Added

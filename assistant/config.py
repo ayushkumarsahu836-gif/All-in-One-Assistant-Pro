@@ -30,6 +30,7 @@ DEFAULTS: Dict[str, Any] = {
     "piper_binary": "",
     "piper_model": "",
     "coqui_model": "",
+    "f5tts_model": "",
     "allow_power_actions": False,
     "allow_file_delete": False,
     "allow_typing": False,

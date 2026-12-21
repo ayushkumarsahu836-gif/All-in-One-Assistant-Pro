@@ -41,7 +41,9 @@ not when it has been written.
 - A `keys` view naming the page, the cost and the locality for every
   provider, and a remote-or-local label on every model.
 - Five more optional local voices, none of them downloaded by the assistant.
-- 425 automated tests, run on Linux and on Windows.
+- A model catalogue checked against current releases, with an unknown size
+  marked unknown instead of guessed.
+- 427 automated tests, run on Linux and on Windows.
 
 ## Next
 

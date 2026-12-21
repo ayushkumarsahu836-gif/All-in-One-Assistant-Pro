@@ -10,7 +10,7 @@ packages needed.
 
     python -m unittest discover -s tests -t . -v
 
-Result: 425 tests, all passing. One test is skipped when the send2trash
+Result: 427 tests, all passing. One test is skipped when the send2trash
 package happens to be installed, because that test checks the message shown
 when the package is missing.
 
@@ -51,6 +51,10 @@ when the package is missing.
 - Repeating, in `tests/test_repeat.py`: nothing to repeat, repeating the last
   answer, repeating twice without losing the original, and every sentence in
   the `phrases` list being understood.
+- The verified model names, in `tests/test_ai.py`: Gemma 4 is listed by its own
+  model card names, Muse Glimmer 1.5 carries its documented memory need, Gemini
+  carries the current model codes, an unknown size says unknown instead of
+  guessing, and GitHub Models lists nothing when no name was confirmed.
 - Key pages and locality, in `tests/test_ai.py`: every provider has a page, a
   cost and a where, only Ollama is local, every model line starts with
   `[remote]` or `[local]`, a model that cannot run on a small laptop says so,

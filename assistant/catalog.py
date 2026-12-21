@@ -39,15 +39,6 @@ KEY_PAGES = {
                "the model runs on this computer, and needs enough memory for it"),
 }
 
-#: model family -> what it needs to run on this machine, and whether it can.
-LOCAL_NEEDS = {
-    "llama3.2": ("about 2 GB of memory and 2 GB of disk", True),
-    "gemma3": ("about 4 GB of memory and 3 GB of disk", True),
-    "gemma-2-9b": ("about 8 GB of memory", False),
-    "llama-3.1-70b": ("about 40 GB of memory", False),
-    "YOUR_MODEL": ("whatever that gateway needs", True),
-}
-
 #: local option -> (what to install, memory, disk)
 DEPENDENCIES = {
     "ollama": ("Ollama, from https://ollama.com/download", "2 to 40 GB depending on the model",
@@ -55,6 +46,8 @@ DEPENDENCIES = {
     "kokoro": ("the kokoro-onnx package plus its model files", "about 1 GB", "about 350 MB"),
     "piper": ("the Piper program plus one voice file", "about 300 MB", "about 60 MB per voice"),
     "coqui": ("the TTS package from Coqui", "about 2 GB", "about 1 GB per model"),
+    "f5tts": ("the f5-tts package from https://github.com/SWivid/F5-TTS, which also needs PyTorch and its weights",
+              "about 4 GB", "about 2 GB per model"),
     "pyttsx3": ("the pyttsx3 package", "under 100 MB", "under 10 MB"),
     "espeak-ng": ("the espeak-ng package from your system", "under 100 MB", "about 20 MB"),
     "espeak": ("the espeak package from your system", "under 100 MB", "about 15 MB"),
@@ -68,31 +61,66 @@ DEPENDENCIES = {
     "windows-powershell": ("nothing: it is part of Windows", "none", "none"),
 }
 
-#: provider -> the names its documentation gives, with one line about each.
-DOCUMENTED: dict = {
-    "github": [
-        ("openai/gpt-4o-mini", "a small general model: everyday questions, quick and cheap"),
-        ("openai/gpt-4o", "a larger general model, better at longer reasoning"),
-        ("meta/Llama-3.2-11B-Vision-Instruct", "Meta's Llama, for chat and pictures"),
-    ],
+#: provider -> the names confirmed from that provider or the model's own page,
+#: with one line about each. Anything not confirmed today is left out rather
+#: than repeated from memory; the provider's own list appears when it answers.
+DOCUMENTED = {
+    "github": [],
     "openrouter": [
-        ("meta-llama/llama-3.1-70b-instruct", "Meta's Llama, a large open model for chat"),
-        ("google/gemma-2-9b-it", "Google's Gemma, a smaller open model for chat"),
-        ("anthropic/claude-3.5-sonnet", "a general model for long answers and writing"),
-        ("openai/gpt-4o-mini", "a small general model, quick and cheap"),
+        ("meta/muse-glimmer-1.5",
+         "Meta's Muse Glimmer 1.5, a 30B dense multimodal model built for agentic work on one machine"),
     ],
     "gemini": [
-        ("gemini-2.0-flash", "Google's fast general model"),
-        ("gemini-1.5-pro", "Google's larger model, for longer questions"),
+        ("gemini-4-carbon", "Google's strongest reasoning model, 1M token context"),
+        ("gemini-4-neon", "frontier-level and fast, 1M token context"),
+        ("gemini-helium", "smaller and faster, for high volume"),
     ],
     "openai": [
         ("YOUR_MODEL", "whatever the gateway offers; ask whoever runs it"),
     ],
     "ollama": [
-        ("llama3.2", "Meta's Llama, small enough for a laptop"),
-        ("gemma3", "Google's Gemma, small enough for a laptop"),
+        ("gemma4:12b", "Google's Gemma 4, 12B, the size most laptops can run"),
+        ("gemma4:26b-a4b", "Gemma 4 mixture of experts, 26B total with 4B active"),
     ],
 }
+
+#: provider -> a line for when no name could be confirmed today.
+NO_CONFIRMED_NAMES = {
+    "github": "No GitHub Models name was confirmed today, so none is listed here. "
+              "The provider's own list appears above as soon as it answers; type model to see "
+              "whether the chosen name is live.",
+}
+
+#: Where a name and a size came from, so the line can be checked.
+SOURCES = {
+    "meta/muse-glimmer-1.5": "https://research.meta.ai/blog/muse-glimmer-1-5 and OpenRouter's own model list",
+    "gemma4:12b": "https://ollama.com/library/gemma4/tags",
+    "gemma4:26b-a4b": "https://ollama.com/library/gemma4/tags",
+    "gemini-4-carbon": "https://ai.google.dev/gemini-api/docs/models",
+    "gemini-4-neon": "https://ai.google.dev/gemini-api/docs/models",
+    "gemini-helium": "https://ai.google.dev/gemini-api/docs/models",
+}
+
+#: Model family -> (what it needs to run on this machine, whether it fits).
+LOCAL_NEEDS = {
+    "muse-glimmer": ("about 32 GB of memory on a Mac, or a PC with one RTX 4090", False),
+    "gemma4:12b": ("the memory need of a 12B model is not listed", None),
+    "gemma4:26b-a4b": ("the memory need of a 26B model is not listed", None),
+    "gemma-4-e2b": ("2.3B effective parameters", None),
+    "gemma-4-e4b": ("4.5B effective parameters", None),
+    "gemma-4-12b": ("11.95B dense", None),
+    "gemma-4-31b": ("31B dense", None),
+    "gemma-4-26b": ("26B total with 4B active", None),
+    "YOUR_MODEL": ("whatever that gateway needs", True),
+}
+
+#: The Gemma 4 variants, with the names their own model cards use.
+GEMMA4 = [
+    ("google/gemma-4-E2B-it", "Gemma 4 E2B, 2.3B effective parameters, audio and image input"),
+    ("google/gemma-4-E4B-it", "Gemma 4 E4B, 4.5B effective parameters, audio and image input"),
+    ("google/gemma-4-26B-A4B-it", "Gemma 4 26B A4B, mixture of experts, 4B active"),
+    ("google/gemma-4-31B-it", "Gemma 4 31B, the largest of the family"),
+]
 
 #: engine name -> one line about what it is for.
 SPEECH_LINES = {
@@ -106,6 +134,7 @@ SPEECH_LINES = {
     "spd-say": "the speech-dispatcher voice on Linux desktops",
     "say": "the voice built into macOS",
     "coqui": "Coqui TTS, the open source Python text-to-speech library, from a model you name",
+    "f5tts": "F5-TTS, an MIT licensed open speech model from https://github.com/SWivid/F5-TTS",
     "pico2wave": "pico2wave, the small SVOX voice from the Raspberry Pi world",
     "flite": "flite, the small fast C voice from Carnegie Mellon",
     "festival": "festival, the older speech synthesis system on Linux",
@@ -132,15 +161,12 @@ def _from_provider(config, timeout: float) -> Tuple[str, List[str]]:
 
 #: name (or family) -> one line about computer work it is suited for.
 COMPUTER_WORK = {
-    "gpt-4o-mini": "good for quick questions and short tool calls, cheap enough for everyday use",
-    "gpt-4o": "better at longer steps and multi-step tool use, slower and dearer",
-    "llama-3.1-70b": "open weights, good at following instructions and calling tools; needs a provider to host it",
-    "llama-3.2": "small enough to run on a laptop; fine for short answers, weaker at long steps",
-    "gemma-2-9b": "small open model; short answers and simple tool calls, not long chains",
-    "gemma3": "small enough to run on a laptop; short answers and simple steps",
-    "gemini-2.0-flash": "fast, good for short tool calls and quick lookups",
-    "gemini-1.5-pro": "longer context, better for reading a lot of text before answering",
-    "claude-3.5-sonnet": "strong at writing and careful step-by-step work, slower",
+    "muse-glimmer": "built for agentic work: multi-step tool use and coding, on one machine",
+    "gemma-4": "reasoning and agentic workflows, multimodal, sizes for a laptop up to a workstation",
+    "gemma4": "reasoning and agentic workflows, multimodal, sizes for a laptop up to a workstation",
+    "gemini-4-carbon": "deep reasoning, long context, heavy multi-step work",
+    "gemini-4-neon": "fast frontier work: short tool calls and long tasks alike",
+    "gemini-helium": "high volume, short tool calls, quick lookups",
     "YOUR_MODEL": "whatever the gateway offers; ask whoever runs it",
 }
 
@@ -151,14 +177,21 @@ def where_of(config) -> str:
 
 
 def size_note(name: str) -> str:
-    """What a model needs to run here, and whether it can."""
+    """What a model needs to run here, and whether it can.
+
+    ``fits`` is True when it is documented to run on a laptop, False when it is
+    documented not to, and None when the size is not published, which is said
+    plainly instead of guessed.
+    """
     lowered = (name or "").lower()
     for key, (needs, fits) in LOCAL_NEEDS.items():
         if key.lower() in lowered:
-            if fits:
+            if fits is True:
                 return "runs on this machine only with " + needs
-            return "cannot run on a small laptop: " + needs
-    return "no local size is listed for it"
+            if fits is False:
+                return "cannot run on a small laptop: " + needs
+            return "memory need not listed, so unknown: " + needs
+    return "no local size is listed for it, so unknown"
 
 
 def work_line(name: str) -> str:
@@ -195,13 +228,34 @@ def generation_rows(config, timeout: float = ai.MODELS_TIMEOUT) -> Tuple[str, Li
     ]
 
 
+#: engine -> the languages it can speak, as its own project says.
+LANGUAGES = {
+    "windows-sapi": "whatever voices Windows has installed, usually many",
+    "windows-powershell": "whatever voices Windows has installed, usually many",
+    "pyttsx3": "whatever voices the system has",
+    "kokoro": "English mainly, with a few other languages",
+    "coqui": "many, depending on the model you name, including voice cloning models",
+    "piper": "many: one voice file per language, over 30 languages",
+    "pico2wave": "a handful, including English, German, Spanish, French, Italian",
+    "espeak-ng": "over 100 languages",
+    "espeak": "many, the older set",
+    "spd-say": "whatever speech-dispatcher has, usually many",
+    "say": "many, through the macOS voices",
+    "flite": "English, with a few other voices",
+    "festival": "English mainly, with other voices available",
+    "mimic3": "several, through its voices",
+    "f5tts": "English and Chinese in the released models",
+}
+
+
 def speech_rows(rate: int = 0, volume: int = 100, voice: str = "",
                 kokoro_model: str = "", kokoro_voices: str = "",
                 piper_binary: str = "", piper_model: str = "",
-                coqui_model: str = "") -> List[Tuple[str, bool, str, str]]:
+                coqui_model: str = "", f5tts_model: str = "") -> List[Tuple[str, bool, str, str]]:
     """(engine, ready, what it is for, why not) for every voice engine here."""
     rows = speech.describe_backends(rate, volume, voice, kokoro_model,
-                                    kokoro_voices, piper_binary, piper_model, coqui_model)
+                                    kokoro_voices, piper_binary, piper_model, coqui_model,
+                                    f5tts_model)
     return [(name, bool(ready), SPEECH_LINES.get(name, "a voice engine"),
              "" if ready else reason) for name, ready, reason in rows]
 
@@ -257,6 +311,9 @@ def report(config, timeout: float = ai.MODELS_TIMEOUT) -> str:
     for name, purpose in rows:
         lines.append("  " + name + " - " + purpose)
     if source == "documented":
+        note = NO_CONFIRMED_NAMES.get(provider, "")
+        if note:
+            lines.append("  " + note)
         lines.append(
             "  These names come from the provider's documentation, not from the provider: "
             "it did not give a list just now (no key, no connection, or no such address)."
@@ -274,11 +331,20 @@ def report(config, timeout: float = ai.MODELS_TIMEOUT) -> str:
         piper_binary=str(config.get("piper_binary") or ""),
         piper_model=str(config.get("piper_model") or ""),
         coqui_model=str(config.get("coqui_model") or ""),
+        f5tts_model=str(config.get("f5tts_model") or ""),
     ):
         if ready:
-            lines.append("  " + name + " - " + note + " Ready on this machine.")
+            lines.append("  " + name + " - " + note + " Languages: " + LANGUAGES.get(name, "unknown")
+                         + ". Ready on this machine.")
         else:
-            lines.append("  " + name + " - " + note + " Not ready: " + (reason or "not on this machine") + ".")
+            lines.append("  " + name + " - " + note + " Languages: " + LANGUAGES.get(name, "unknown")
+                         + ". Not ready: " + (reason or "not on this machine") + ".")
+    lines.append("")
+    lines.append("Gemma 4, Google's current open family (Apache 2.0, 2 April 2026), by the names "
+                 "on its model cards. These are the open weights; to use one you point a local "
+                 "runtime at it, and nothing is downloaded for you:")
+    for name, purpose in GEMMA4:
+        lines.append("  " + name + " - [local, open weights] " + purpose + " - " + size_note(name))
     lines.append("")
     lines.append("Local options, and what each one needs. You install these yourself; "
                  "the assistant never installs or downloads them.")
