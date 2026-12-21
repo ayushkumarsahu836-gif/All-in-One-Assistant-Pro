@@ -33,6 +33,9 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **6.3.3** restores `assistant/__init__.py`, which the 6.3.2 commit carried
+  blanked, and sets the version to 6.3.3.
+
 - **6.3.2** adds the spoken **close** (which shuts the program down completely,
   like the Close button), OpenClaw by voice, and seventy-six named languages.
 

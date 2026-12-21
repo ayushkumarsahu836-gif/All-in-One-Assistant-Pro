@@ -7,12 +7,12 @@ Regenerate this list with `python tools/make_manifest.py`.
 
 - .gitignore (22 lines, 236 bytes): Files Git must never upload: caches, build output, and the settings the assistant writes.
 - All-in-One-Assistant-Pro.spec (42 lines, 811 bytes)
-- CHANGELOG.md (1257 lines, 59438 bytes): What changed in each version.
+- CHANGELOG.md (1265 lines, 59682 bytes): What changed in each version.
 - CONTRIBUTING.md (99 lines, 3578 bytes): The rules for changes, and how to add a command.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
-- MANIFEST.md (137 lines, 8992 bytes): This file list.
+- MANIFEST.md (137 lines, 8993 bytes): This file list.
 - PRIVACY.md (78 lines, 3470 bytes)
-- README.md (2122 lines, 94178 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
+- README.md (2125 lines, 94298 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
 - ROADMAP.md (119 lines, 6963 bytes)
 - SECURITY.md (45 lines, 1911 bytes)
 - build_exe.bat (53 lines, 1300 bytes): Builds All-in-One-Assistant-Pro.exe with PyInstaller on Windows.
@@ -134,4 +134,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_documents.py (47 lines, 1277 bytes)
 - tools/make_manifest.py (134 lines, 7682 bytes): Rebuilds this file.
 
-Total: 110 files, 25705 lines.
+Total: 110 files, 25716 lines.

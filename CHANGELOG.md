@@ -4,6 +4,14 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.3.3 - 2026-12-21
+
+### Fixed
+
+- `assistant/__init__.py` is whole again. The 6.3.2 commit carried a blanked
+  copy of that file, which would have stopped the program from starting, so
+  this build replaces it and sets the version to 6.3.3.
+
 ## 6.3.2 - 2026-12-21
 
 ### Added
