@@ -5,6 +5,7 @@ from unittest import mock
 
 from assistant import speech
 from assistant.commands import menu_cmd
+from assistant import ai
 from assistant.cli import dispatch
 from tests.helpers import make_context
 
@@ -167,7 +168,8 @@ class EngineAndModelTests(unittest.TestCase):
 
     def test_the_provider_can_be_changed(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, output, _scripted = make_context(tmp, answers=["6", "3", "8"])
+            position = str(list(ai.PROVIDERS).index("ollama") + 1)
+            context, output, _scripted = make_context(tmp, answers=["6", position, "8"])
             dispatch("menu", [], context)
             self.assertEqual(context.config.get("ai_provider"), "ollama")
         self.assertTrue(any("ollama" in line for line in output))

@@ -10,7 +10,7 @@ packages needed.
 
     python -m unittest discover -s tests -t . -v
 
-Result: 354 tests, all passing. One test is skipped when the send2trash
+Result: 363 tests, all passing. One test is skipped when the send2trash
 package happens to be installed, because that test checks the message shown
 when the package is missing.
 
@@ -51,6 +51,10 @@ when the package is missing.
 - Repeating, in `tests/test_repeat.py`: nothing to repeat, repeating the last
   answer, repeating twice without losing the original, and every sentence in
   the `phrases` list being understood.
+- The two newer providers, in `tests/test_ai.py`: their addresses, their setup
+  lines and where each key comes from, the key arriving as a bearer token at a
+  fake server, a refused key being a plain message, and the key staying masked
+  in the status. No real OpenRouter or Gemini request was made.
 - The AI layer, in `tests/test_ai.py`, against a fake provider this suite starts
   on 127.0.0.1 that speaks the OpenAI-compatible addresses: an answer coming
   back, the key going out as a bearer token, a refused key (401), a missing

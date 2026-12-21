@@ -26,7 +26,9 @@ not when it has been written.
 - An `install` command that runs one installer file the person names, after
   showing the exact line, the size and the SHA-256 and asking for the word
   INSTALL each time.
-- 354 automated tests, run on Linux and on Windows.
+- Five providers: GitHub Models by default, OpenRouter, Gemini, any
+  OpenAI-compatible address, and local Ollama.
+- 363 automated tests, run on Linux and on Windows.
 
 ## Next
 

@@ -10,6 +10,9 @@ all of them:
 * ``github``  GitHub Models, at https://models.github.ai/inference, signed in
   with a GitHub token. This is the default.
 * ``openai``  any other OpenAI-compatible address, such as a company gateway.
+* ``openrouter``  OpenRouter, at https://openrouter.ai/api/v1, which carries
+  many makers' models, including Meta's Llama and Google's Gemma.
+* ``gemini``  Google Gemini, through its OpenAI-compatible address.
 * ``ollama``  a model running on this computer, for machines that can afford
   it. Never started or downloaded by the assistant on its own.
 
@@ -25,6 +28,8 @@ import urllib.request
 from typing import Any, Dict, List, Optional
 
 GITHUB_BASE = "https://models.github.ai/inference"
+OPENROUTER_BASE = "https://openrouter.ai/api/v1"
+GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/openai"
 OLLAMA_BASE = "http://localhost:11434"
 DEFAULT_PROVIDER = "github"
 DEFAULT_TIMEOUT = 30
@@ -32,8 +37,26 @@ MODELS_TIMEOUT = 4
 
 PROVIDERS = {
     "github": "GitHub Models, at " + GITHUB_BASE,
+    "openrouter": "OpenRouter, at " + OPENROUTER_BASE + ", which carries Llama, Gemma and many others",
+    "gemini": "Google Gemini, at " + GEMINI_BASE + ", Google's OpenAI-compatible address",
     "openai": "another address that speaks the OpenAI way, such as a company gateway",
     "ollama": "a model running on this computer",
+}
+
+#: One example model per provider, so the person has something to type.
+EXAMPLES = {
+    "github": "openai/gpt-4o-mini",
+    "openrouter": "meta-llama/llama-3.1-70b-instruct",
+    "gemini": "gemini-2.0-flash",
+    "openai": "YOUR_MODEL",
+    "ollama": "llama3.2",
+}
+
+#: Other model names people ask for by name, and where they can be had.
+NAMED_MODELS = {
+    "llama": "Meta's Llama, through OpenRouter or Ollama",
+    "gemma": "Google's Gemma, through OpenRouter, GitHub Models or Ollama",
+    "meta": "Meta's models are Llama; they are reached through OpenRouter or Ollama",
 }
 
 SETUP = {
@@ -41,6 +64,15 @@ SETUP = {
         "Set a GitHub token with: settings set ai_key YOUR_TOKEN, then choose a "
         "model with: settings set ai_model openai/gpt-4o-mini. The token needs "
         "the models permission."
+    ),
+    "openrouter": (
+        "Make a key at https://openrouter.ai/keys, then: settings set ai_key YOUR_KEY, "
+        "then a model such as: settings set ai_model meta-llama/llama-3.1-70b-instruct. "
+        "OpenRouter also carries Google's Gemma, for example google/gemma-2-9b-it."
+    ),
+    "gemini": (
+        "Make a key at https://aistudio.google.com/apikey, then: settings set ai_key YOUR_KEY, "
+        "then a model such as: settings set ai_model gemini-2.0-flash."
     ),
     "openai": (
         "Set the address with: settings set ai_base_url https://your-address/v1, "
@@ -78,7 +110,11 @@ def base_url_of(config) -> str:
     provider = provider_of(config)
     chosen = str(config.get("ai_base_url") or "").strip().rstrip("/")
     if provider == "github":
-        return GITHUB_BASE
+        return chosen or GITHUB_BASE
+    if provider == "openrouter":
+        return chosen or OPENROUTER_BASE
+    if provider == "gemini":
+        return chosen or GEMINI_BASE
     if provider == "ollama":
         return chosen or OLLAMA_BASE
     return chosen

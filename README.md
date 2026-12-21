@@ -65,7 +65,7 @@ Read this part before you trust the assistant with anything.
 
 ### Tested, and passing
 
-354 automated tests, run with Python 3.10.12 on Linux:
+363 automated tests, run with Python 3.10.12 on Linux:
 
 - the command registry: adding, aliases, duplicate protection, suggestions
 - the line parser, including Windows paths with backslashes and quoted words
@@ -228,13 +228,29 @@ somewhere else and only its answer comes back.
 
     ask what is a good way to practise typing with a screen reader
 
-Three providers can be used, and the assistant sends the same request to each:
+Five providers can be used, and the assistant sends the same request to each.
+The key always lives in your settings file, is masked wherever it is shown, and
+is never written to the log or to `report`.
 
-- `github`, GitHub Models at https://models.github.ai/inference, signed in with
-  a GitHub token. This is the default.
-- `openai`, any other address that speaks the same way, such as a company
-  gateway.
-- `ollama`, a model running on this computer, for a machine that can afford it.
+| Provider | Address | Where the key comes from |
+| --- | --- | --- |
+| `github` (the default) | https://models.github.ai/inference | a GitHub token with the models permission, from your GitHub settings |
+| `openrouter` | https://openrouter.ai/api/v1 | https://openrouter.ai/keys |
+| `gemini` | https://generativelanguage.googleapis.com/v1beta/openai | https://aistudio.google.com/apikey |
+| `openai` | any address that speaks the same way, such as a company gateway | whoever runs that gateway |
+| `ollama` | a model running on this computer | no key; nothing leaves the machine |
+
+Model names you can type, as examples:
+
+- Llama (Meta's models): `meta-llama/llama-3.1-70b-instruct` at OpenRouter, or
+  `llama3.2` with Ollama.
+- Gemma (Google's open models): `google/gemma-2-9b-it` at OpenRouter, or
+  `gemma3` with Ollama.
+- Gemini: `gemini-2.0-flash`.
+- GitHub Models: `openai/gpt-4o-mini`.
+
+Nothing about the model is baked in: `ai_model` is whatever name your provider
+uses, and `ai_base_url` overrides the address for any provider except GitHub.
 
 Setting it up, for the default:
 
@@ -244,7 +260,8 @@ Setting it up, for the default:
 4. `aimodel` shows the provider, the address, the model and whether the key is
    set. The key is always shown masked.
 
-`menu`, then 6, changes the provider and takes the key; `menu`, then 5, chooses
+`menu`, then 6, changes the provider and takes the key, and the same single
+answer sets it up: ask, explain, then do it; `menu`, then 5, chooses
 the model. With no key, or with no connection, `ask` says in one line what is
 missing and how to set it up. It never hangs and never invents an answer.
 

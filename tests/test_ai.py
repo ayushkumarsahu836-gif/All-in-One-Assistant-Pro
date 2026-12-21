@@ -226,11 +226,92 @@ class SettingsTests(unittest.TestCase):
         self.assertNotIn("abcdefghij", masked)
         self.assertIn("hidden", masked)
 
+    def test_openrouter_has_its_own_address(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            context.config.set("ai_provider", "openrouter")
+            self.assertEqual(ai.base_url_of(context.config), ai.OPENROUTER_BASE)
+            self.assertEqual(ai.base_url_of(context.config), "https://openrouter.ai/api/v1")
+
+    def test_gemini_has_its_openai_compatible_address(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            context.config.set("ai_provider", "gemini")
+            self.assertEqual(ai.base_url_of(context.config), ai.GEMINI_BASE)
+            self.assertIn("generativelanguage.googleapis.com", ai.base_url_of(context.config))
+
+    def test_every_provider_has_a_setup_line_and_an_example_model(self):
+        for name in ai.PROVIDERS:
+            self.assertIn(name, ai.SETUP)
+            self.assertIn(name, ai.EXAMPLES)
+        self.assertIn("openrouter.ai/keys", ai.SETUP["openrouter"])
+        self.assertIn("aistudio.google.com/apikey", ai.SETUP["gemini"])
+
+    def test_the_named_models_are_listed_by_name(self):
+        text = " ".join(ai.PROVIDERS.values()) + " ".join(ai.SETUP.values()) + " ".join(ai.NAMED_MODELS.values())
+        for name in ("OpenRouter", "Gemini", "Llama", "Gemma", "Meta"):
+            self.assertIn(name, text)
+
+    def test_github_is_still_the_default_after_adding_providers(self):
+        self.assertEqual(ai.DEFAULT_PROVIDER, "github")
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            self.assertEqual(ai.provider_of(context.config), "github")
+
     def test_an_unknown_provider_falls_back_to_github(self):
         with tempfile.TemporaryDirectory() as tmp:
             context, _output, _scripted = make_context(tmp)
             context.config.set("ai_provider", "something-else")
             self.assertEqual(ai.provider_of(context.config), "github")
+
+
+class NewProviderTests(ServerTestCase):
+    """The same request, sent to a fake server standing in for the new providers."""
+
+    def at(self, tmp, provider, key, model):
+        context, output, scripted = make_context(tmp)
+        context.config.set("ai_provider", provider)
+        context.config.set("ai_base_url", self.base + "/v1")
+        context.config.set("ai_key", key)
+        context.config.set("ai_model", model)
+        return context, output, scripted
+
+    def test_openrouter_gets_the_key_and_the_model(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = self.at(
+                tmp, "openrouter", "sk-or-secret", "meta-llama/llama-3.1-70b-instruct")
+            answer = ai.ask("hello there", context.config)
+        self.assertEqual(answer, FakeProvider.reply)
+        self.assertEqual(FakeProvider.seen[-1]["auth"], "Bearer sk-or-secret")
+        self.assertEqual(FakeProvider.seen[-1]["payload"]["model"], "meta-llama/llama-3.1-70b-instruct")
+
+    def test_gemini_gets_the_key_the_same_way(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = self.at(
+                tmp, "gemini", "AIza-secret", "gemini-2.0-flash")
+            answer = ai.ask("hello there", context.config)
+        self.assertEqual(answer, FakeProvider.reply)
+        self.assertEqual(FakeProvider.seen[-1]["auth"], "Bearer AIza-secret")
+
+    def test_a_bad_key_at_a_new_provider_is_a_plain_message(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = self.at(tmp, "openrouter", "wrong", "x")
+            FakeProvider.status = 401
+            try:
+                with self.assertRaises(ai.AIError) as caught:
+                    ai.ask("hello", context.config)
+            finally:
+                FakeProvider.status = 200
+        self.assertIn("refused the key", str(caught.exception))
+
+    def test_the_key_is_still_masked_in_the_status(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = self.at(
+                tmp, "gemini", "AIza-very-secret-value", "gemini-2.0-flash")
+            result = dispatch("aimodel", [], context)
+        self.assertIn("gemini", result.text)
+        self.assertIn("hidden", result.text)
+        self.assertNotIn("very-secret", result.text)
 
 
 class AskCommandTests(ServerTestCase):

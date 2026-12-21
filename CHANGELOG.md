@@ -4,6 +4,24 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 1.9.0 - 2026-12-21
+
+### Added
+
+- OpenRouter, at https://openrouter.ai/api/v1, which carries Llama, Gemma and
+  many other makers' models. Key from https://openrouter.ai/keys.
+- Google Gemini, through Google's OpenAI-compatible address. Key from
+  https://aistudio.google.com/apikey.
+- Both are in the provider list in `menu`, item 6, and in `settings`, and the
+  README has a table saying where each key comes from and an example model name
+  for Llama, Gemma, Gemini and GitHub Models.
+- `ai_base_url` now overrides the address for the new providers too, and GitHub
+  is still the default. The key handling is the same as before: settings file
+  only, masked in every display, never in the log or in `report`.
+- 9 more tests: the two addresses, the setup lines, the key arriving as a
+  bearer token at a fake server, a refused key, and the masked status. No real
+  OpenRouter or Gemini request was made. 363 in total.
+
 ## 1.8.0 - 2026-12-21
 
 ### Changed

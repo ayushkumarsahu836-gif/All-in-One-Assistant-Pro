@@ -202,6 +202,8 @@ def _choose_provider(ctx) -> str:
     for index, name in enumerate(names, start=1):
         lines.append("  " + str(index) + ". " + name + ": " + ai.PROVIDERS[name])
     lines.append("The key is kept in the settings file and shown only masked.")
+    lines.append("Model names: Llama (meta-llama/llama-3.1-70b-instruct at OpenRouter), "
+                 "Gemma (google/gemma-2-9b-it), Gemini (gemini-2.0-flash).")
     ctx.emit("\n".join(lines))
     answer = ctx.ask("Provider number: ").strip()
     if not answer:
