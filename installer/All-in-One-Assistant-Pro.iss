@@ -40,8 +40,8 @@ VersionInfoVersion={#MyAppVersion}
 VersionInfoDescription={#MyAppName} {#MyAppVersion} setup
 VersionInfoProductName={#MyAppName}
 VersionInfoProductVersion={#MyAppVersion}
-; The version is in the window title and on the welcome and finish pages.
-WindowTitle={#MyAppName} {#MyAppVersion} Setup
+; The version is in the window title (SetupWindowTitle, below) and on the
+; welcome and finish pages.
 WindowVisible=yes
 DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
@@ -111,6 +111,7 @@ Type: files; Name: "{app}\README.md"
 Type: files; Name: "{app}\PRIVACY.md"
 
 [Messages]
+SetupWindowTitle=Setup - {#MyAppName} {#MyAppVersion} ({#MyAppArch})
 WelcomeLabel1=Welcome to the {#MyAppName} {#MyAppVersion} ({#MyAppArch}) Setup Wizard
 WelcomeLabel2=This will install {#MyAppName} {#MyAppVersion} on your computer.%n%nIt is a screen-reader-first assistant for Windows: it answers in words, speaks them, and asks before it does anything that changes this computer.%n%nPython is not needed. Everything it needs is inside this installer.%n%nTo continue, press Next.
 FinishedHeadingLabel=Completing the {#MyAppName} {#MyAppVersion} Setup Wizard

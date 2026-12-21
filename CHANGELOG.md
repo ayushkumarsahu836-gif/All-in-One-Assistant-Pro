@@ -4,6 +4,17 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 3.7.0 - 2026-12-21
+
+### Fixed
+
+- The Windows installer build failed with `Unrecognized [Setup] section
+  directive "WindowTitle"`. WindowTitle is not an [Setup] directive at all: the
+  window title is the `SetupWindowTitle` message, so the version now goes there,
+  where Inno Setup accepts it.
+- A test now checks that the version is in `SetupWindowTitle` and that
+  `WindowTitle` is not used as a directive, so that mistake cannot come back.
+
 ## 3.6.0 - 2026-12-21
 
 ### Added

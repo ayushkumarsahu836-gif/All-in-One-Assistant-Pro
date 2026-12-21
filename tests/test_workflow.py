@@ -86,7 +86,10 @@ class InstallerScriptTests(unittest.TestCase):
             self.assertIn(needed, body)
 
     def test_the_version_is_in_the_title_and_the_pages(self):
-        self.assertIn("WindowTitle={#MyAppName} {#MyAppVersion} Setup", self.text)
+        # WindowTitle is not an [Setup] directive; the window title is the
+        # SetupWindowTitle message, which is where the version goes.
+        self.assertNotIn("\nWindowTitle=", self.text)
+        self.assertIn("SetupWindowTitle=Setup - {#MyAppName} {#MyAppVersion} ({#MyAppArch})", self.text)
         self.assertIn("WelcomeLabel1=", self.text)
         self.assertIn("FinishedHeadingLabel=", self.text)
 
