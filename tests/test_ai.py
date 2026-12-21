@@ -584,7 +584,7 @@ class KeysAndLocalityTests(unittest.TestCase):
             source, rows = catalog.generation_rows(context.config, timeout=0.5)
         self.assertEqual(source, "documented")
         for name, line in rows:
-            self.assertTrue(line.startswith("[remote] "), line)
+            self.assertTrue(line.startswith("[over the internet] "), line)
 
     def test_a_model_that_cannot_run_on_a_small_laptop_says_so(self):
         with tempfile.TemporaryDirectory() as tmp:

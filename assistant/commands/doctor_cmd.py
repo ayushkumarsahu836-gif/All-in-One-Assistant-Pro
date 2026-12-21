@@ -13,7 +13,7 @@ import tempfile
 from pathlib import Path
 from typing import List, Tuple
 
-from .. import updates, winutil
+from .. import modeltools, updates, winutil
 from ..registry import registry
 from ..result import ok
 
@@ -103,6 +103,23 @@ def checks(ctx) -> List[Tuple[str, str, str]]:
     rows.append(_folder_row(ctx))
     rows.append(_update_row(ctx))
     rows.append(("Commands", OK, str(len(registry)) + " loaded"))
+    rows.extend(_tool_rows(ctx))
+    return rows
+
+
+def _tool_rows(ctx) -> List[Tuple[str, str, str]]:
+    """Run the read-only commands a model may use, so the list is proven here."""
+    from ..cli import dispatch
+
+    runner = modeltools.runner_for(dispatch, ctx)
+    rows = []
+    for tool, worked, words in modeltools.self_check(runner):
+        first = (words or "").strip().splitlines()[0] if words else ""
+        rows.append(("Model tool " + tool, OK if worked else WARN,
+                     (first[:90] if first else "it answered with nothing")))
+    rows.append(("Model tools, the rest", OK,
+                 "add_note, set_timer, open_app, open_folder and find_files are not run by a check: "
+                 "they add something or open something, so they run only when a person asks"))
     return rows
 
 

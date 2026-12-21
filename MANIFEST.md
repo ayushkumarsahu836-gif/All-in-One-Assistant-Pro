@@ -6,12 +6,12 @@ Regenerate this list with `python tools/make_manifest.py`.
 ## Top level
 
 - .gitignore (22 lines, 236 bytes): Files Git must never upload: caches, build output, and the settings the assistant writes.
-- CHANGELOG.md (398 lines, 19182 bytes): What changed in each version.
+- CHANGELOG.md (419 lines, 20289 bytes): What changed in each version.
 - CONTRIBUTING.md (99 lines, 3578 bytes): The rules for changes, and how to add a command.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
 - MANIFEST.md (112 lines, 7784 bytes): This file list.
-- README.md (981 lines, 41022 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
-- ROADMAP.md (77 lines, 4191 bytes)
+- README.md (1026 lines, 43194 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
+- ROADMAP.md (79 lines, 4329 bytes)
 - SECURITY.md (40 lines, 1732 bytes)
 - build_exe.bat (53 lines, 1322 bytes): Builds All-in-One-Assistant-Pro.exe with PyInstaller on Windows.
 - main.py (14 lines, 305 bytes): The start button. `python main.py` opens the prompt; `python main.py battery` runs one command and exits.
@@ -30,13 +30,13 @@ Regenerate this list with `python tools/make_manifest.py`.
 
 - assistant/__init__.py (9 lines, 279 bytes): The package, and the version number.
 - assistant/ai.py (394 lines, 15469 bytes): Talking to a language model that runs on this computer.
-- assistant/catalog.py (360 lines, 18001 bytes)
+- assistant/catalog.py (373 lines, 18938 bytes)
 - assistant/cli.py (304 lines, 10983 bytes): The prompt, the command loop, the error handling and the one-command mode.
 - assistant/commands/__init__.py (41 lines, 838 bytes): The list of command modules that get loaded.
 - assistant/commands/ai_cmd.py (276 lines, 10842 bytes): The ask and models commands.
 - assistant/commands/apps.py (110 lines, 3560 bytes): Opening programs, folders and web addresses.
 - assistant/commands/core.py (270 lines, 10546 bytes): Help, version, settings, the voice switch, exit, and the not-yet notes.
-- assistant/commands/doctor_cmd.py (142 lines, 5109 bytes): The self-check: what works on this machine, and what to install.
+- assistant/commands/doctor_cmd.py (159 lines, 5921 bytes): The self-check: what works on this machine, and what to install.
 - assistant/commands/files_cmd.py (152 lines, 5472 bytes): Listing folders, finding files, and careful deletion.
 - assistant/commands/install_cmd.py (238 lines, 9078 bytes)
 - assistant/commands/menu_cmd.py (317 lines, 12506 bytes): The settings screen, and the list of voices.
@@ -52,7 +52,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - assistant/commands/web.py (31 lines, 922 bytes): Web search.
 - assistant/config.py (137 lines, 4434 bytes): Settings, their safe defaults, validation, and the JSON file they live in.
 - assistant/context.py (53 lines, 1539 bytes): The object every command receives: settings, voice, notes, timers, input and output.
-- assistant/modeltools.py (186 lines, 7248 bytes)
+- assistant/modeltools.py (207 lines, 8019 bytes)
 - assistant/nlu.py (315 lines, 13713 bytes): Understanding ordinary sentences and turning them into commands.
 - assistant/notes.py (76 lines, 2384 bytes): Notes stored in one JSON file.
 - assistant/openclo.py (219 lines, 8401 bytes)
@@ -68,11 +68,12 @@ Regenerate this list with `python tools/make_manifest.py`.
 
 ## docs/
 
+- docs/API-SETUP.md (115 lines, 5561 bytes)
 - docs/COMMANDS.md (269 lines, 6421 bytes): Every command with its usage line, generated from the code.
 - docs/INSTALLER.md (92 lines, 3822 bytes): How the Windows installer is built, and the one manual step.
 - docs/PUSH-TO-GITHUB.md (96 lines, 3553 bytes): How to publish the project on GitHub, with the keyboard.
 - docs/README.md (22 lines, 955 bytes)
-- docs/TESTING.md (203 lines, 12125 bytes): What has been tested, what has not, and how to check the Windows parts.
+- docs/TESTING.md (206 lines, 12312 bytes): What has been tested, what has not, and how to check the Windows parts.
 
 ## installer/
 
@@ -82,7 +83,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 
 - tests/__init__.py (1 lines, 49 bytes): Marks the tests folder as a package.
 - tests/helpers.py (73 lines, 2296 bytes): Shared test tools: a recording voice and scripted keyboard input.
-- tests/test_ai.py (814 lines, 35980 bytes): Tests for the local AI layer, against a server of their own.
+- tests/test_ai.py (814 lines, 35991 bytes): Tests for the local AI layer, against a server of their own.
 - tests/test_cli.py (160 lines, 6218 bytes): Tests for the command loop and the one-command mode.
 - tests/test_commands.py (378 lines, 17113 bytes): Runs every command, and checks every safety gate.
 - tests/test_config.py (141 lines, 5506 bytes): Tests for settings and notes.
@@ -94,7 +95,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/test_registry.py (85 lines, 3521 bytes): Tests for the registry and the line parser.
 - tests/test_repeat.py (74 lines, 3061 bytes): Tests for repeating the last answer, and for the sentence list.
 - tests/test_report.py (90 lines, 3962 bytes)
-- tests/test_shortcuts.py (158 lines, 6454 bytes)
+- tests/test_shortcuts.py (184 lines, 7699 bytes)
 - tests/test_skills.py (344 lines, 15656 bytes)
 - tests/test_speech.py (105 lines, 3497 bytes): Tests for the voice queue and its fallbacks.
 - tests/test_timer_restore.py (108 lines, 4352 bytes): Tests for timers that survive a restart.
@@ -109,4 +110,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_command_list.py (39 lines, 1179 bytes): Rebuilds the command list in README.md and docs/COMMANDS.md from the code.
 - tools/make_manifest.py (134 lines, 7682 bytes): Rebuilds this file.
 
-Total: 85 files, 13831 lines.
+Total: 86 files, 14094 lines.

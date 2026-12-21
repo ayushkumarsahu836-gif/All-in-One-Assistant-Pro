@@ -65,7 +65,7 @@ Read this part before you trust the assistant with anything.
 
 ### Tested, and passing
 
-427 automated tests, run with Python 3.10.12 on Linux:
+430 automated tests, run with Python 3.10.12 on Linux:
 
 - the command registry: adding, aliases, duplicate protection, suggestions
 - the line parser, including Windows paths with backslashes and quoted words
@@ -634,6 +634,51 @@ always printed.
   Also: `google`, `dhundo`
 
 Total: 61 commands.
+
+## Offline, or over the internet
+
+Two different things, and the difference matters on a small laptop:
+
+- The **voice** always runs on your machine, offline, with no API and no key,
+  ever. Windows speaks with the voice built into Windows; Linux and macOS use
+  what is on the machine.
+- The **model that answers questions** runs either over the internet at a
+  provider, or offline on your machine if you install Ollama and download an
+  open model.
+
+Every model line in `models` starts with `[over the internet]` or
+`[offline, on this machine]`, and the open-weight ones also say so. The only
+models that can be downloaded and run offline with no account and no key are
+the open ones: Google's Gemma 4 family (`google/gemma-4-E2B-it`,
+`-E4B-it`, `-26B-A4B-it`, `-31B-it`, or `gemma4:12b` and `gemma4:26b-a4b`
+through Ollama) and Meta's open-weight Muse Glimmer 1.5
+(`meta/muse-glimmer-1.5`). You fetch those weights with your own tool; the
+assistant never downloads them.
+
+`voices` and `models` both say it plainly: no voice engine needs an API or a
+key.
+
+## Setting up a provider, written for a screen reader
+
+The step-by-step guide is in
+[docs/API-SETUP.md](docs/API-SETUP.md): one section per provider, each saying
+where the key comes from, where it is pasted, and how to check it worked with
+`aimodel`, `model` and `ask`. It is also reachable from the assistant itself
+with `keys`.
+
+## The Windows installer carries everything
+
+The installer is self-contained. **You do not need Python installed**, and you
+do not need any package: the build bundles the interpreter and the whole
+standard library into one program, and this project has no third-party
+dependencies at all. What it bundles, precisely: the Python runtime, the
+standard library, and the assistant's own modules. It does not bundle a voice
+engine, a model, or any weights, because none of those are needed.
+
+On a clean Windows machine, the voice it will use is the one built into Windows,
+through PowerShell's System.Speech (`windows-powershell`). The faster
+`windows-sapi` engine needs the pywin32 package, which is not bundled, so a
+clean machine uses the PowerShell voice and needs nothing installed.
 
 ## Where a key comes from, and what runs where
 

@@ -43,7 +43,9 @@ not when it has been written.
 - Five more optional local voices, none of them downloaded by the assistant.
 - A model catalogue checked against current releases, with an unknown size
   marked unknown instead of guessed.
-- 427 automated tests, run on Linux and on Windows.
+- A screen-reader setup guide per provider in docs/API-SETUP.md.
+- A `doctor` check that runs the read-only model tools and reports them.
+- 430 automated tests, run on Linux and on Windows.
 
 ## Next
 

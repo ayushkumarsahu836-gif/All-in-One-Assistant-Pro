@@ -10,7 +10,7 @@ packages needed.
 
     python -m unittest discover -s tests -t . -v
 
-Result: 427 tests, all passing. One test is skipped when the send2trash
+Result: 430 tests, all passing. One test is skipped when the send2trash
 package happens to be installed, because that test checks the message shown
 when the package is missing.
 
@@ -51,6 +51,9 @@ when the package is missing.
 - Repeating, in `tests/test_repeat.py`: nothing to repeat, repeating the last
   answer, repeating twice without losing the original, and every sentence in
   the `phrases` list being understood.
+- The tool self-check, in `tests/test_shortcuts.py`: the read-only tools are
+  really run and return words, `doctor` reports them, and the models view says
+  no voice engine needs a key.
 - The verified model names, in `tests/test_ai.py`: Gemma 4 is listed by its own
   model card names, Muse Glimmer 1.5 carries its documented memory need, Gemini
   carries the current model codes, an unknown size says unknown instead of

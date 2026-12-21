@@ -172,6 +172,27 @@ def describe() -> str:
     return "\n".join(lines)
 
 
+#: The tools that only read, so a check can run them without changing anything.
+READ_ONLY = ("read_time", "read_battery", "read_disk")
+
+
+def self_check(run) -> List[Tuple[str, bool, str]]:
+    """Run the read-only tools once each, so the list is proven and not just printed."""
+    rows = []
+    for tool in READ_ONLY:
+        allowed, args, name = command_for(tool, {})
+        if not allowed:
+            rows.append((tool, False, "the assistant would not build the command"))
+            continue
+        try:
+            worked, words = run(tool, {})
+        except Exception as exc:  # a check must never take the assistant down
+            rows.append((tool, False, str(exc)))
+            continue
+        rows.append((tool, bool(worked), words))
+    return rows
+
+
 def runner_for(dispatch: Callable[..., Any], context) -> Callable[[str, Dict[str, Any]], Tuple[bool, str]]:
     """A function that runs an allowed tool and returns (worked, words)."""
 

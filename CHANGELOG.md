@@ -4,6 +4,27 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 2.5.0 - 2026-12-21
+
+### Added
+
+- `docs/API-SETUP.md`: a step-by-step guide for a screen-reader user, one
+  section per provider, saying where the key comes from, where it is pasted, and
+  how to check it worked with `aimodel`, `model` and `ask`. Linked from the
+  README and reachable with `keys`.
+- Every model line now starts with `[over the internet]` or
+  `[offline, on this machine]`, and the `models` view lists the open models that
+  can be downloaded and run offline: Gemma 4 by its model card names and
+  Meta's open-weight Muse Glimmer 1.5.
+- `models` says plainly that no voice engine needs an API or a key.
+- `doctor` now runs the read-only commands a model may use (`read_time`,
+  `read_battery`, `read_disk`) and reports what each returned, and says which
+  of the tools it does not run in a check because they add or open something.
+- The README states that the installer is self-contained, that Python is not
+  needed, exactly what the build bundles, and that a clean Windows machine
+  speaks with the built-in PowerShell System.Speech voice because the pywin32
+  engine is not bundled.
+
 ## 2.4.0 - 2026-12-21
 
 ### Changed

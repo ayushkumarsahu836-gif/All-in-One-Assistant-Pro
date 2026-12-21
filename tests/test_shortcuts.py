@@ -141,6 +141,32 @@ class ModelLineTests(ServerTestCase):
         self.assertIn("unconfirmed", result.text)
 
 
+class ToolSelfCheckTests(unittest.TestCase):
+    def test_the_read_only_tools_are_really_run(self):
+        from assistant import modeltools
+        from assistant.cli import dispatch as run_command
+
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            rows = modeltools.self_check(modeltools.runner_for(run_command, context))
+        self.assertEqual([name for name, _worked, _words in rows],
+                         ["read_time", "read_battery", "read_disk"])
+        self.assertTrue(any(worked for _name, worked, _words in rows))
+
+    def test_doctor_reports_the_tools_and_what_it_did_not_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            result = dispatch("doctor", [], context)
+        self.assertIn("Model tool read_time", result.text)
+        self.assertIn("not run by a check", result.text)
+
+    def test_no_voice_engine_needs_a_key(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            result = dispatch("models", [], context)
+        self.assertIn("No voice engine needs an API or a key", result.text)
+
+
 class CapabilityTests(unittest.TestCase):
     def test_the_models_view_lists_what_a_model_can_be_asked_to_do(self):
         with tempfile.TemporaryDirectory() as tmp:

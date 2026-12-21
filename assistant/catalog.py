@@ -217,11 +217,11 @@ def generation_rows(config, timeout: float = ai.MODELS_TIMEOUT) -> Tuple[str, Li
     if source == "provider" and names:
         known = dict(DOCUMENTED.get(provider, []))
         return "provider", [
-            (name, "[remote] " + known.get(name, "a model this provider offers")
+            (name, "[over the internet] " + known.get(name, "a model this provider offers")
              + " - " + work_line(name) + " - " + size_note(name))
             for name in names
         ]
-    label = "[remote]" if WHERE.get(provider, "remote") == "remote" else "[local]"
+    label = "[over the internet]" if WHERE.get(provider, "remote") == "remote" else "[offline, on this machine]"
     return "documented", [
         (name, label + " " + purpose + " - " + work_line(name) + " - " + size_note(name))
         for name, purpose in DOCUMENTED.get(provider, [])
@@ -340,11 +340,24 @@ def report(config, timeout: float = ai.MODELS_TIMEOUT) -> str:
             lines.append("  " + name + " - " + note + " Languages: " + LANGUAGES.get(name, "unknown")
                          + ". Not ready: " + (reason or "not on this machine") + ".")
     lines.append("")
+    lines.append("Open models you can download and run offline. These are the only ones "
+                 "listed here that need no account and no key; you fetch the weights yourself "
+                 "with your own tool, and the assistant never downloads them:")
+    lines.append("  google/gemma-4-E2B-it, google/gemma-4-E4B-it, google/gemma-4-26B-A4B-it, "
+                 "google/gemma-4-31B-it - from https://huggingface.co/google, or gemma4:12b and "
+                 "gemma4:26b-a4b through Ollama")
+    lines.append("  meta/muse-glimmer-1.5 - Meta's open-weight 30B model, about 32 GB of memory "
+                 "to run locally")
+    lines.append("")
     lines.append("Gemma 4, Google's current open family (Apache 2.0, 2 April 2026), by the names "
                  "on its model cards. These are the open weights; to use one you point a local "
                  "runtime at it, and nothing is downloaded for you:")
     for name, purpose in GEMMA4:
-        lines.append("  " + name + " - [local, open weights] " + purpose + " - " + size_note(name))
+        lines.append("  " + name + " - [offline, on this machine, open weights] " + purpose
+                     + " - " + size_note(name))
+    lines.append("")
+    lines.append("No voice engine needs an API or a key, ever: speaking happens on this "
+                 "machine. Only the model that answers questions can be remote.")
     lines.append("")
     lines.append("Local options, and what each one needs. You install these yourself; "
                  "the assistant never installs or downloads them.")
