@@ -192,7 +192,10 @@ class SkillsCommandTests(unittest.TestCase):
 
 
 class ProposeTests(unittest.TestCase):
-    def test_a_proposal_is_staged_and_never_run(self):
+    def tearDown(self):
+        registry.remove("vowels")
+
+    def test_a_proposal_with_no_answer_waits_in_staging(self):
         with tempfile.TemporaryDirectory() as tmp:
             context, _output, _scripted = make_context(tmp)
             context.config.set("ai_model", "test-model")
@@ -203,8 +206,38 @@ class ProposeTests(unittest.TestCase):
             self.assertEqual(len(staged), 1)
             self.assertEqual(staged[0].stem, "vowels")
             self.assertEqual(skills.load_skills(context.config.path), [])
-            self.assertIn("has not been installed", result.text)
+            self.assertIn("staging", result.text)
+            self.assertNotIn("vowels", registry)
         asked.assert_called_once()
+
+    def test_one_yes_installs_it_and_says_how_to_use_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, scripted = make_context(tmp, answers=["yes"])
+            context.config.set("ai_model", "test-model")
+            with mock.patch.object(skills_cmd.ai, "ask", return_value=GOOD):
+                result = dispatch("propose", ["count", "vowels"], context)
+            self.assertTrue(result.ok, result.text)
+            self.assertIn("Added vowels", result.text)
+            self.assertIn("Use it with: vowels <text>", result.text)
+            self.assertIn("works now", result.text)
+            self.assertIn("vowels", registry)
+            self.assertEqual(skills.staged(context.config.path), [])
+            self.assertEqual(len(scripted.prompts), 1)
+            self.assertIn("Add vowels now?", scripted.prompts[0])
+            used = dispatch("vowels", ["hello"], context)
+            self.assertIn("2 vowels", used.text)
+
+    def test_a_no_at_the_end_leaves_it_uninstalled(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, scripted = make_context(tmp, answers=["no"])
+            context.config.set("ai_model", "test-model")
+            with mock.patch.object(skills_cmd.ai, "ask", return_value=GOOD):
+                result = dispatch("propose", ["count", "vowels"], context)
+            self.assertTrue(result.ok, result.text)
+            self.assertIn("staging", result.text)
+            self.assertEqual(len(skills.staged(context.config.path)), 1)
+            self.assertNotIn("vowels", registry)
+            self.assertEqual(len(scripted.prompts), 1)
 
     def test_a_proposal_without_a_model_says_so(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -233,6 +266,53 @@ class ProposeTests(unittest.TestCase):
                 result = dispatch("propose", ["something"], context)
         self.assertFalse(result.ok)
         self.assertIn("could not write it", result.text)
+
+
+class OneApprovalTests(unittest.TestCase):
+    """One yes does the whole job: install, register, list, say how to use it."""
+
+    def tearDown(self):
+        registry.remove("vowels")
+
+    def test_install_asks_once_and_then_works_in_the_same_session(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, scripted = make_context(tmp, answers=["yes"])
+            skills.stage_candidate(context.config.path, "vowels", GOOD)
+            result = dispatch("skills", ["install", "vowels"], context)
+            self.assertTrue(result.ok, result.text)
+            self.assertEqual(len(scripted.prompts), 1)
+            self.assertIn("vowels", registry)
+            self.assertIn("Added vowels", result.text)
+            self.assertIn("works now", result.text)
+            used = dispatch("vowels", ["hello", "there"], context)
+            self.assertIn("4 vowels", used.text)
+
+    def test_the_summary_line_says_what_it_does(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp, answers=["yes"])
+            skills.stage_candidate(context.config.path, "vowels", GOOD)
+            result = dispatch("skills", ["install", "vowels"], context)
+        self.assertIn("Counts the vowels", result.text)
+
+    def test_removing_takes_it_out_of_the_command_list_at_once(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, scripted = make_context(tmp, answers=["yes", "yes"])
+            skills.stage_candidate(context.config.path, "vowels", GOOD)
+            dispatch("skills", ["install", "vowels"], context)
+            self.assertIn("vowels", registry)
+            removed = dispatch("skills", ["remove", "vowels"], context)
+            self.assertTrue(removed.ok, removed.text)
+            self.assertNotIn("vowels", registry)
+            self.assertEqual(len(scripted.prompts), 1)
+
+    def test_listing_shows_it_right_after_installing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp, answers=["yes"])
+            skills.stage_candidate(context.config.path, "vowels", GOOD)
+            dispatch("skills", ["install", "vowels"], context)
+            listed = dispatch("skills", [], context)
+        self.assertIn("vowels", listed.text)
+        self.assertIn("Counts the vowels", listed.text)
 
 
 class LoadingTests(unittest.TestCase):

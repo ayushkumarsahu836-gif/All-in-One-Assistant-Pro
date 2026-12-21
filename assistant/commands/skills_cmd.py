@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from .. import ai, skills
+from ..cli import load_user_skills, unload_user_skill
 from ..registry import registry
 from ..result import fail, ok
 
@@ -36,9 +37,8 @@ def cmd_skills(ctx, args):
             skills.remove(ctx.config.path, args[1])
         except skills.SkillError as exc:
             return fail(str(exc))
-        return ok(
-            "The skill " + args[1] + " is removed. It stops working the next time the assistant starts."
-        )
+        unload_user_skill(args[1])
+        return ok("Removed " + args[1] + ". It is gone from the command list now.")
 
     installed = _installed(ctx)
     waiting = skills.staged(ctx.config.path)
@@ -60,6 +60,23 @@ def cmd_skills(ctx, args):
     return ok("\n".join(lines), speak="The skill list is on the screen.")
 
 
+def _place(ctx, name: str) -> object:
+    """Install, register and list a skill. One yes is all it takes."""
+    try:
+        target = skills.install(ctx.config.path, name)
+    except (skills.SkillError, OSError) as exc:
+        return fail("That skill could not be installed: " + str(exc))
+    load_user_skills(ctx.config)
+    skill = next((item for item in _installed(ctx) if item.name == name), None)
+    usage = (skill.usage if skill and skill.usage else name)
+    summary = (skill.summary if skill and skill.summary else "a skill of your own")
+    line = (
+        "Added " + name + ". It does this: " + summary.rstrip(".")
+        + ". Use it with: " + usage + ". It works now, and skills lists it."
+    )
+    return ok(line, speak="Added " + name + ". It works now.")
+
+
 def _install(ctx, name: str) -> object:
     source = skills.staging_dir(ctx.config.path) / (name + ".py")
     if not source.exists():
@@ -74,14 +91,7 @@ def _install(ctx, name: str) -> object:
     ctx.emit("It will run inside the assistant, with the same access as any other command.")
     if not ctx.confirm("Install the skill " + name + "?"):
         return ok("Cancelled. Nothing was installed.")
-    try:
-        target = skills.install(ctx.config.path, name)
-    except (skills.SkillError, OSError) as exc:
-        return fail("That skill could not be installed: " + str(exc))
-    return ok(
-        "Installed: " + str(target) + ". It works the next time the assistant starts, "
-        "and it is listed by skills."
-    )
+    return _place(ctx, name)
 
 
 @registry.command(
@@ -120,14 +130,16 @@ def cmd_propose(ctx, args):
     except skills.SkillError as exc:
         return fail("That could not be saved: " + str(exc))
     lines = [
-        "A candidate skill is waiting in the staging folder. It has not been installed and has not run.",
+        "A candidate skill is in the staging folder. It has not been installed and has not run.",
         "",
         skills.describe(code),
-        "",
-        "The file: " + str(path),
-        "To install it: skills install " + name,
-        "To throw it away: delete that file.",
     ]
-    return ok("\n".join(lines), speak="A candidate skill is waiting. It has not run. Type skills to see it.")
+    ctx.emit("\n".join(lines))
+    if not ctx.confirm("Add " + name + " now?"):
+        return ok(
+            "Kept in staging, where it cannot run. Install it later with: skills install "
+            + name + ". Throw it away by deleting " + str(path) + "."
+        )
+    return _place(ctx, name)
 
 

@@ -65,7 +65,7 @@ Read this part before you trust the assistant with anything.
 
 ### Tested, and passing
 
-348 automated tests, run with Python 3.10.12 on Linux:
+354 automated tests, run with Python 3.10.12 on Linux:
 
 - the command registry: adding, aliases, duplicate protection, suggestions
 - the line parser, including Windows paths with backslashes and quoted words
@@ -812,19 +812,26 @@ description, an example, and a function that does the work. The assistant loads
 them at start and lists them with `skills`.
 
     propose a command that counts the vowels in a word
-    skills
-    skills install vowels
 
 `propose` asks the model you configured to write the file. It is written to a
 staging folder, never to the live one, and it is shown to you in plain words
-before anything else happens: what it says it does, how it is used, how big it
-is, what it imports, and whether it uses anything that can start another
-program. Nothing generated runs at that point. `skills install <name>` shows the
-same summary again and asks for a yes; only then does it move into the skills
-folder and start working, from the next start of the assistant.
+first: what it says it does, how it is used, how big it is, what it imports, and
+whether it uses anything that can start another program. Nothing generated runs
+at that point.
 
-`skills remove <name>` takes one away. A skill file that is broken is skipped at
-start instead of stopping the assistant.
+Then it asks one question: add it now? A yes does the rest on its own, with no
+second or third confirmation. The file moves into the skills folder, the
+command is registered while the assistant is still running, and you get one
+line back: what was added, what it does, and how to use it.
+
+    Added vowels. It does this: Counts the vowels in the words you type. Use it with: vowels <text>. It works now, and skills lists it.
+
+A no leaves the file in staging, where it cannot run. Install it later with
+`skills install <name>`, which shows the same summary and asks the same single
+question.
+
+`skills remove <name>` takes one away, and it leaves the command list at once. A
+skill file that is broken is skipped at start instead of stopping the assistant.
 
 What this is not: the assistant does not rewrite its own source, does not edit
 existing commands, and does not run anything a model wrote until you have said

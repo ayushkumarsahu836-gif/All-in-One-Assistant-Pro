@@ -194,6 +194,11 @@ def run_loop(context: Context, prompt: str = PROMPT) -> int:
     return 0
 
 
+def unload_user_skill(name: str) -> bool:
+    """Take one skill out of the command list, for one just removed."""
+    return registry.remove(name) is not None
+
+
 def load_user_skills(config: Config) -> int:
     """Add the person's own skills to the command list, without shadowing any."""
     added = 0

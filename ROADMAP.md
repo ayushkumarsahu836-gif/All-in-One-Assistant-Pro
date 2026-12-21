@@ -17,15 +17,16 @@ not when it has been written.
 - An update check that reads this project's releases and never installs.
 - A local AI layer through Ollama, standard library only.
 - A Windows installer, built and attached to every release by GitHub Actions.
-- Skills: `propose` writes a candidate command into a staging folder,
-  `skills install` puts it in place after the person has seen what it does.
+- Skills: `propose` writes a candidate command into a staging folder, and one
+  yes installs it, registers it and says how to use it. `skills install` does
+  the same for a skill left in staging.
 - Nine voice engines, five of them from programs already on the machine.
 - A Linux job and a macOS job in the workflow that run the tests and build a
   single file, kept with the run.
 - An `install` command that runs one installer file the person names, after
   showing the exact line, the size and the SHA-256 and asking for the word
   INSTALL each time.
-- 348 automated tests, run on Linux and on Windows.
+- 354 automated tests, run on Linux and on Windows.
 
 ## Next
 

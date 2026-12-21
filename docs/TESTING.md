@@ -10,7 +10,7 @@ packages needed.
 
     python -m unittest discover -s tests -t . -v
 
-Result: 348 tests, all passing. One test is skipped when the send2trash
+Result: 354 tests, all passing. One test is skipped when the send2trash
 package happens to be installed, because that test checks the message shown
 when the package is missing.
 
@@ -85,7 +85,10 @@ when the package is missing.
   running it, a bad name, an enormous file, a risky import being pointed out,
   code being taken out of a fenced answer, staging that never lands in the live
   folder, installing, removing, a broken file being skipped, the plain
-  description, and a skill never being allowed to take over a real command.
+  description, a skill never being allowed to take over a real command, and the
+  one-approval flow: one yes installs, registers the command in the same
+  session, answers it straight away, says in one line what was added and how to
+  use it, and a removal takes it out of the list at once.
 - The loop, in `tests/test_cli.py`: blank lines, unknown commands, exceptions,
   exit, one-command mode, and Control C pressed once and twice.
 

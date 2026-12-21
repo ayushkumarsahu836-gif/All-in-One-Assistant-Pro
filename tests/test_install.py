@@ -26,7 +26,7 @@ class PlanTests(unittest.TestCase):
     def test_a_shell_script_runs_through_the_shell(self):
         path = script(self.folder, "thing.sh", "echo hi\n")
         command, sentence = install.plan(str(path), windows=False)
-        self.assertEqual(command, ["/bin/sh", str(path)])
+        self.assertEqual(command, ["/bin/sh", str(path.resolve())])
         self.assertIn("shell", sentence)
 
     def test_a_debian_package_goes_to_dpkg(self):
@@ -46,7 +46,7 @@ class PlanTests(unittest.TestCase):
         path = self.folder / "setup.exe"
         path.write_bytes(b"MZ")
         command, _ = install.plan(str(path), windows=True)
-        self.assertEqual(command, [str(path)])
+        self.assertEqual(command, [str(path.resolve())])
 
     def test_an_msi_goes_through_msiexec(self):
         path = self.folder / "thing.msi"
@@ -107,7 +107,7 @@ class PlanTests(unittest.TestCase):
         command, sentence = install.plan(str(path), windows=False)
         text = install.describe(str(path), command, sentence)
         self.assertIn("SHA-256:", text)
-        self.assertIn("It will run: /bin/sh " + str(path), text)
+        self.assertIn("It will run: /bin/sh " + str(path.resolve()), text)
         self.assertIn("Nothing is undone", text)
         self.assertIn("bytes", text)
 

@@ -79,6 +79,17 @@ class Registry:
                 raise ValueError("alias '" + alias + "' already belongs to '" + existing.name + "'")
         self._commands[command.name] = command
 
+    def remove(self, name: str) -> Optional[Command]:
+        """Take a command out, for a skill that has just been removed."""
+        key = (name or "").strip().lower()
+        command = self._commands.pop(key, None)
+        if command is None:
+            return None
+        for other in list(self._commands.values()):
+            if key in other.aliases:
+                return None
+        return command
+
     def get(self, name: str) -> Optional[Command]:
         key = (name or "").strip().lower()
         if not key:

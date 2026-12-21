@@ -4,6 +4,25 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 1.8.0 - 2026-12-21
+
+### Changed
+
+- One approval per skill. `propose` shows what the file does and asks once
+  whether to add it; a yes installs it, registers the command while the
+  assistant is still running, and answers with one line saying what was added,
+  what it does and how to use it. A no leaves it in the staging folder, where
+  it cannot run.
+- `skills install <name>` is the same single question for a skill that was left
+  in staging, and it also works straight away instead of after a restart.
+- `skills remove <name>` takes the command out of the list at once.
+
+### Not changed, on purpose
+
+- Nothing model-written runs before that yes, and a candidate still only ever
+  lands in the staging folder first.
+- 6 more tests for the one-approval flow. 354 in total.
+
 ## 1.7.0 - 2026-12-21
 
 ### Added
