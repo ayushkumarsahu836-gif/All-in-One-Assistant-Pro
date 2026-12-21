@@ -107,6 +107,18 @@ Generated from the code with `python tools/make_command_list.py`.
 
 ### Help
 
+- `feedback`
+  How to report a problem or ask for something, with the address and the link.
+  Also: `contact`
+
+- `licence`
+  Shows the licence this program is released under, and where the full text is.
+  Also: `license`
+
+- `privacy`
+  Shows the privacy policy: what stays on this computer and what is sent away.
+  Also: `privacypolicy`
+
 - `doctor`
   Checks what works on this machine, and what to install.
   Also: `checkup`, `selftest`
@@ -292,4 +304,4 @@ Generated from the code with `python tools/make_command_list.py`.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 68 commands.
+Total: 71 commands.

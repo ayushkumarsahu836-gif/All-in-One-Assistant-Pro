@@ -4,6 +4,21 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 5.4.0 - 2026-12-21
+
+### Added
+
+- Help and feedback inside the program, on every platform: `feedback` (also
+  `contact`) prints the address ayushkumarsahu836@gmail.com and the project's
+  issue page, which goes straight to GitHub. In the window it is the Help menu,
+  "Help and feedback", on Ctrl+H.
+- `licence` (also `license`) shows the MIT licence, and `privacy` shows the
+  privacy policy. Both read the project's own files when they sit beside the
+  program and fall back to a short true summary when they do not. Both are in
+  the window's Help menu as well.
+- The privacy policy now ends with who to ask: the address, the project, and a
+  statement that it covers every version and platform.
+
 ## 5.3.1 - 2026-12-21
 
 ### Fixed

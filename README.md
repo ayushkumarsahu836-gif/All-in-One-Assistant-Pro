@@ -33,6 +33,11 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **5.4.0** puts Help and feedback inside the program: `feedback`, the licence
+  and the privacy policy, in the console and in the window's Help menu, with
+  the address ayushkumarsahu836@gmail.com and the issue page that goes straight
+  to GitHub.
+
 - **5.3.1** fixes a test I broke in 5.3.0, which made three of the five build
   jobs fail before they produced anything. 5.3.0 itself is the 32-bit window.
 
@@ -739,6 +744,18 @@ always printed.
 
 ### Help
 
+- `feedback`
+  How to report a problem or ask for something, with the address and the link.
+  Also: `contact`
+
+- `licence`
+  Shows the licence this program is released under, and where the full text is.
+  Also: `license`
+
+- `privacy`
+  Shows the privacy policy: what stays on this computer and what is sent away.
+  Also: `privacypolicy`
+
 - `doctor`
   Checks what works on this machine, and what to install.
   Also: `checkup`, `selftest`
@@ -924,7 +941,7 @@ always printed.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 68 commands.
+Total: 71 commands.
 
 ## The window
 
