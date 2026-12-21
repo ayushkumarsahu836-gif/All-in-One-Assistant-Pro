@@ -1,5 +1,6 @@
 """No child process may ever open a window on Windows, and none may use a shell."""
 import pathlib
+import sys
 import unittest
 from unittest import mock
 
@@ -26,6 +27,7 @@ class HiddenWindowTests(unittest.TestCase):
         self.assertTrue(kwargs["startupinfo"].dwFlags & 1)
         self.assertEqual(kwargs["startupinfo"].wShowWindow, 0)
 
+    @unittest.skipIf(sys.platform.startswith("win"), "on Windows the flags are the point")
     def test_nothing_is_passed_off_windows(self):
         self.assertEqual(proc.hidden_window_kwargs(), {})
 

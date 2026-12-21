@@ -518,9 +518,20 @@ def detect_backend(rate: int = 0, volume: int = 100, voice: str = "",
     return NullBackend()
 
 
+_VOICE_CACHE: Optional[List[str]] = None
+
+
 def list_voices() -> List[str]:
-    """The voices this machine offers by name. Empty when it cannot say."""
+    """The voices this machine offers by name. Empty when it cannot say.
+
+    The answer is cached: asking Windows for its voices starts PowerShell, so it
+    happens once, and never while the window is being built.
+    """
+    global _VOICE_CACHE
+    if _VOICE_CACHE is not None:
+        return list(_VOICE_CACHE)
     if not winutil.is_windows():
+        _VOICE_CACHE = []
         return []
     script = (
         "Add-Type -AssemblyName System.Speech;"
@@ -530,7 +541,8 @@ def list_voices() -> List[str]:
     code, out, _err = winutil.run_powershell(script, timeout=20)
     if code != 0:
         return []
-    return [line.strip() for line in out.splitlines() if line.strip()]
+    _VOICE_CACHE = [line.strip() for line in out.splitlines() if line.strip()]
+    return list(_VOICE_CACHE)
 
 
 def describe_backends(rate: int = 0, volume: int = 100, voice: str = "",
