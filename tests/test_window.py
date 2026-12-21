@@ -341,3 +341,15 @@ class QtFallbackTests(unittest.TestCase):
         self.assertIn("PySide6", source)
         self.assertIn("PySide2", source)
         self.assertLess(source.index("PySide6"), source.index("PySide2"))
+
+
+@needs_window
+class HelpMenuTests(unittest.TestCase):
+    def test_help_feedback_licence_and_privacy_are_in_the_help_menu(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            joined = " ".join(action.text() for action in win.menuBar().actions()[2].menu().actions())
+            self.assertIn("feedback", joined)
+            self.assertIn("Licence", joined)
+            self.assertIn("Privacy", joined)
+            self.assertEqual(win.action_feedback.shortcut().toString(), "Ctrl+H")

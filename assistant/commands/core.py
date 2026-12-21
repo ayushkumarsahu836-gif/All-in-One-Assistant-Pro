@@ -451,3 +451,78 @@ def cmd_clear(ctx, args):
     """The same thing F5 does, for anyone who would rather type it."""
     ctx.emit("\n" * 20)
     return ok("Screen cleared.")
+
+
+CONTACT_EMAIL = "ayushkumarsahu836@gmail.com"
+PROJECT = "https://github.com/ayushkumarsahu836-gif/All-in-One-Assistant-Pro"
+FEEDBACK_URL = PROJECT + "/issues/new"
+
+
+def _document(name: str) -> str:
+    """Read one of the project's own documents, if it sits beside the program."""
+    from pathlib import Path
+    import sys
+
+    places = [Path.cwd(), Path(getattr(sys, "_MEIPASS", ".")), Path(__file__).resolve().parents[2]]
+    for folder in places:
+        path = folder / name
+        try:
+            if path.is_file():
+                return path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+    return ""
+
+
+@registry.command(
+    "feedback",
+    "How to report a problem or ask for something, with the address and the link.",
+    "feedback",
+    category="help",
+    aliases=("contact",),
+)
+def cmd_feedback(ctx, args):
+    """The way to reach the person who made this, from inside the program."""
+    lines = [
+        "Help and feedback.",
+        "Email: " + CONTACT_EMAIL,
+        "Issues, which go straight to the project: " + FEEDBACK_URL,
+        "Project page: " + PROJECT,
+        "When you write, say what you typed, what you expected, and what you got. "
+        "That is enough to start.",
+    ]
+    ctx.emit("\n".join(lines))
+    return ok("Email " + CONTACT_EMAIL + ", or open the issues page at " + FEEDBACK_URL + ".")
+
+
+@registry.command(
+    "licence",
+    "Shows the licence this program is released under, and where the full text is.",
+    "licence",
+    category="help",
+    aliases=("license",),
+)
+def cmd_licence(ctx, args):
+    text = _document("LICENSE")
+    if text:
+        ctx.emit(text)
+        return ok("The full licence is on the screen. It is the MIT licence.")
+    return ok("This program is released under the MIT licence. The full text is in LICENSE in "
+              "the project at " + PROJECT + ", and you can write to " + CONTACT_EMAIL + " about it.")
+
+
+@registry.command(
+    "privacy",
+    "Shows the privacy policy: what stays on this computer and what is sent away.",
+    "privacy",
+    category="help",
+    aliases=("privacypolicy",),
+)
+def cmd_privacy(ctx, args):
+    text = _document("PRIVACY.md")
+    if text:
+        ctx.emit(text)
+        return ok("The privacy policy is on the screen. Questions about it go to " + CONTACT_EMAIL + ".")
+    return ok("Nothing is uploaded except what you ask for: a question goes to the model provider "
+              "you chose, and nothing else leaves this computer. The full policy is in PRIVACY.md "
+              "in the project at " + PROJECT + ". Questions go to " + CONTACT_EMAIL + ".")

@@ -417,3 +417,38 @@ class StopAndClearTests(unittest.TestCase):
         for key, entry in shortcuts.KEYS.items():
             command = entry[0] if isinstance(entry, tuple) else entry
             self.assertIsNotNone(registry.get(command), key + " points at " + str(command))
+
+
+class HelpAndFeedbackTests(unittest.TestCase):
+    """Help and feedback, the licence and the privacy policy, from inside the program."""
+
+    def test_feedback_gives_the_address_and_the_issues_page(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp)
+            result = dispatch("feedback", [], context)
+        self.assertTrue(result.ok)
+        self.assertIn("ayushkumarsahu836@gmail.com", result.text)
+        self.assertIn("issues/new", result.text)
+
+    def test_the_licence_is_shown_from_the_file_when_it_is_there(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp)
+            result = dispatch("licence", [], context)
+        self.assertTrue(result.ok)
+        self.assertIn("MIT", "\n".join(output) + result.text)
+
+    def test_the_privacy_policy_is_shown_or_pointed_at(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp)
+            result = dispatch("privacy", [], context)
+        self.assertTrue(result.ok)
+        self.assertIn("ayushkumarsahu836@gmail.com", "\n".join(output) + result.text)
+
+    def test_the_aliases_work(self):
+        from assistant.commands import load_all
+        from assistant.registry import registry
+
+        load_all()
+        self.assertEqual(registry.get("license").name, "licence")
+        self.assertEqual(registry.get("contact").name, "feedback")
+        self.assertEqual(registry.get("privacypolicy").name, "privacy")
