@@ -10,9 +10,7 @@ Linux, so the build runs on GitHub's Windows machines.
 
 ## How it is built
 
-`.github/workflows/build-installer.yml` does all of it on a Windows runner.
-If that file is not in your copy of the repository yet, the manual steps at the
-end of this page do exactly the same thing:
+`.github/workflows/build-installer.yml` does all of it on a Windows runner:
 
 1. runs the automated tests, so a broken build never becomes an installer
 2. reads the version from `assistant/__init__.py`

@@ -484,8 +484,7 @@ The build runs on GitHub, because an installer can only be made on Windows:
 
 - `.github/workflows/build-installer.yml` builds the exe with PyInstaller on a
   Windows machine, compiles the installer with Inno Setup, and attaches it to
-  the release for that tag. If that file is not in your copy yet, docs/INSTALLER.md
-  gives the same steps for a Windows machine of your own.
+  the release for that tag.
 - Push a tag such as `v1.1.0`, or run the workflow by hand from the Actions
   tab, and the installer appears on the release page a few minutes later.
 

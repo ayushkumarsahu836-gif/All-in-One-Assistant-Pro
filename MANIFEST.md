@@ -10,12 +10,16 @@ Regenerate this list with `python tools/make_manifest.py`.
 - CONTRIBUTING.md (99 lines, 3578 bytes): The rules for changes, and how to add a command.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
 - MANIFEST.md (80 lines, 5926 bytes): This file list.
-- README.md (575 lines, 19844 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
+- README.md (574 lines, 19730 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
 - build_exe.bat (53 lines, 1322 bytes): Builds All-in-One-Assistant-Pro.exe with PyInstaller on Windows.
 - main.py (14 lines, 305 bytes): The start button. `python main.py` opens the prompt; `python main.py battery` runs one command and exits.
 - requirements.txt (14 lines, 725 bytes): Says that no package is required, and lists the optional ones.
 - run.bat (20 lines, 438 bytes): Starts the assistant on Windows without typing the python command.
 - run_tests.bat (20 lines, 405 bytes): Runs the automated tests on Windows.
+
+## .github/
+
+- .github/workflows/build-installer.yml (75 lines, 2379 bytes): Builds the exe and the installer on Windows, and attaches it to a release.
 
 ## assistant/
 
@@ -47,7 +51,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 ## docs/
 
 - docs/COMMANDS.md (179 lines, 3630 bytes): Every command with its usage line, generated from the code.
-- docs/INSTALLER.md (94 lines, 3946 bytes): How the Windows installer is built, and the one manual step.
+- docs/INSTALLER.md (92 lines, 3822 bytes): How the Windows installer is built, and the one manual step.
 - docs/PUSH-TO-GITHUB.md (96 lines, 3553 bytes): How to publish the project on GitHub, with the keyboard.
 - docs/TESTING.md (119 lines, 6113 bytes): What has been tested, what has not, and how to check the Windows parts.
 
@@ -77,4 +81,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_command_list.py (39 lines, 1179 bytes): Rebuilds the command list in README.md and docs/COMMANDS.md from the code.
 - tools/make_manifest.py (128 lines, 7208 bytes): Rebuilds this file.
 
-Total: 56 files, 6559 lines.
+Total: 57 files, 6631 lines.
