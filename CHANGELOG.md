@@ -4,6 +4,18 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 5.9.0 - 2026-12-21
+
+### Added
+
+- Bark, MeloTTS, StyleTTS2 and Parler-TTS are wired as speaking engines, the
+  same way CosyVoice is: each loads its own package and weights when they are
+  installed, speaks through the app's own player, and says exactly what is
+  missing when they are not. Their lines carry the weight and the GPU need.
+  That leaves four voices named but not wired: MMS, VITS and YourTTS, IndicTTS
+  and Qwen2.5-Omni and Qwen3-TTS, which need packages and hardware this project
+  cannot set up for the person.
+
 ## 5.8.0 - 2026-12-21
 
 ### Added

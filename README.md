@@ -20,7 +20,7 @@ you do not need Python installed. Then type `help`.
 
 What works today: the time and date, battery, disk space, notes, to-dos, timers
 that speak, files and folders, opening programs, calculations, the voice with
-seventeen engines, one of them with a key of your own, and no key for the rest, a name of your own choosing, one question about
+twenty-one engines, one of them with a key of your own, and no key for the rest, a name of your own choosing, one question about
 what you mostly do that changes how answers are written, spoken commands through
 Windows' own speech recognition, a settings screen, an installer that asks before
 it runs, skills you install with one yes, and `ask` with any of five model
@@ -32,6 +32,10 @@ who use it. If it is useful to you, a star helps other people find it; if it is
 not, the issue tracker is a good place to say why.
 
 ## What changed recently
+
+- **5.9.0** wires Bark, MeloTTS, StyleTTS2 and Parler-TTS as speaking engines,
+  so every voice in the list except four that need hardware this project cannot
+  set up is now either ready or ready once its package is installed.
 
 - **5.8.0** puts Help and feedback, the licence and the privacy policy inside the
   window's Help menu, each shown in the app, with the issues page a button away
@@ -576,7 +580,7 @@ test checks that code which would create a file does not create one.
 
 ## Voice engines
 
-Seventeen engines can speak, and every extra one is optional: nothing is
+Twenty-one engines can speak, and every extra one is optional: nothing is
 downloaded by the assistant, and an engine that is not installed says so and the
 assistant falls back to the next one. Coqui TTS (the open source Python
 library), F5-TTS (MIT, from https://github.com/SWivid/F5-TTS), Piper, pico2wave,
@@ -594,9 +598,11 @@ machine, and falls back instead of going quiet:
 8. `spd-say`, the speech-dispatcher voice on Linux desktops.
 9. `say`, the voice built into macOS.
 
-The newest two are Qwen TTS, which speaks through Alibaba's service with a key
-of your own and therefore works on a small laptop, and CosyVoice, Alibaba's open
-model, which speaks here once its package and weights are installed.
+The newest are Qwen TTS, which speaks through Alibaba's service with a key of
+your own and therefore works on a small laptop, CosyVoice, Alibaba's open model,
+and Bark, MeloTTS, StyleTTS2 and Parler-TTS, which speak here once their
+packages and weights are installed. Each of those says on its line what it needs
+and how big it is, and none of them downloads anything by itself.
 
 The last five are programs that are already on the machine: nothing is
 downloaded and nothing is installed. If a program is not there, that engine
@@ -621,10 +627,10 @@ them today. Nothing is downloaded and no weights are in this project.
 | Mimic3 | several, through its voices | yes |
 | eSpeak NG | over 100 languages | yes |
 | Festival | English mainly | yes |
-| Bark | many, including Hindi | not wired yet |
-| StyleTTS2 | English mainly | not wired yet |
-| MeloTTS | English, Spanish, French, Chinese, Japanese, Korean | not wired yet |
-| Parler-TTS | English mainly | not wired yet |
+| Bark | many, including Hindi | yes, once its package and weights are installed |
+| StyleTTS2 | English mainly | yes, once its folder and a reference voice are set |
+| MeloTTS | English, Spanish, French, Chinese, Japanese, Korean | yes, once its package and weights are installed |
+| Parler-TTS | English mainly | yes, once its package is installed |
 | Microsoft Hemant and Kalpana | Hindi | yes, through the Windows voice |
 | Microsoft David, Zira, Mark | English and the languages Windows adds | yes, through the Windows voice |
 | macOS voices, including Lekha | English and Hindi among many | yes, through the macOS voice |
