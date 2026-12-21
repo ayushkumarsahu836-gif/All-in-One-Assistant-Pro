@@ -1,0 +1,110 @@
+"""Opening programs, folders and files."""
+from __future__ import annotations
+
+import os
+
+from .. import winutil
+from ..registry import registry
+from ..result import fail, ok
+
+#: name -> (what to start, what to call it)
+KNOWN_APPS = {
+    "notepad": ("notepad.exe", "Notepad"),
+    "calculator": ("calc.exe", "Calculator"),
+    "explorer": ("explorer.exe", "File Explorer"),
+    "files": ("explorer.exe", "File Explorer"),
+    "word": ("winword", "Microsoft Word"),
+    "excel": ("excel", "Microsoft Excel"),
+    "powerpoint": ("powerpnt", "Microsoft PowerPoint"),
+    "taskmanager": ("taskmgr.exe", "Task Manager"),
+    "taskmgr": ("taskmgr.exe", "Task Manager"),
+    "settings": ("ms-settings:", "Windows Settings"),
+    "control": ("control.exe", "Control Panel"),
+    "cmd": ("cmd.exe", "Command Prompt"),
+    "paint": ("mspaint.exe", "Paint"),
+    "browser": ("https://duckduckgo.com", "the web browser"),
+    "edge": ("msedge", "Microsoft Edge"),
+}
+
+
+def open_app(name: str):
+    """Start a program by name. Returns (worked, message)."""
+    key = (name or "").strip().lower()
+    if not key:
+        return False, "Which program?"
+    if key not in KNOWN_APPS:
+        return False, "I do not know a program called " + name + ". Type apps to see the list."
+    if not winutil.is_windows():
+        return False, "Opening programs by name needs Windows. This machine is " + os.name + "."
+    target, label = KNOWN_APPS[key]
+    if winutil.looks_like_url(target):
+        return winutil.open_target(target)
+    try:
+        os.startfile(target)  # type: ignore[attr-defined]
+        return True, "Opening " + label + "."
+    except (AttributeError, OSError):
+        worked, message = winutil.start_process([target])
+        if worked:
+            return True, "Opening " + label + "."
+        return False, "Could not open " + label + ". " + message
+
+
+@registry.command(
+    "app",
+    "Opens a program by name, for example app notepad.",
+    "app <name>",
+    category="apps",
+    aliases=("openapp", "start"),
+    example="app word",
+)
+def cmd_app(ctx, args):
+    if not args:
+        return fail("Which program? Type apps to see the list, or app notepad.")
+    worked, message = open_app(" ".join(args))
+    return ok(message) if worked else fail(message)
+
+
+@registry.command(
+    "apps",
+    "Lists the programs this assistant can open.",
+    "apps",
+    category="apps",
+    aliases=("programs",),
+)
+def cmd_apps(ctx, args):
+    names = sorted({name for name in KNOWN_APPS})
+    return ok("Programs you can open: " + ", ".join(names) + ". Use app followed by one of these names.")
+
+
+@registry.command(
+    "open",
+    "Opens a folder, a file or a web address in the usual program.",
+    "open <path or web address>",
+    category="apps",
+    aliases=("kholo",),
+    example='open "C:\\Users\\Me\\Documents"',
+)
+def cmd_open(ctx, args):
+    if not args:
+        return fail("What should I open? Give a folder, a file or a web address.")
+    worked, message = winutil.open_target(" ".join(args))
+    return ok(message) if worked else fail(message)
+
+
+def _register_app_shortcuts() -> None:
+    for name in ("notepad", "calculator", "word", "excel", "powerpoint", "taskmanager", "browser"):
+        label = KNOWN_APPS[name][1]
+
+        def handler(ctx, args, _name=name):
+            worked, message = open_app(_name)
+            return ok(message) if worked else fail(message)
+
+        registry.command(
+            name,
+            "Opens " + label + ".",
+            name,
+            category="apps",
+        )(handler)
+
+
+_register_app_shortcuts()

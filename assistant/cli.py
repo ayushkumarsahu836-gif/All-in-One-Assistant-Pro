@@ -1,0 +1,198 @@
+"""The command loop: read a line, run one command, speak the answer."""
+from __future__ import annotations
+
+import argparse
+import time
+import traceback
+from datetime import datetime
+from typing import Callable, List, Optional, Sequence
+
+from . import __version__
+from .commands import load_all
+from .config import Config
+from .context import Context
+from .notes import NoteStore
+from .registry import ParseError, parse_line, registry
+from .result import Result, fail, ok
+from .speech import Speaker
+from .timers import TimerManager
+
+PROMPT = "assistant> "
+SPEAK_LIMIT = 700
+GREETING = (
+    "All in One Assistant Pro is ready. "
+    "Type help for the command list, or exit to quit."
+)
+
+
+def build_context(
+    config: Config,
+    speaker: Optional[Speaker] = None,
+    out: Callable[[str], None] = print,
+    input_func: Callable[[str], str] = input,
+    debug: bool = False,
+) -> Context:
+    """Build the object every command receives."""
+    if speaker is None:
+        speaker = Speaker(
+            enabled=bool(config.get("speech_enabled")),
+            rate=int(config.get("speech_rate")),
+            volume=int(config.get("speech_volume")),
+        )
+    context = Context(
+        config=config,
+        speaker=speaker,
+        notes=NoteStore(config.path.parent / "notes.json"),
+        timers=TimerManager(lambda message: None),
+        out=out,
+        input_func=input_func,
+        debug=debug,
+    )
+    context.timers = TimerManager(context.emit)
+    return context
+
+
+def log_error(context: Context, command_name: str, exc: BaseException) -> Optional[str]:
+    """Write a full traceback to a log file, so no failure is invisible."""
+    path = context.config.path.parent / "errors.log"
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as stream:
+            stream.write(datetime.now().isoformat() + "  " + command_name + "\n")
+            stream.write("".join(traceback.format_exception(type(exc), exc, exc.__traceback__)))
+            stream.write("\n")
+    except OSError:
+        return None
+    return str(path)
+
+
+def dispatch(name: str, args: Sequence[str], context: Context) -> Result:
+    """Run one command by name and turn every failure into words."""
+    command = registry.get(name)
+    if command is None:
+        message = "I do not know the command " + name + "."
+        suggestions = registry.suggest(name)
+        if suggestions:
+            message += " Did you mean " + ", ".join(suggestions) + "?"
+        message += " Type help for the list of commands."
+        return fail(message)
+    try:
+        result = command.handler(context, list(args))
+    except KeyboardInterrupt:
+        return fail("Cancelled. Nothing was changed.")
+    except SystemExit:
+        raise
+    except Exception as exc:  # never let one command take the assistant down
+        log_path = log_error(context, command.name, exc)
+        message = "The command " + command.name + " failed: " + str(exc) + ". Nothing else was changed."
+        if log_path:
+            message += " The details were written to " + log_path + "."
+        return fail(message)
+    if result is None:
+        return ok("Done.")
+    if not isinstance(result, Result):
+        return ok(str(result))
+    return result
+
+
+def spoken_text(result: Result) -> str:
+    """Keep the voice to a readable length; long answers stay on the screen."""
+    text = result.spoken
+    if len(text) <= SPEAK_LIMIT:
+        return text
+    cut = text[:SPEAK_LIMIT]
+    if " " in cut:
+        cut = cut[: cut.rfind(" ")]
+    return cut + ". The rest of the answer is on the screen."
+
+
+def run_line(line: str, context: Context) -> Result:
+    """Run whatever the user typed on one line."""
+    try:
+        name, args, _raw = parse_line(line)
+    except ParseError as exc:
+        return fail("I could not read that line: " + str(exc) + ". Check the quotation marks.")
+    if not name:
+        return Result(text="", speak="")
+    return dispatch(name, args, context)
+
+
+def run_loop(context: Context, prompt: str = PROMPT) -> int:
+    context.out(GREETING)
+    context.speaker.say(GREETING)
+    last_interrupt = 0.0
+    while True:
+        try:
+            line = context.input_func(prompt)
+        except KeyboardInterrupt:
+            now = time.monotonic()
+            if now - last_interrupt < 3.0:
+                context.out("")
+                context.out("Goodbye.")
+                context.speaker.say("Goodbye.")
+                break
+            last_interrupt = now
+            context.out("")
+            context.out("To leave, type exit and press Enter. Press Control C twice quickly to leave now.")
+            context.speaker.say("To leave, type exit and press Enter.")
+            continue
+        except EOFError:
+            context.out("")
+            context.out("Goodbye.")
+            context.speaker.say("Goodbye.")
+            break
+        result = run_line(line, context)
+        if result.text:
+            context.out(result.text)
+        speech = spoken_text(result)
+        if speech:
+            context.speaker.say(speech)
+        if result.exit_requested:
+            break
+    context.speaker.wait(20.0)
+    context.speaker.close()
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="assistant",
+        description="All-in-One Assistant Pro. With no arguments it opens the command prompt.",
+    )
+    parser.add_argument("--no-speech", action="store_true", help="print answers without speaking them")
+    parser.add_argument("--config", metavar="PATH", help="use a different settings file")
+    parser.add_argument("--debug", action="store_true", help="keep full error details in errors.log")
+    parser.add_argument("--version", action="version", version="All-in-One Assistant Pro " + __version__)
+    parser.add_argument(
+        "command",
+        nargs=argparse.REMAINDER,
+        help="optional: run one command and exit, for example: assistant battery",
+    )
+    return parser
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    arguments = build_parser().parse_args(argv)
+    config = Config.load(arguments.config)
+    if arguments.no_speech:
+        config.set("speech_enabled", False)
+    load_all()
+    context = build_context(config, debug=arguments.debug)
+
+    words = [word for word in arguments.command if word]
+    if words:
+        result = dispatch(words[0], words[1:], context)
+        if result.text:
+            print(result.text)
+        speech = spoken_text(result)
+        if speech:
+            context.speaker.say(speech)
+        context.speaker.wait(20.0)
+        context.speaker.close()
+        return 0 if result.ok else 1
+
+    try:
+        return run_loop(context)
+    except KeyboardInterrupt:
+        context.speaker.close()
+        return 130

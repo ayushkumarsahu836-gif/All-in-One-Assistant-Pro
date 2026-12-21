@@ -1,0 +1,44 @@
+"""Everything a command is allowed to touch, in one object."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Callable
+
+from .config import Config
+from .notes import NoteStore
+from .speech import Speaker
+from .timers import TimerManager
+
+
+@dataclass
+class Context:
+    config: Config
+    speaker: Speaker
+    notes: NoteStore
+    timers: TimerManager
+    out: Callable[[str], None] = print
+    input_func: Callable[[str], str] = input
+    debug: bool = False
+
+    def emit(self, text: str) -> None:
+        """Show and speak something that was not the answer to a command."""
+        self.out(text)
+        self.speaker.say(text)
+
+    def ask(self, prompt: str) -> str:
+        try:
+            return self.input_func(prompt)
+        except EOFError:
+            return ""
+        except KeyboardInterrupt:
+            return ""
+
+    def confirm(self, question: str) -> bool:
+        from .safety import confirm
+
+        return confirm(self, question)
+
+    def typed_confirm(self, phrase: str, question: str) -> bool:
+        from .safety import typed_confirm
+
+        return typed_confirm(self, phrase, question)

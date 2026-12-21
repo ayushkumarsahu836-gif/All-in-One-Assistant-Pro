@@ -1,0 +1,159 @@
+# Every command
+
+Generated from the code with `python tools/make_command_list.py`.
+
+### Apps
+
+- `app <name>`
+  Opens a program by name, for example app notepad.
+  Also: `openapp`, `start`
+
+- `apps`
+  Lists the programs this assistant can open.
+  Also: `programs`
+
+- `browser`
+  Opens the web browser.
+
+- `calculator`
+  Opens Calculator.
+
+- `excel`
+  Opens Microsoft Excel.
+
+- `notepad`
+  Opens Notepad.
+
+- `open <path or web address>`
+  Opens a folder, a file or a web address in the usual program.
+  Also: `kholo`
+
+- `powerpoint`
+  Opens Microsoft PowerPoint.
+
+- `taskmanager`
+  Opens Task Manager.
+
+- `word`
+  Opens Microsoft Word.
+
+### Files
+
+- `delete <path to one file>`
+  Moves one file to the Recycle Bin. Off by default.
+  Also: `remove`
+
+- `files [folder]`
+  Lists what is in a folder, or in your home folder.
+  Also: `dir`, `ls`
+
+- `find <part of the name> [folder]`
+  Finds files by part of their name.
+  Also: `khojo`
+
+### Help
+
+- `exit`
+  Closes the assistant.
+  Also: `quit`, `bye`, `band`
+
+- `help [command | all]`
+  Lists every command, or explains one command.
+  Also: `commands`, `?`
+
+- `version`
+  Shows the version, the voice in use and where the settings live.
+  Also: `about`
+
+### Not-yet
+
+- `mic`
+  Explains why the microphone is not on yet.
+  Also: `microphone`, `voiceinput`
+
+- `update`
+  Explains why automatic updates are off.
+  Also: `upgrade`
+
+### Notes
+
+- `note add <text> | note list | note show <n> | note delete <n> | note clear`
+  Adds a note, lists notes, shows or deletes one: note add milk
+  Also: `notes`, `yaad`
+
+### Power
+
+- `lock`
+  Locks the screen. Off by default.
+  Also: `lockpc`
+
+- `restart`
+  Restarts the computer, after a typed confirmation. Off by default.
+  Also: `reboot`
+
+- `shutdown`
+  Shuts the computer down, after a typed confirmation. Off by default.
+  Also: `poweroff`
+
+### Settings
+
+- `settings [set <name> <value>]`
+  Shows the settings, or changes one: settings set allow_file_delete yes
+  Also: `config`
+
+- `speak [on | off]`
+  Turns the voice on or off, or shows whether it is on.
+  Also: `voice`
+
+### System
+
+- `battery`
+  Reads out the battery level.
+  Also: `charge`
+
+- `disk`
+  Shows how much space is free on the drive that holds your files.
+  Also: `storage`, `space`
+
+- `ip`
+  Shows this computer's address on the local network.
+  Also: `ipaddress`, `network`
+
+- `time`
+  Reads out the date and the time.
+  Also: `date`, `samay`
+
+- `volume [up | down | mute]`
+  Turns the sound up, down or off, a few steps at a time.
+  Also: `sound`, `awaaz`
+
+### Timers
+
+- `canceltimer <number>`
+  Cancels one timer by its number.
+  Also: `stoptimer`
+
+- `timer <minutes | 90s | 1h30m> [label]`
+  Starts a countdown that speaks when it ends. Minutes by default.
+  Also: `countdown`
+
+- `timers`
+  Lists the timers that are still running.
+
+### Voice
+
+- `bolo <text>`
+  Speaks the words you type, so you can test the voice.
+  Also: `say`, `speaktext`
+
+- `type <text>`
+  Types text into the window that has focus. Off by default.
+  Also: `typeinto`
+
+### Web
+
+- `search <words>`
+  Searches the web in your browser.
+  Also: `google`, `dhundo`
+
+Total: 35 commands.

@@ -1,0 +1,53 @@
+"""Speaking typed text, and typing into other windows."""
+from __future__ import annotations
+
+from .. import winutil
+from ..registry import registry
+from ..result import fail, ok
+
+
+@registry.command(
+    "bolo",
+    "Speaks the words you type, so you can test the voice.",
+    "bolo <text>",
+    category="voice",
+    aliases=("say", "speaktext"),
+    example="bolo this is a test",
+)
+def cmd_bolo(ctx, args):
+    text = " ".join(args).strip()
+    if not text:
+        return fail("What should I say? For example: bolo this is a test")
+    if not ctx.speaker.enabled:
+        return fail("The voice is off. Turn it on with: speak on")
+    return ok(text)
+
+
+@registry.command(
+    "type",
+    "Types text into the window that has focus. Off by default.",
+    "type <text>",
+    category="voice",
+    danger=True,
+    aliases=("typeinto",),
+)
+def cmd_type(ctx, args):
+    if not ctx.config.get("allow_typing"):
+        return fail(
+            "Typing into other windows is turned off by default, so nothing was typed. "
+            "It stays off until you turn it on with: settings set allow_typing yes"
+        )
+    text = " ".join(args)
+    if not text:
+        return fail("What should I type?")
+    if not winutil.have_module("pyautogui"):
+        return fail("Typing needs the pyautogui package. Install it with: pip install pyautogui")
+    if not ctx.confirm("This types into whichever window has focus right now. Switch to the right window first."):
+        return ok("Cancelled. Nothing was typed.")
+    try:
+        import pyautogui  # type: ignore
+
+        pyautogui.typewrite(text, interval=0.02)
+    except Exception as exc:
+        return fail("Typing failed: " + str(exc))
+    return ok("Typed " + str(len(text)) + " characters into the window that had focus.")

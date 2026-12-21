@@ -1,0 +1,14 @@
+# All-in-One Assistant Pro needs NO packages to start.
+# Everything above this line is the Python standard library only.
+#
+# These are optional. Install one only if you want the command it powers.
+# Each command tells you what to install when it is missing.
+#
+# psutil        -> battery and disk details        (pip install psutil)
+# send2trash    -> the delete command, Recycle Bin (pip install send2trash)
+# pyautogui     -> the type command                (pip install pyautogui)
+# pywin32       -> faster Windows voice (SAPI)     (pip install pywin32)
+# pyttsx3       -> another voice option            (pip install pyttsx3)
+#
+# To install all of them at once:
+#   pip install psutil send2trash pyautogui pywin32 pyttsx3

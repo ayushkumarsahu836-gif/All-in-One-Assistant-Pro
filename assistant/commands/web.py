@@ -1,0 +1,29 @@
+"""Searching the web and opening addresses."""
+from __future__ import annotations
+
+from urllib.parse import quote_plus
+
+from .. import winutil
+from ..registry import registry
+from ..result import fail, ok
+
+SEARCH_URL = "https://duckduckgo.com/?q="
+
+
+@registry.command(
+    "search",
+    "Searches the web in your browser.",
+    "search <words>",
+    category="web",
+    aliases=("google", "dhundo"),
+    example="search weather in Bhubaneswar",
+)
+def cmd_search(ctx, args):
+    query = " ".join(args).strip()
+    if not query:
+        return fail("What should I search for? For example: search weather today.")
+    url = SEARCH_URL + quote_plus(query)
+    worked, message = winutil.open_target(url)
+    if not worked:
+        return fail(message + " The search address is: " + url)
+    return ok("Searching the web for " + query + ". " + message)
