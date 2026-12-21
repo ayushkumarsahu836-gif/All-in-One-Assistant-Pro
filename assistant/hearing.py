@@ -54,6 +54,17 @@ LANGUAGES: Dict[str, Optional[str]] = {
     "turkish": "tr", "arabic": "ar", "persian": "fa", "hebrew": "he", "chinese": "zh",
     "japanese": "ja", "korean": "ko", "vietnamese": "vi", "thai": "th",
     "indonesian": "id", "malay": "ms", "filipino": "tl", "swahili": "sw",
+    "dutch": "nl", "greek": "el", "hebrew": "he", "hungarian": "hu",
+    "czech": "cs", "danish": "da", "finnish": "fi", "norwegian": "no",
+    "romanian": "ro", "slovak": "sk", "slovenian": "sl", "croatian": "hr",
+    "bulgarian": "bg", "serbian": "sr", "catalan": "ca", "estonian": "et",
+    "latvian": "lv", "lithuanian": "lt", "icelandic": "is", "maltese": "mt",
+    "welsh": "cy", "irish": "ga", "georgian": "ka", "armenian": "hy",
+    "azerbaijani": "az", "kazakh": "kk", "uzbek": "uz", "mongolian": "mn",
+    "bosnian": "bs", "macedonian": "mk", "albanian": "sq", "afrikaans": "af",
+    "hindi (india)": "hi", "english (india)": "en", "english (us)": "en",
+    "english (uk)": "en", "spanish (mexico)": "es", "portuguese (brazil)": "pt",
+    "chinese (simplified)": "zh", "chinese (traditional)": "zh",
 }
 
 #: Six seconds is a spoken command with room to breathe.

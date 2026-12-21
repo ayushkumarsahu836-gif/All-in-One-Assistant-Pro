@@ -33,6 +33,9 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **6.3.2** adds the spoken **close** (which shuts the program down completely,
+  like the Close button), OpenClaw by voice, and seventy-six named languages.
+
 - **6.3.1** sets the version number inside the program, which the 6.3.0 build
   had left at 6.2.0.
 
@@ -500,6 +503,11 @@ command. What is covered:
 His own phrases sit beside these, not instead of them: `kholo`, `band karo`,
 `awaaz badhao`, `awaaz kam karo`, `numbers dikhao`, `upar karo`, `neeche karo`,
 `agla window`.
+
+Saying **close**, **quit**, **goodbye** or **band karo** closes the assistant
+completely, through the same shutdown path as the Close button. **ask openclaw
+to ...** hands a task to OpenClaw on either of its two routes, and **openclaw
+status** checks it.
 
 How it works, said plainly: the screen is read through Windows' own UI
 Automation, so the numbers and the names are what Windows reports, not a guess

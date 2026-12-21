@@ -76,6 +76,25 @@ class PhraseTests(unittest.TestCase):
         self.check("neeche karo", "scroll", "down", "3")
         self.check("agla window", "press", "alt tab")
 
+    def test_close_means_close_the_assistant(self):
+        for said in ("close", "quit", "exit", "goodbye", "close the assistant",
+                     "band karo"):
+            self.check(said, "exit")
+
+    def test_openclaw_is_reached_by_voice_too(self):
+        self.check("ask openclaw to summarise my notes", "openclo", "ask",
+                   "summarise my notes")
+        self.check("openclaw summarise my notes", "openclo", "ask", "summarise my notes")
+        self.check("openclaw status", "openclo")
+
+    def test_every_language_is_offered_not_a_short_list(self):
+        from assistant import hearing
+
+        self.assertGreaterEqual(len(hearing.LANGUAGES), 70)
+        for name in ("greek", "hebrew", "hungarian", "vietnamese", "thai",
+                     "chinese (simplified)", "english (india)", "afrikaans"):
+            self.assertIn(name, hearing.LANGUAGES)
+
     def test_something_unrelated_is_left_alone(self):
         for said in ("what is the time", "add a note buy milk", "battery", ""):
             self.assertIsNone(voiceaccess.resolve(said), said)

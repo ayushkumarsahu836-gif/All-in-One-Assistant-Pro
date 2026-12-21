@@ -113,6 +113,18 @@ def resolve(text: str) -> Optional[Plan]:
             said = (replacement + (" " + rest if rest else "")).strip()
             break
 
+    # "close" on its own closes the assistant, the same way the Close button does.
+    if said in ("close", "close the assistant", "close assistant", "quit", "exit",
+                "goodbye", "bye", "close everything", "band karo", "band ho jao"):
+        return _as_plan("exit")
+
+    # OpenClaw, by voice, on both of its routes.
+    if said in ("openclaw", "check openclaw", "openclaw status"):
+        return _as_plan("openclo")
+    match = re.match(r"^(?:ask )?openclaw(?: to)? (.+)$", said)
+    if match:
+        return _as_plan("openclo", "ask", match.group(1).strip())
+
     if said in NUMBER_WORDS or said.startswith("show numbers"):
         return _as_plan("numbers")
     if said in HIDE_NUMBERS:
@@ -215,7 +227,9 @@ def describe() -> str:
         ("Scrolling", ("scroll up", "scroll down three times")),
         ("The machine", ("volume up", "volume mute", "brightness up", "wifi off",
                          "settings", "lock", "sleep", "restart", "shut down")),
-        ("Searching and typing", ("search the web for train times", "type hello there")),
+        ("Searching, typing and OpenClaw", ("search the web for train times",
+                                           "type hello there",
+                                           "ask openclaw to summarise my notes")),
     )
     lines = ["The words Windows Voice Access understands, and the same here:"]
     for title, examples in groups:
@@ -225,4 +239,5 @@ def describe() -> str:
     lines.append("")
     lines.append("His own phrases work beside these: kholo, band karo, awaaz badhao, "
                  "awaaz kam karo, numbers dikhao, upar karo, neeche karo.")
+    lines.append("Saying close, quit or goodbye closes the assistant completely.")
     return "\n".join(lines)

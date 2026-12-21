@@ -4,6 +4,20 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.3.2 - 2026-12-21
+
+### Added
+
+- Saying **close**, **quit**, **goodbye** or **band karo** closes the assistant
+  completely, through the same shutdown path as the Close button: no listening,
+  no microphone, no child process, no window.
+- **OpenClaw by voice**: "ask openclaw to ..." hands the task to it, and
+  "openclaw status" checks it, on either of its two routes.
+- Every language the engine can name is in the list - seventy-six names,
+  including Greek, Hebrew, Hungarian, Vietnamese, Thai, Chinese simplified and
+  traditional, English (India), Portuguese (Brazil) and Spanish (Mexico) - with
+  automatic detection first and any other code accepted by hand.
+
 ## 6.3.1 - 2026-12-21
 
 ### Fixed
