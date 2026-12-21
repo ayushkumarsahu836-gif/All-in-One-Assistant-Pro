@@ -394,6 +394,144 @@ class F5TTSBackend(Backend):
                 pass
 
 
+class QwenTTSBackend(Backend):
+    """Qwen's own voice, through Alibaba's speech service, with the person's key.
+
+    This is the one Qwen voice that works on a small laptop: the model runs at
+    Alibaba, the words go there, a WAV file comes back, and it is played here.
+    It needs a key of the person's own (qwen_tts_key) and nothing else.
+    """
+
+    name = "qwen-tts"
+    ENDPOINT = ("https://dashscope-intl.aliyuncs.com/api/v1/services/"
+                "aigc/multimodal-generation/generation")
+
+    def __init__(self, rate: int = 0, volume: int = 100, key: str = "",
+                 model: str = "", voice: str = "") -> None:
+        self.rate = int(rate)
+        self.volume = int(volume)
+        self.key = (key or "").strip()
+        self.model = (model or "qwen-tts").strip()
+        self.voice = (voice or "Cherry").strip()
+        self.available = False
+        self.problem = ""
+        if not self.key:
+            self.problem = ("no key is set for Qwen TTS (qwen_tts_key); make one at "
+                            "https://bailian.console.alibabacloud.com/ and set it with: "
+                            "settings set qwen_tts_key YOUR_KEY")
+            return
+        self.available = True
+
+    def speak(self, text: str) -> None:
+        if not self.available:
+            raise RuntimeError(self.problem)
+        import json
+        import urllib.request
+
+        body = json.dumps({
+            "model": self.model,
+            "input": {"text": text, "voice": self.voice},
+        }).encode("utf-8")
+        request = urllib.request.Request(
+            self.ENDPOINT, data=body,
+            headers={"Authorization": "Bearer " + self.key,
+                     "Content-Type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=120) as response:
+                answer = json.loads(response.read().decode("utf-8", "replace"))
+        except Exception as exc:
+            raise RuntimeError("Qwen TTS did not answer: " + str(exc)) from None
+        address = _audio_address(answer)
+        if not address:
+            raise RuntimeError("Qwen TTS answered without a sound file")
+        handle, path = tempfile.mkstemp(suffix=".wav", prefix="assistant-qwen-")
+        os.close(handle)
+        try:
+            urllib.request.urlretrieve(address, path)
+            play_wav(path, self.volume)
+        finally:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+
+
+def _audio_address(answer) -> str:
+    """The URL of the sound in a Qwen TTS answer, wherever it sits."""
+    if not isinstance(answer, dict):
+        return ""
+    output = answer.get("output")
+    if isinstance(output, dict):
+        audio = output.get("audio")
+        if isinstance(audio, dict) and audio.get("url"):
+            return str(audio["url"])
+        if isinstance(audio, str) and audio.startswith("http"):
+            return audio
+    for key in ("audio_url", "url"):
+        value = answer.get(key)
+        if isinstance(value, str) and value.startswith("http"):
+            return value
+    return ""
+
+
+class CosyVoiceBackend(Backend):
+    """CosyVoice, Alibaba's open voice model, when it is installed here.
+
+    The package and its weights are not part of this project and are never
+    downloaded by the assistant; without them this engine says why and another
+    voice is used. CosyVoice speaks Chinese, English, Japanese and Korean, and
+    can copy a voice from a short sample.
+    """
+
+    name = "cosyvoice"
+
+    def __init__(self, rate: int = 0, volume: int = 100, model: str = "") -> None:
+        self.rate = int(rate)
+        self.volume = int(volume)
+        self.model = (model or "").strip()
+        self._engine = None
+        self.available = False
+        self.problem = ""
+        if not self.model:
+            self.problem = "no CosyVoice model folder is set (cosyvoice_model)"
+            return
+        try:
+            from cosyvoice.cli.cosyvoice import CosyVoice  # type: ignore
+
+            self._engine = CosyVoice(self.model)
+            self.available = True
+        except Exception as exc:
+            self.problem = ("the CosyVoice package and its weights are not installed, or the "
+                            "model folder would not load: " + str(exc))
+
+    def speak(self, text: str) -> None:
+        if self._engine is None:
+            raise RuntimeError(self.problem or "CosyVoice is not ready")
+        parts = []
+        for piece in self._engine.inference_sft(text, "中文女", stream=False):
+            audio = piece.get("tts_speech") if isinstance(piece, dict) else None
+            if audio is not None:
+                parts.append(audio)
+        if not parts:
+            raise RuntimeError("CosyVoice made no sound")
+        import torch  # type: ignore
+
+        wave = torch.cat(parts, dim=1).squeeze(0)
+        handle, path = tempfile.mkstemp(suffix=".wav", prefix="assistant-cosyvoice-")
+        os.close(handle)
+        try:
+            import torchaudio  # type: ignore
+
+            torchaudio.save(path, wave.unsqueeze(0), self._engine.sample_rate)
+            play_wav(path, self.volume)
+        finally:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+
+
 def play_wav(path: str, volume: int = 100) -> None:
     """Play a WAV file on this machine and wait for it to finish."""
     if winutil.is_windows():
@@ -450,19 +588,27 @@ BACKENDS = (
     "festival",
     "mimic3",
     "f5tts",
+    "qwen-tts",
+    "cosyvoice",
 )
 
 
 def _build_backend(name: str, rate: int, volume: int, voice: str,
                    kokoro_model: str, kokoro_voices: str,
                    piper_binary: str = "", piper_model: str = "",
-                   coqui_model: str = "", f5tts_model: str = "") -> Optional[Backend]:
+                   coqui_model: str = "", f5tts_model: str = "",
+                   qwen_tts_key: str = "", qwen_tts_model: str = "",
+                   cosyvoice_model: str = "") -> Optional[Backend]:
     if name == "piper":
         return piper_backend(piper_binary, piper_model, rate, volume)
     if name == "coqui":
         return CoquiBackend(rate, volume, coqui_model)
     if name == "f5tts":
         return F5TTSBackend(rate, volume, f5tts_model)
+    if name == "qwen-tts":
+        return QwenTTSBackend(rate, volume, qwen_tts_key, qwen_tts_model, voice)
+    if name == "cosyvoice":
+        return CosyVoiceBackend(rate, volume, cosyvoice_model)
     if name == "pico2wave":
         return PicoBackend(rate, volume, voice)
     if name == "flite":

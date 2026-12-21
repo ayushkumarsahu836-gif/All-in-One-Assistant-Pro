@@ -103,3 +103,61 @@ class PowerShellScriptTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class QwenVoiceTests(unittest.TestCase):
+    """Qwen's voice is wired: it speaks through Alibaba's service with a key."""
+
+    def test_without_a_key_it_says_what_is_missing(self):
+        from assistant import speech
+
+        backend = speech.QwenTTSBackend(key="")
+        self.assertFalse(backend.available)
+        self.assertIn("qwen_tts_key", backend.problem)
+
+    def test_it_asks_for_the_sound_and_plays_it(self):
+        from assistant import speech
+
+        seen = {}
+
+        class FakeResponse:
+            def read(self):
+                return b'{"output": {"audio": {"url": "https://example.invalid/a.wav"}}}'
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        def fake_urlopen(request, timeout=120):
+            seen["url"] = request.full_url
+            seen["body"] = request.data.decode()
+            seen["headers"] = dict(request.headers)
+            return FakeResponse()
+
+        backend = speech.QwenTTSBackend(key="sk-test", voice="Cherry")
+        with mock.patch("urllib.request.urlopen", side_effect=fake_urlopen), \
+             mock.patch("urllib.request.urlretrieve") as retrieve, \
+             mock.patch.object(speech, "play_wav") as play:
+            backend.speak("नमस्ते")
+        self.assertIn("dashscope", seen["url"])
+        import json as _json
+
+        self.assertEqual(_json.loads(seen["body"])["input"]["text"], "नमस्ते")
+        self.assertEqual(seen["headers"].get("Authorization"), "Bearer sk-test")
+        retrieve.assert_called_once()
+        play.assert_called_once()
+
+    def test_cosyvoice_says_what_is_missing_when_it_is_not_installed(self):
+        from assistant import speech
+
+        backend = speech.CosyVoiceBackend(model="")
+        self.assertFalse(backend.available)
+        self.assertIn("cosyvoice_model", backend.problem)
+
+    def test_both_engines_are_in_the_engine_list(self):
+        from assistant import speech
+
+        self.assertIn("qwen-tts", speech.BACKENDS)
+        self.assertIn("cosyvoice", speech.BACKENDS)
