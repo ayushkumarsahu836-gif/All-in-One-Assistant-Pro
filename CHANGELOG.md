@@ -4,6 +4,16 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 5.3.1 - 2026-12-21
+
+### Fixed
+
+- The 5.3.0 release failed on three of the five build jobs, and the fault was a
+  test I added in the same commit: it checked which Qt the window found without
+  skipping when no Qt is installed, and the Linux and Windows 64-bit jobs run
+  the tests before they install a toolkit. The test now skips when there is no
+  window toolkit, which is what the rest of that file already did.
+
 ## 5.3.0 - 2026-12-21
 
 ### Added

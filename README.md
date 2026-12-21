@@ -33,6 +33,9 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **5.3.1** fixes a test I broke in 5.3.0, which made three of the five build
+  jobs fail before they produced anything. 5.3.0 itself is the 32-bit window.
+
 - **5.3.0** gives the 32-bit Windows build a real window. It uses Qt5 through
   PySide2, which is the only Qt with a 32-bit package, while the 64-bit build
   keeps Qt6. Both builds are now checked for a window at build time.

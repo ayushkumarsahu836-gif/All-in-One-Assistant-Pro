@@ -327,6 +327,7 @@ class OpeningCleanlyTests(unittest.TestCase):
             self.assertTrue(str(install.call_args[0][0]).endswith("setup.exe"))
 
 
+@needs_window
 class QtFallbackTests(unittest.TestCase):
     """The window works through Qt6 or Qt5, whichever this machine has."""
 
