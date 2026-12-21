@@ -4,6 +4,14 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 5.1.1 - 2026-12-21
+
+### Fixed
+
+- In the settings dialog the microphone checkbox sat between the role list and
+  the role's own description, so the description read as if it belonged to the
+  microphone. The order is now the role, its description, then the microphone.
+
 ## 5.1.0 - 2026-12-21
 
 ### Added

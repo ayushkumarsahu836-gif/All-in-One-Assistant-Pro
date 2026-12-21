@@ -33,7 +33,7 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
-- **5.1.0** opens the microphone with the window, so it can be spoken to without switching anything on, with a Start/Stop listening button and a setting to turn that off. **5.0.0** is a window, not a console. Standard labelled controls, a menu bar,
+- **5.1.1** puts the role description back under the role, above the microphone setting. **5.1.0** opens the microphone with the window, so it can be spoken to without switching anything on, with a Start/Stop listening button and a setting to turn that off. **5.0.0** is a window, not a console. Standard labelled controls, a menu bar,
   Tab and Shift+Tab between fields, arrows inside a list, Enter or Space to
   activate, and the settings inside the window: voice, voice to use, speed,
   engine, model, provider, its name, the role, check for updates, read every

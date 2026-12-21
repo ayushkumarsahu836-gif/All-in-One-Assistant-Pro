@@ -102,15 +102,15 @@ if AVAILABLE:
             self.role.setAccessibleName("What you mostly do here")
             form.addRow("What you mostly do:", self.role)
 
-            self.listen_on_start = QCheckBox("Listen as soon as the window opens")
-            self.listen_on_start.setChecked(bool(self.config.get("listen_on_start", True)))
-            self.listen_on_start.setAccessibleName("Listen as soon as the window opens")
-            form.addRow("Microphone:", self.listen_on_start)
-
             self.role_note = QLabel(roles.ROLES.get(roles.role_of(self.config), ""))
             self.role_note.setWordWrap(True)
             form.addRow("", self.role_note)
             self.role.currentTextChanged.connect(self._role_changed)
+
+            self.listen_on_start = QCheckBox("Listen as soon as the window opens")
+            self.listen_on_start.setChecked(bool(self.config.get("listen_on_start", True)))
+            self.listen_on_start.setAccessibleName("Listen as soon as the window opens")
+            form.addRow("Microphone:", self.listen_on_start)
 
             buttons = QHBoxLayout()
             self.updates = QPushButton("Check for &updates")
