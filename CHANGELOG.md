@@ -4,6 +4,21 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 3.4.0 - 2026-12-21
+
+### Changed
+
+- The workflow runs the tests with `-v`, so if a test ever hangs on a runner the
+  log names the last test that started. That is how a hang gets diagnosed instead
+  of guessed at.
+
+### Note
+
+- A Windows job spent fourteen minutes inside "Run the tests" on the 3.0.0 tag,
+  which no test here takes longer than twenty seconds to do, so the job was
+  cancelled rather than left to sit. The verbose run will name the test if it
+  happens again.
+
 ## 3.3.0 - 2026-12-21
 
 ### Added

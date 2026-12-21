@@ -6,7 +6,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 ## Top level
 
 - .gitignore (22 lines, 236 bytes): Files Git must never upload: caches, build output, and the settings the assistant writes.
-- CHANGELOG.md (567 lines, 26956 bytes): What changed in each version.
+- CHANGELOG.md (582 lines, 27435 bytes): What changed in each version.
 - CONTRIBUTING.md (99 lines, 3578 bytes): The rules for changes, and how to add a command.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
 - MANIFEST.md (115 lines, 7919 bytes): This file list.
@@ -25,7 +25,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - .github/ISSUE_TEMPLATE/bug_report.md (30 lines, 738 bytes)
 - .github/ISSUE_TEMPLATE/feature_request.md (18 lines, 458 bytes)
 - .github/pull_request_template.md (14 lines, 404 bytes)
-- .github/workflows/build-installer.yml (232 lines, 8205 bytes): Builds the exe and the installer on Windows, and attaches it to a release.
+- .github/workflows/build-installer.yml (232 lines, 8214 bytes): Builds the exe and the installer on Windows, and attaches it to a release.
 
 ## assistant/
 
@@ -112,4 +112,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_command_list.py (39 lines, 1179 bytes): Rebuilds the command list in README.md and docs/COMMANDS.md from the code.
 - tools/make_manifest.py (134 lines, 7682 bytes): Rebuilds this file.
 
-Total: 88 files, 15287 lines.
+Total: 88 files, 15302 lines.
