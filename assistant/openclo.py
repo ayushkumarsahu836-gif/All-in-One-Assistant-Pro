@@ -39,6 +39,28 @@ DOCS = "https://docs.openclaw.ai"
 DEFAULT_PORT = 18789
 PROGRAM = "openclaw"
 
+#: The channels OpenClaw's own `message` command lists, from
+#: https://docs.openclaw.ai/cli/message (December 2026). A channel only works
+#: once the person has connected it in OpenClaw himself.
+CHANNELS = (
+    "discord", "googlechat", "imessage", "matrix", "mattermost",
+    "msteams", "signal", "slack", "telegram", "whatsapp",
+)
+
+#: What each channel needs before a send can work, in plain words.
+CHANNEL_NEEDS = {
+    "telegram": "a bot token, made with Telegram's BotFather",
+    "whatsapp": "pairing by QR code, which stores more state on disk",
+    "discord": "a bot token and the bot invited to the server",
+    "slack": "a Slack app with the scopes OpenClaw asks for",
+    "signal": "a linked Signal account",
+    "imessage": "a Mac signed into Messages",
+    "matrix": "a homeserver and an account",
+    "msteams": "an Azure bot registration",
+    "googlechat": "a Google Chat app",
+    "mattermost": "the Mattermost plugin",
+}
+
 
 class OpenClawError(Exception):
     """Something about OpenClaw could not be done. The message is for the person."""
@@ -217,3 +239,75 @@ def ask(task: str, config=None, timeout: float = 120.0) -> str:
     if not answer:
         raise OpenClawError("OpenClaw answered with nothing.")
     return answer
+
+
+def _run(arguments: List[str], timeout: float = 60.0) -> Tuple[int, str, str]:
+    """Run the openclaw program once, with no shell in the way."""
+    exe = program()
+    if not exe:
+        raise OpenClawError(
+            "OpenClaw is not installed on this machine, so its channels cannot be used. "
+            "It is a separate program you install yourself: " + DOCS + "/install"
+        )
+    try:
+        done = subprocess.run([exe] + arguments, capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise OpenClawError("the openclaw program could not be run: " + str(exc)) from None
+    return done.returncode, done.stdout or "", done.stderr or ""
+
+
+def channel_status() -> Tuple[List[str], str]:
+    """The channel names OpenClaw reports, and its own words about them.
+
+    Uses `openclaw channels status --probe`, which OpenClaw documents as the
+    way to check channel readiness. The output is read loosely: a line that
+    starts with a known channel name counts as configured, and a line saying
+    not configured, disabled or no account marks it as not ready.
+    """
+    code, out, err = _run(["channels", "status", "--probe"], timeout=90.0)
+    text = (out + "\n" + err).strip()
+    ready: List[str] = []
+    for line in text.splitlines():
+        lowered = line.lower()
+        for name in CHANNELS:
+            if lowered.lstrip(" -|").startswith(name):
+                if "not configured" in lowered or "disabled" in lowered or "no account" in lowered:
+                    break
+                if name not in ready:
+                    ready.append(name)
+                break
+    if code != 0 and not text:
+        raise OpenClawError("OpenClaw did not answer when asked about its channels")
+    return ready, text
+
+
+def send(channel: str, target: str, message: str, dry_run: bool = False,
+         timeout: float = 120.0) -> Tuple[bool, str]:
+    """Send one message through one of the person's OpenClaw channels.
+
+    Uses `openclaw message send`, which OpenClaw documents for every channel it
+    supports. The text and the target are passed as separate arguments, never
+    through a shell, so nothing in the message can be read as a command.
+    """
+    name = (channel or "").strip().lower()
+    where = (target or "").strip()
+    body = message or ""
+    if name not in CHANNELS:
+        raise OpenClawError(
+            "That is not a channel OpenClaw lists. It knows: " + ", ".join(CHANNELS) + "."
+        )
+    if not where:
+        raise OpenClawError("There was no recipient, so nothing was sent.")
+    if not body.strip():
+        raise OpenClawError("There was no message text, so nothing was sent.")
+    arguments = ["message", "send", "--channel", name, "--target", where, "--message", body]
+    if dry_run:
+        arguments.append("--dry-run")
+    code, out, err = _run(arguments, timeout=timeout)
+    said = (out or err).strip()
+    if code != 0:
+        return False, said or "OpenClaw reported that the send did not work"
+    if "delivery_queued" in said or "pending delivery" in said.lower():
+        return True, ("OpenClaw accepted the message and is still delivering it. Do not send it "
+                      "again. " + said)
+    return True, said or "sent"

@@ -4,6 +4,33 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 4.1.0 - 2026-12-21
+
+### Added
+
+- `setup` now asks where the model should run before anything else: a small
+  model on this computer, or a provider over the internet. It names this
+  machine's memory, lists the three small models with what each needs and the
+  exact `ollama pull` line, and says plainly that nothing is hosted here - a
+  remote model means a provider you have a key for. Everything a local model
+  can do also works through a provider, so a small machine is not a dead end.
+- Requirements for every model, in one line each: memory, disk, whether a GPU
+  or NPU is needed, local or remote, and the provider when it is remote. They
+  appear in `models` and in a README table. An unknown size is called unknown.
+- OpenClaw channels and sending: `openclo channels` lists the chat channels
+  OpenClaw has connected, and `openclo send <channel> <who> <text>` sends one
+  message through one of them with `openclaw message send`. The exact text and
+  recipient are shown and spoken, the assistant says a message from your
+  account cannot be unsent, and nothing goes until you type `yes`.
+- A README section saying exactly which OpenClaw interfaces are used
+  (`--version`, `gateway status`, `doctor`, `/v1/models`,
+  `/v1/chat/completions`, `channels status --probe`, `message send`) and which
+  are not (`/v1/responses`, `/tools/invoke`, its configuration files).
+- 21 tests: the requirement lines, the setup choice on a small machine, the
+  channel list, a refused send for a channel OpenClaw does not list, the exact
+  arguments handed to `openclaw message send`, a queued delivery, and that
+  nothing is sent without a yes. 534 tests in all.
+
 ## 4.0.2 - 2026-12-21
 
 ### Fixed

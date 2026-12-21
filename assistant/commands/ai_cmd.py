@@ -401,10 +401,59 @@ works on a small laptop. Ollama is for when you want nothing to leave the
 machine."""
 
 
+def _where_to_run(ctx) -> str:
+    """Ask where the model should run, and never leave the person at a dead end.
+
+    Returns "local", "remote", or "" when nothing was chosen.
+    """
+    memory = catalog.machine_memory_gb()
+    lines = ["Where should the model that answers questions run?", ""]
+    if memory:
+        lines.append("This computer has about " + str(memory) + " GB of memory.")
+    lines.append("  1. A small model on this computer: no key, works offline.")
+    for _key, label, command in catalog.SMALL_LOCAL:
+        lines.append("       " + label + " - " + catalog.requirement_line(_key)
+                     + " Fetch it with: " + command)
+    lines.append("  2. A provider over the internet: needs a key, and nothing is downloaded.")
+    lines.append("")
+    lines.append(catalog.remote_route())
+    lines.append("")
+    lines.append("Everything a local model can do here also works through a provider, so a small "
+                 "computer is never a dead end. Press Enter to skip this for now.")
+    ctx.emit("\n".join(lines))
+    ctx.speaker.say("Where should the model run? One for a small model on this computer, two for "
+                    "a provider over the internet.")
+    answer = ctx.ask("Number: ").strip().lower()
+    if answer in {"1", "local", "here"}:
+        return "local"
+    if answer in {"2", "remote", "internet"}:
+        return "remote"
+    return ""
+
+
+def _choose_small_local(ctx) -> str:
+    """Offer the small models, smallest first, and save the choice."""
+    lines = ["Which small model?"]
+    for index, (_key, label, _command) in enumerate(catalog.SMALL_LOCAL, start=1):
+        lines.append("  " + str(index) + ". " + label + " - " + catalog.requirement_line(_key))
+    ctx.emit("\n".join(lines))
+    answer = ctx.ask("Number: ").strip()
+    if not answer:
+        return "Nothing was chosen. Nothing was downloaded."
+    if not answer.isdigit() or not (1 <= int(answer) <= len(catalog.SMALL_LOCAL)):
+        return "That is not one of the numbers, so nothing was chosen."
+    key, label, _command = catalog.SMALL_LOCAL[int(answer) - 1]
+    ctx.config.set("ai_provider", "ollama")
+    ctx.config.set("ai_model", key)
+    return ("Chosen: " + label + ". The provider is now ollama and the model is " + key + ". "
+            "Nothing has been downloaded yet: type pull " + key + " to fetch it, and it will ask "
+            "first. You need Ollama installed yourself, from https://ollama.com/download.")
+
+
 @registry.command(
     "setup",
-    "Walks you through the one thing the AI needs: a GitHub token. Free with the GitHub account you already have.",
-    "setup [again]",
+    "Chooses where the model runs and sets it up: a small one here, or a provider with a key.",
+    "setup [again | ollama]",
     category="ai",
     aliases=("firstrun", "getstarted"),
     example="setup",
@@ -423,6 +472,13 @@ def cmd_setup(ctx, args):
             + ") and the model is " + model + ". Type ask followed by a question to use it. "
             "To go through this again, type: setup again"
         )
+    if not again:
+        where = _where_to_run(ctx)
+        if where == "local":
+            return ok(_choose_small_local(ctx))
+        if where == "remote":
+            ctx.emit("A provider needs a key of your own. The steps are next. "
+                     + catalog.remote_route())
     ctx.emit(
         "You already have GitHub, so this works without paying for anything.\n"
         "GitHub Models answers questions with the account you have, and the key is a "

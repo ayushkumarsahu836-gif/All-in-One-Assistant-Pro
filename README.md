@@ -548,16 +548,16 @@ always printed.
   Lists what each model is for: the generation models from the provider, and the speech models on this machine.
   Also: `aimodels`, `llms`
 
-- `openclo [ask <task>]`
-  Checks whether OpenClaw is installed and answering on this machine, and hands it a task if it is.
+- `openclo [ask <task> | channels | send <channel> <who> <text>]`
+  Checks OpenClaw, hands it a task, lists its chat channels, or sends a message through one.
   Also: `openclaw`, `claw`
 
 - `pull <model name>`
   Downloads a model onto this computer. Only for the local provider, and it asks first.
   Also: `downloadmodel`, `getmodel`
 
-- `setup [again]`
-  Walks you through the one thing the AI needs: a GitHub token. Free with the GitHub account you already have.
+- `setup [again | ollama]`
+  Chooses where the model runs and sets it up: a small one here, or a provider with a key.
   Also: `firstrun`, `getstarted`
 
 ### Apps
@@ -794,6 +794,68 @@ always printed.
 
 Total: 64 commands.
 
+## OpenClaw: tasks, channels, and sending a message
+
+OpenClaw is a separate program, installed and configured by you, that connects
+chat apps to an agent. This assistant can use it if it is there, and works
+without it.
+
+What the bridge uses, from OpenClaw's own documentation
+([docs.openclaw.ai](https://docs.openclaw.ai), December 2026):
+
+- `openclaw --version`, `openclaw gateway status` and `openclaw doctor`, to say
+  what is installed and whether the gateway is answering.
+- The gateway on `127.0.0.1:18789`, and its `/v1/models` and
+  `/v1/chat/completions` addresses, to list what it serves and to hand it one
+  task (`openclo ask <task>`).
+- `openclaw channels status --probe`, to list the chat channels you have
+  connected (`openclo channels`).
+- `openclaw message send --channel <name> --target <who> --message <text>`, to
+  send one message through one of those channels (`openclo send ...`).
+
+What it does not use, and will not claim: OpenClaw's `/v1/responses` and
+`/tools/invoke` addresses, its internal configuration files, its session
+store, and any channel it has not been given. Nothing is installed, started or
+configured here, and no token is copied out of OpenClaw.
+
+Sending is the one action that reaches another person, so it works like this:
+
+    openclo send telegram @mychat the exam is on Monday
+
+The assistant prints and speaks the channel, the exact recipient and the exact
+text, says plainly that a message from your account cannot be unsent, and waits
+for you to type `yes`. Anything else sends nothing. The text is yours: the
+assistant adds nothing to it. Channels OpenClaw lists are discord, googlechat,
+imessage, matrix, mattermost, msteams, signal, slack, telegram and whatsapp,
+and each one has to be connected in OpenClaw first (`openclaw channels add`).
+
+## Where the model runs, and what each one needs
+
+`setup` asks this first, and never leaves you at a dead end: a small model on
+this computer, or a provider over the internet. Everything a local model can do
+here also works through a provider, so a small machine is not a wall.
+
+Nothing is hosted by this assistant. A remote model means a provider **you**
+have a key for, which serves that model; the question goes to that provider,
+not to us, and the key stays in your settings file.
+
+| Model | Memory | Disk | GPU or NPU | Where | Provider |
+| --- | --- | --- | --- | --- | --- |
+| Nemotron 3.5 Bolt E2B | about 3 GB | about 2 GB | not needed | local | none |
+| Nemotron 3.5 Bolt E4B | about 6 GB | about 4 GB | not needed | local | none |
+| Gemma 4 12B | about 8 GB | about 8 GB | not needed, one helps | local | none |
+| Gemma 4 26B A4B | about 16 GB | about 16 GB | not needed, one helps | local | none |
+| Gemma 4 31B | about 24 GB | about 19 GB | one helps a lot | remote or local | Gemini, OpenRouter |
+| Muse Glimmer 1.5 | about 32 GB | about 20 GB | one RTX 4090, or a Mac with 32 GB | remote or local | OpenRouter |
+| Nemotron 3.5 Lightning 30B | tens of GB | about 60 GB | a workstation GPU | remote | a provider serving those weights |
+| Nemotron 3.5 Super 120B | a server's worth | about 240 GB | several server GPUs | remote | a provider serving those weights |
+| Gemini 4 Carbon, Neon, Helium | none here | none | none | remote | Gemini |
+
+`models` prints this for every model it knows, with the same five facts, and
+says plainly when something is unknown instead of guessing. `setup`, then 1,
+offers the three small ones with the exact `ollama pull` line for each; the
+assistant never downloads weights itself.
+
 ## Safety: what is off by default
 
 Off until you turn it on, and each still asks for a typed word:
@@ -812,6 +874,8 @@ Off until you turn it on, and each still asks for a typed word:
   every time.
 - OpenClaw is never installed, started or configured by this assistant, and no
   key of yours is passed to it silently.
+- A message sent through OpenClaw shows its exact text and recipient first and
+  needs a typed `yes`. Nothing is sent from your account without that.
 - A model may run only the eight safe commands named above, and the answer says
   what it ran. Nothing that deletes, changes a setting, spends money or shuts
   down is on that list.

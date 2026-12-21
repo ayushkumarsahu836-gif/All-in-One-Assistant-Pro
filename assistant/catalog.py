@@ -139,6 +139,87 @@ GEMMA4 = [
     ("google/gemma-4-31B-it", "Gemma 4 31B, the largest of the family"),
 ]
 
+
+#: model (a lowercase piece of its name) -> what it needs, in plain words.
+#: memory, disk, accelerator, where it runs, and the provider when it is remote.
+REQUIREMENTS = {
+    "nemotron-3.5-bolt-e2b": ("about 3 GB", "about 2 GB", "no GPU or NPU needed",
+                              "local", ""),
+    "nemotron-3.5-bolt-e4b": ("about 6 GB", "about 4 GB", "no GPU or NPU needed",
+                              "local", ""),
+    "nemotron-3.5-lightning": ("tens of GB", "about 60 GB", "a workstation GPU",
+                               "remote", "a provider that serves NVIDIA's open weights"),
+    "nemotron-3.5-super": ("a server's worth", "about 240 GB", "several server GPUs",
+                           "remote", "a provider that serves NVIDIA's open weights"),
+    "muse-glimmer": ("about 32 GB", "about 20 GB", "one RTX 4090, or a Mac with 32 GB",
+                     "remote or local", "OpenRouter serves it; it also runs locally on that hardware"),
+    "gemma4:12b": ("about 8 GB", "about 8 GB", "no GPU needed, one helps", "local", ""),
+    "gemma4:26b-a4b": ("about 16 GB", "about 16 GB", "no GPU needed, one helps",
+                       "local", ""),
+    "gemma-4-e2b": ("about 4 GB", "about 3 GB", "no GPU or NPU needed", "local", ""),
+    "gemma-4-e4b": ("about 7 GB", "about 5 GB", "no GPU or NPU needed", "local", ""),
+    "gemma-4-26b": ("about 18 GB", "about 16 GB", "a GPU helps a lot", "remote or local",
+                    "Gemini or OpenRouter serve it; it also runs locally on a big machine"),
+    "gemma-4-31b": ("about 24 GB", "about 19 GB", "a GPU helps a lot", "remote or local",
+                    "Gemini or OpenRouter serve it; it also runs locally on a big machine"),
+    "gemini-4-carbon": ("none, it runs at Google", "none", "none", "remote", "Gemini"),
+    "gemini-4-neon": ("none: it runs at Google", "none", "none", "remote", "Gemini"),
+    "gemini-helium": ("none: it runs at Google", "none", "none", "remote", "Gemini"),
+    "your_model": ("whatever that gateway needs", "none", "none", "remote", "your own gateway"),
+}
+
+#: The models a normal laptop can run, smallest first, with the command that
+#: fetches each one through Ollama.
+SMALL_LOCAL = (
+    ("nemotron-3.5-bolt-e2b", "Nemotron 3.5 Bolt E2B, about 2 GB",
+     "ollama pull nemotron-3.5-bolt-e2b"),
+    ("nemotron-3.5-bolt-e4b", "Nemotron 3.5 Bolt E4B, about 4 GB",
+     "ollama pull nemotron-3.5-bolt-e4b"),
+    ("gemma4:12b", "Gemma 4 12B, about 8 GB",
+     "ollama pull gemma4:12b"),
+)
+
+
+def machine_memory_gb() -> float:
+    """How much memory this machine has, or 0 when it cannot be read."""
+    try:
+        import psutil
+
+        return round(psutil.virtual_memory().total / (1024 ** 3), 1)
+    except Exception:
+        pass
+    try:
+        import os
+
+        pages = os.sysconf("SC_PHYS_PAGES")
+        size = os.sysconf("SC_PAGE_SIZE")
+        return round(pages * size / (1024 ** 3), 1)
+    except (AttributeError, ValueError, OSError):
+        return 0.0
+
+
+def requirement_line(name: str) -> str:
+    """Memory, disk, accelerator, and where a model runs, in one line."""
+    lowered = (name or "").lower()
+    for key, (memory, disk, accelerator, where, provider) in REQUIREMENTS.items():
+        if key in lowered:
+            line = ("Memory " + memory + ". Disk " + disk + ". "
+                    + accelerator[:1].upper() + accelerator[1:] + ". "
+                    + where[:1].upper() + where[1:] + ".")
+            if provider:
+                line += " Provider: " + provider + "."
+            return line
+    return ("Its requirements are not listed here, so treat them as unknown rather than "
+            "guessing. It needs a provider that serves it.")
+
+
+def remote_route() -> str:
+    """The plain sentence about what remote means, for the setup screen."""
+    return ("Nothing is hosted by this assistant: a remote model means a provider you have a "
+            "key for, which serves that model. The key is yours, and the question goes to that "
+            "provider, not to us.")
+
+
 #: engine name -> one line about what it is for.
 SPEECH_LINES = {
     "windows-sapi": "the Windows voice through pywin32: fastest, reads answers out loud",
@@ -328,6 +409,7 @@ def report(config, timeout: float = ai.MODELS_TIMEOUT) -> str:
         lines.append("  Chosen: " + chosen)
     for name, purpose in rows:
         lines.append("  " + name + " - " + purpose)
+        lines.append("      " + requirement_line(name))
     if source == "documented":
         note = NO_CONFIRMED_NAMES.get(provider, "")
         if note:
@@ -376,9 +458,11 @@ def report(config, timeout: float = ai.MODELS_TIMEOUT) -> str:
     for name, purpose in GEMMA4:
         lines.append("  " + name + " - [offline, on this machine, open weights] " + purpose
                      + " - " + size_note(name))
+        lines.append("      " + requirement_line(name))
     for name, purpose, needs in NVIDIA_OPEN:
         lines.append("  " + name + " - [offline, on this machine, open weights] " + purpose
                      + " - " + needs)
+        lines.append("      " + requirement_line(name))
     lines.append("")
     lines.append("No voice engine needs an API or a key, ever: speaking happens on this "
                  "machine. Only the model that answers questions can be remote.")

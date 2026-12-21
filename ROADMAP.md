@@ -69,7 +69,11 @@ not when it has been written.
   `--collect-submodules assistant` flag is what stopped every earlier
   installer from starting, and the flag is now in the workflow and in
   build_exe.bat.
-- 512 automated tests, run on Linux and on Windows.
+- A setup that asks where the model runs, with the requirements of each model
+  in memory, disk, GPU or NPU, and the provider named when it is remote.
+- OpenClaw channels: listing them, and sending one message through one of them
+  with the exact text and recipient shown before a typed yes.
+- 534 automated tests, run on Linux and on Windows.
 
 ## Next
 

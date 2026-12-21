@@ -12,6 +12,7 @@ import pathlib
 import tempfile
 import threading
 import unittest
+from unittest import mock
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from assistant import openclo
@@ -211,6 +212,89 @@ class NothingIsInstalledTests(unittest.TestCase):
         self.assertIn("openclo_token", source)
         self.assertIn("OPENCLAW_GATEWAY_TOKEN", source)
         self.assertNotIn("openclaw.json\"", source.replace("~/.openclaw/openclaw.json", ""))
+
+
+
+class ChannelTests(unittest.TestCase):
+    def test_the_channels_it_knows_are_the_documented_ones(self):
+        for name in ("telegram", "whatsapp", "discord", "slack", "signal", "imessage"):
+            self.assertIn(name, openclo.CHANNELS)
+
+    def test_the_channel_list_is_read_from_openclaws_own_answer(self):
+        said = "telegram  ready\nwhatsapp  not configured\ndiscord  ready\n"
+        with mock.patch.object(openclo, "program", return_value="/usr/bin/openclaw"):
+            with mock.patch.object(openclo, "_run", return_value=(0, said, "")):
+                ready, text = openclo.channel_status()
+        self.assertEqual(ready, ["telegram", "discord"])
+        self.assertIn("whatsapp", text)
+
+    def test_a_send_is_refused_for_a_channel_openclaw_does_not_list(self):
+        with self.assertRaises(openclo.OpenClawError):
+            openclo.send("carrierpigeon", "@someone", "hello")
+
+    def test_a_send_with_no_text_is_refused(self):
+        with self.assertRaises(openclo.OpenClawError):
+            openclo.send("telegram", "@someone", "   ")
+
+    def test_the_send_uses_the_documented_command_and_no_shell(self):
+        calls = []
+
+        def fake_run(arguments, timeout=60.0):
+            calls.append(arguments)
+            return 0, "sent", ""
+
+        with mock.patch.object(openclo, "program", return_value="/usr/bin/openclaw"):
+            with mock.patch.object(openclo, "_run", side_effect=fake_run):
+                worked, said = openclo.send("telegram", "@mychat", "the exam is on Monday")
+        self.assertTrue(worked)
+        self.assertEqual(calls[0][:4], ["message", "send", "--channel", "telegram"])
+        self.assertIn("@mychat", calls[0])
+        self.assertIn("the exam is on Monday", calls[0])
+
+    def test_a_queued_delivery_is_not_called_a_failure(self):
+        with mock.patch.object(openclo, "program", return_value="/usr/bin/openclaw"):
+            with mock.patch.object(openclo, "_run", return_value=(0, '{"status": "delivery_queued"}', "")):
+                worked, said = openclo.send("telegram", "@mychat", "hello")
+        self.assertTrue(worked)
+        self.assertIn("Do not send it again", said)
+
+
+class SendCommandTests(unittest.TestCase):
+    def test_nothing_is_sent_without_a_yes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp, answers=["no"])
+            with mock.patch.object(openclo, "send") as sender:
+                result = dispatch("openclo", ["send", "telegram", "@mychat", "hello there"], context)
+        self.assertFalse(result.ok)
+        self.assertIn("Nothing was sent", result.text)
+        sender.assert_not_called()
+
+    def test_the_exact_text_and_recipient_are_shown_before_sending(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp, answers=["yes"])
+            with mock.patch.object(openclo, "send", return_value=(True, "sent")) as sender:
+                result = dispatch("openclo", ["send", "telegram", "@mychat", "the exam is on Monday"], context)
+        joined = "\n".join(output)
+        self.assertIn("@mychat", joined)
+        self.assertIn("the exam is on Monday", joined)
+        self.assertIn("cannot be unsent", joined)
+        sender.assert_called_once_with("telegram", "@mychat", "the exam is on Monday")
+        self.assertIn("Sent through telegram", result.text)
+
+    def test_a_channel_that_does_not_exist_is_refused_before_asking(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, scripted = make_context(tmp, answers=["yes"])
+            result = dispatch("openclo", ["send", "pigeon", "@mychat", "hello"], context)
+        self.assertFalse(result.ok)
+        self.assertIn("does not list a channel", result.text)
+        self.assertEqual(scripted.prompts, [])
+
+    def test_too_few_words_says_how_to_type_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            result = dispatch("openclo", ["send", "telegram"], context)
+        self.assertFalse(result.ok)
+        self.assertIn("openclo send telegram", result.text)
 
 
 if __name__ == "__main__":

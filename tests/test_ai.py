@@ -510,7 +510,7 @@ class AskWithToolsCommandTests(ServerTestCase):
 class SetupCommandTests(unittest.TestCase):
     def test_it_shows_the_link_and_saves_the_token(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, output, _scripted = make_context(tmp, answers=["ghp_pasted_token"])
+            context, output, _scripted = make_context(tmp, answers=["2", "ghp_pasted_token"])
             result = dispatch("setup", [], context)
             self.assertTrue(result.ok, result.text)
             self.assertEqual(context.config.get("ai_key"), "ghp_pasted_token")
@@ -523,7 +523,7 @@ class SetupCommandTests(unittest.TestCase):
 
     def test_enter_alone_saves_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:
-            context, _output, _scripted = make_context(tmp, answers=[""])
+            context, _output, _scripted = make_context(tmp, answers=["2", ""])
             result = dispatch("setup", [], context)
             self.assertEqual(context.config.get("ai_key"), "")
             self.assertIn("Nothing was saved", result.text)

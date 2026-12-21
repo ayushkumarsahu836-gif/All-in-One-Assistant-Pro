@@ -32,16 +32,16 @@ Generated from the code with `python tools/make_command_list.py`.
   Lists what each model is for: the generation models from the provider, and the speech models on this machine.
   Also: `aimodels`, `llms`
 
-- `openclo [ask <task>]`
-  Checks whether OpenClaw is installed and answering on this machine, and hands it a task if it is.
+- `openclo [ask <task> | channels | send <channel> <who> <text>]`
+  Checks OpenClaw, hands it a task, lists its chat channels, or sends a message through one.
   Also: `openclaw`, `claw`
 
 - `pull <model name>`
   Downloads a model onto this computer. Only for the local provider, and it asks first.
   Also: `downloadmodel`, `getmodel`
 
-- `setup [again]`
-  Walks you through the one thing the AI needs: a GitHub token. Free with the GitHub account you already have.
+- `setup [again | ollama]`
+  Chooses where the model runs and sets it up: a small one here, or a provider with a key.
   Also: `firstrun`, `getstarted`
 
 ### Apps
