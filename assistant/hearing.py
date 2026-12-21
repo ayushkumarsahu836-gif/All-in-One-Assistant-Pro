@@ -451,4 +451,4 @@ def describe(config) -> str:
     if listening.available():
         return ("Hearing falls back to Windows speech recognition, the last resort. "
                 "faster-whisper would hear better: " + why)
-    return "Hearing is not available: " + why + ". " + api_why + "."
+    return "Hearing is not available yet: " + why + "; and " + api_why + "."

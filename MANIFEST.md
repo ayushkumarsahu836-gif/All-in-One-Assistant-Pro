@@ -7,12 +7,12 @@ Regenerate this list with `python tools/make_manifest.py`.
 
 - .gitignore (22 lines, 236 bytes): Files Git must never upload: caches, build output, and the settings the assistant writes.
 - All-in-One-Assistant-Pro.spec (42 lines, 811 bytes)
-- CHANGELOG.md (1178 lines, 55930 bytes): What changed in each version.
+- CHANGELOG.md (1185 lines, 56092 bytes): What changed in each version.
 - CONTRIBUTING.md (99 lines, 3578 bytes): The rules for changes, and how to add a command.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
 - MANIFEST.md (133 lines, 8780 bytes): This file list.
 - PRIVACY.md (78 lines, 3470 bytes)
-- README.md (1703 lines, 81145 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
+- README.md (1706 lines, 81251 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
 - ROADMAP.md (119 lines, 6963 bytes)
 - SECURITY.md (45 lines, 1911 bytes)
 - build_exe.bat (53 lines, 1300 bytes): Builds All-in-One-Assistant-Pro.exe with PyInstaller on Windows.
@@ -55,7 +55,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - assistant/config.py (163 lines, 5275 bytes): Settings, their safe defaults, validation, and the JSON file they live in.
 - assistant/context.py (56 lines, 1728 bytes): The object every command receives: settings, voice, notes, timers, input and output.
 - assistant/documents.py (110 lines, 4869 bytes)
-- assistant/hearing.py (454 lines, 18734 bytes)
+- assistant/hearing.py (454 lines, 18742 bytes)
 - assistant/listening.py (96 lines, 3705 bytes)
 - assistant/modeltools.py (207 lines, 8019 bytes)
 - assistant/nlu.py (315 lines, 13713 bytes): Understanding ordinary sentences and turning them into commands.
@@ -130,4 +130,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_documents.py (47 lines, 1277 bytes)
 - tools/make_manifest.py (134 lines, 7682 bytes): Rebuilds this file.
 
-Total: 106 files, 23645 lines.
+Total: 106 files, 23655 lines.

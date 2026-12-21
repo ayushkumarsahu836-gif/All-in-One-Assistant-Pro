@@ -33,6 +33,9 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **6.1.1** tidies the hearing line in the settings into one sentence when no
+  engine is installed yet.
+
 - **6.1.0** makes Close close: listening, the microphone, the voice, the timers,
   every child process and the process itself all stop, so nothing is left
   running. Hearing moves to faster-whisper on this computer (small model, Hindi,

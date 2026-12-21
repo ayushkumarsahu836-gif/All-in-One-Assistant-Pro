@@ -4,6 +4,13 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.1.1 - 2026-12-21
+
+### Fixed
+
+- The hearing line in the settings reads as one sentence when no engine is
+  installed, instead of two sentences run together.
+
 ## 6.1.0 - 2026-12-21
 
 ### Fixed
