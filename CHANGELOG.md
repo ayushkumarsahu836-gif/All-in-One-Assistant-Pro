@@ -4,6 +4,29 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 5.5.0 - 2026-12-21
+
+### Added
+
+- The model table covers the whole families rather than a selection: Meta's
+  Llama (3.2, 3.1, 3.3), Google's Gemma (2, 3 and 4), NVIDIA's Nemotron 3.5,
+  Alibaba's Qwen 2.5 from 0.5B to 72B, Mistral and Mixtral, DeepSeek R1 and V3,
+  Microsoft's Phi, Muse Glimmer, Gemini and Claude. Each entry carries memory,
+  disk, GPU or NPU need, whether it runs locally, and which provider serves it.
+- Thirteen models can be downloaded and run from inside the app through Ollama,
+  including the small Qwen, Gemma, Phi, Mistral and DeepSeek ones, and
+  `download` sets the chosen one up and tries it. The rest are listed with what
+  they need and marked as not runnable here yet.
+- Voice preview: `preview hindi` (or any of eighteen languages) speaks a short
+  sample in that language, and the settings dialog has a Preview this voice
+  button and a Preview in list. The sample is spoken by the app itself, in the
+  window, with nothing else opening.
+- The preview language is saved with the other settings, so the voice and its
+  language stay as he chose them.
+- Hindi voices are listed with their engines: the Windows Hemant and Kalpana
+  voices, macOS Lekha, Speech Dispatcher on Linux, and XTTS-v2 through Coqui.
+  MMS, VITS and YourTTS, and IndicTTS are listed as not wired yet.
+
 ## 5.4.2 - 2026-12-21
 
 ### Fixed
