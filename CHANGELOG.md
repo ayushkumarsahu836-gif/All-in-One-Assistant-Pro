@@ -4,6 +4,16 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 3.6.0 - 2026-12-21
+
+### Added
+
+- A landing page for GitHub Pages at docs/index.html: one heading, what it is,
+  who it is for, the install line, what works today, links to the repository,
+  the setup guide, the privacy page and the issue tracker. No JavaScript, no CSS
+  needed, proper title and meta description, a canonical link, and it collects
+  nothing.
+
 ## 3.5.0 - 2026-12-21
 
 ### Fixed
