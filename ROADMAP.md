@@ -5,7 +5,7 @@ not when it has been written.
 
 ## Done, and run
 
-- A keyboard-first command prompt with 50 commands, spoken and printed.
+- A keyboard-first command prompt with 64 commands, spoken and printed.
 - Plain sentences: "what is the time", "set a timer for ten minutes", "open
   notepad", and about fifty more phrasings.
 - A settings screen driven by numbers, with spoken prompts.
@@ -52,7 +52,17 @@ not when it has been written.
 - NVIDIA's open Nemotron 3.5 family in the catalogue, and a `code` command
   that shows code and saves it without ever running it.
 - A fallback so a failed model still answers a local question and offers a retry.
-- 455 automated tests, run on Linux and on Windows.
+- A name of the person's choosing, used in the prompt, the greeting and the
+  window title, and one first-run question about what they mostly do, which
+  changes how a model is asked to answer and which commands `help` names first.
+- A `listen` mode for spoken commands through the speech recognition Windows
+  already has, opened only by typing `listen` and closed by saying "stop
+  listening". The logic is tested here with a fake recogniser; it has not been
+  run with a real microphone.
+- An update check that opens the release page when there is something newer,
+  and a README note that installing the newer setup over the old one keeps the
+  person's settings.
+- 500 automated tests, run on Linux and on Windows.
 
 ## Next
 
@@ -61,8 +71,11 @@ not when it has been written.
 - More local voice engines besides Kokoro, each with a clear "not installed"
   line.
 - A Linux build and a macOS build from the same workflow.
-- Microphone input, once the command list has been used enough on a real
-  Windows machine to trust it with a misheard word.
+- Hearing a real microphone. `listen` is written and tested against a fake
+  recogniser; it needs a run on a real Windows machine before the words
+  "spoken commands work" can be said.
+- Wake-word listening, which would mean a microphone that is always on. Not
+  until `listen` has been used and trusted, and not by default even then.
 
 
 ## Not going to happen

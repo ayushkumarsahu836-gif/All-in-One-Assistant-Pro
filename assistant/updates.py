@@ -27,6 +27,11 @@ NO_AUTOMATIC = (
     "installs anything by itself."
 )
 
+KEEPS_SETTINGS = (
+    "Installing the newer setup over the old one keeps your settings: they live "
+    "in your own user folder, not in the program folder."
+)
+
 
 class UpdateError(Exception):
     """The check could not be done. The message is written for the user."""
@@ -103,8 +108,13 @@ def latest(fetch: Optional[Callable[[str], Any]] = None) -> Tuple[str, str]:
     return best, RELEASES_PAGE
 
 
-def check(fetch: Optional[Callable[[str], Any]] = None) -> str:
-    """One answer for the user: newer, newest, or could not check."""
+def check(fetch: Optional[Callable[[str], Any]] = None,
+          open_page: Optional[Callable[[str], Tuple[bool, str]]] = None) -> str:
+    """One answer for the user: newer, newest, or could not check.
+
+    When there is something newer, the release page is opened for the person,
+    and nothing else happens: no download, no replacement, no install.
+    """
     try:
         tag, link = latest(fetch)
     except NoRelease:
@@ -127,6 +137,16 @@ def check(fetch: Optional[Callable[[str], Any]] = None) -> str:
             + NO_AUTOMATIC
         )
     if is_newer(tag):
+        opened = ""
+        if open_page is not None:
+            try:
+                did_open, said = open_page(link)
+            except Exception:
+                did_open, said = False, ""
+            if did_open:
+                opened = " The release page is open in your browser."
+            elif said:
+                opened = " The browser did not open it: " + said + "."
         return (
             "A newer version is available: "
             + tag.lstrip("vV")
@@ -134,7 +154,11 @@ def check(fetch: Optional[Callable[[str], Any]] = None) -> str:
             + __version__
             + ". Get it here: "
             + link
-            + ". "
+            + "."
+            + opened
+            + " "
+            + KEEPS_SETTINGS
+            + " "
             + NO_AUTOMATIC
         )
     return (

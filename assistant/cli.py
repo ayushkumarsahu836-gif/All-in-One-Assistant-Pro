@@ -2,16 +2,17 @@
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 import time
 import traceback
 from datetime import datetime
 from typing import Callable, List, Optional, Sequence
 
-from . import shortcuts
+from . import roles, shortcuts
 from . import __version__
 from . import nlu
 from .commands import load_all
-from .config import Config
+from .config import Config, default_config_dir
 from .context import Context
 from .notes import NoteStore
 from .registry import ParseError, parse_line, registry
@@ -26,6 +27,11 @@ GREETING = (
     "All in One Assistant Pro is ready. "
     "Type help for the command list, or exit to quit."
 )
+
+
+def greeting_for(config) -> str:
+    """The first line, with the assistant's own name for itself."""
+    return roles.greeting(config)
 
 
 def build_context(
@@ -168,9 +174,39 @@ def _next_line(context: Context, prompt: str) -> str:
     return line
 
 
-def run_loop(context: Context, prompt: str = PROMPT) -> int:
-    context.out(GREETING)
-    context.speaker.say(GREETING)
+def _first_run(context: Context) -> None:
+    """Ask the one role question the first time, and never again unless asked."""
+    if str(context.config.get("role") or "").strip():
+        return
+    context.out(roles.role_question())
+    answer = context.ask("Number: ")
+    chosen = roles.role_from_number(answer) or roles.DEFAULT_ROLE
+    try:
+        context.config.set("role", chosen)
+    except Exception:
+        return
+    context.out("Set up for " + chosen + ". You can change it with: settings set role <name>")
+    context.speaker.say("Set up for " + chosen + ".")
+
+
+def set_window_title(config) -> None:
+    """Put the assistant's name in the console window title, on Windows."""
+    try:
+        import ctypes
+
+        ctypes.windll.kernel32.SetConsoleTitleW(roles.name_of(config))  # type: ignore[attr-defined]
+    except Exception:
+        return None
+
+
+def run_loop(context: Context, prompt: str = "") -> int:
+    if not prompt:
+        prompt = roles.prompt_of(context.config)
+    customised = (str(context.config.get("assistant_name") or "").strip()
+                  or roles.role_of(context.config) != roles.DEFAULT_ROLE)
+    greeting = roles.greeting(context.config) if customised else GREETING
+    context.out(greeting)
+    context.speaker.say(greeting)
     for number, label, _ends_at in context.timers.restore():
         message = "Timer " + str(number) + " finished while the assistant was closed"
         if label:
@@ -277,12 +313,18 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Optional[List[str]] = None) -> int:
     arguments = build_parser().parse_args(argv)
+    settings_file = (Path(arguments.config) if arguments.config
+                     else default_config_dir() / "config.json")
+    first_run = not Path(settings_file).exists()
     config = Config.load(arguments.config)
     if arguments.no_speech:
         config.set("speech_enabled", False)
     load_all()
     load_user_skills(config)
+    set_window_title(config)
     context = build_context(config, debug=arguments.debug)
+    if first_run:
+        _first_run(context)
 
     words = [word for word in arguments.command if word]
     if words:

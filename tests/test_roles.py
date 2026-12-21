@@ -1,0 +1,223 @@
+"""Tests for the assistant's name, the role question, and spoken commands."""
+import tempfile
+import unittest
+from unittest import mock
+
+from assistant import cli, listening, roles
+from assistant.cli import dispatch
+from tests.helpers import RecordingBackend, make_context
+
+
+class NameAndRoleTests(unittest.TestCase):
+    def test_the_default_name_is_the_project_name(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            self.assertEqual(roles.name_of(context.config), roles.DEFAULT_NAME)
+
+    def test_a_chosen_name_is_used_in_the_prompt_and_the_greeting(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            context.config.set("assistant_name", "Gita")
+            self.assertEqual(roles.name_of(context.config), "Gita")
+            self.assertIn("Gita", roles.prompt_of(context.config))
+            self.assertIn("Gita is ready", roles.greeting(context.config))
+
+    def test_the_role_question_is_one_question_with_numbers(self):
+        question = roles.role_question()
+        for number, name in enumerate(roles.ROLES, start=1):
+            self.assertIn("  " + str(number) + ". " + name, question)
+        self.assertIn("settings set role", question)
+
+    def test_a_number_or_a_name_chooses_the_role(self):
+        self.assertEqual(roles.role_from_number("2"), "developer")
+        self.assertEqual(roles.role_from_number("developer"), "developer")
+        self.assertEqual(roles.role_from_number(""), "")
+        self.assertEqual(roles.role_from_number("99"), "")
+        self.assertEqual(roles.role_from_number("gardener"), "")
+
+    def test_a_role_changes_how_the_model_is_asked_to_answer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            general = roles.role_prompt(context.config)
+            context.config.set("role", "developer")
+            self.assertNotEqual(roles.role_prompt(context.config), general)
+            self.assertIn("code", roles.role_prompt(context.config))
+
+    def test_the_greeting_names_a_role_that_is_not_the_default(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            self.assertNotIn("set up for", roles.greeting(context.config))
+            context.config.set("role", "writer")
+            self.assertIn("set up for writer", roles.greeting(context.config))
+
+    def test_the_window_title_carries_the_name(self):
+        seen = []
+
+        class FakeKernel32:
+            def SetConsoleTitleW(self, text):
+                seen.append(text)
+                return 1
+
+        class FakeWindll:
+            kernel32 = FakeKernel32()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            context.config.set("assistant_name", "Gita")
+            with mock.patch("ctypes.windll", FakeWindll(), create=True):
+                cli.set_window_title(context.config)
+        self.assertEqual(seen, ["Gita"])
+
+    def test_a_machine_without_a_console_title_does_not_crash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            self.assertIsNone(cli.set_window_title(context.config))
+
+
+class FirstRunTests(unittest.TestCase):
+    def test_the_first_run_asks_the_role_and_keeps_the_answer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp, answers=["4"])
+            cli._first_run(context)
+            self.assertEqual(context.config.get("role"), "researcher")
+            self.assertTrue(any("Set up for researcher" in line for line in output))
+
+    def test_an_empty_answer_chooses_the_general_role(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp, answers=[""])
+            cli._first_run(context)
+        self.assertEqual(context.config.get("role"), roles.DEFAULT_ROLE)
+
+    def test_the_question_is_not_asked_once_a_role_is_set(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, scripted = make_context(tmp, answers=["1"])
+            context.config.set("role", "student")
+            cli._first_run(context)
+        self.assertEqual(output, [])
+        self.assertEqual(scripted.prompts, [])
+
+
+class RoleCommandTests(unittest.TestCase):
+    def test_the_role_command_shows_the_choices(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            result = dispatch("role", [], context)
+        self.assertTrue(result.ok)
+        self.assertIn("Role: general", result.text)
+        self.assertIn("developer", result.text)
+
+    def test_the_role_command_changes_the_role(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            result = dispatch("role", ["developer"], context)
+            self.assertEqual(context.config.get("role"), "developer")
+        self.assertTrue(result.ok)
+        self.assertIn("developer", result.text)
+
+    def test_a_role_that_does_not_exist_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            result = dispatch("role", ["gardener"], context)
+            self.assertFalse(result.ok)
+            self.assertEqual(context.config.get("role"), "")
+
+    def test_the_name_can_be_set_from_settings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            dispatch("settings", ["set", "assistant_name", "Gita"], context)
+            self.assertEqual(context.config.get("assistant_name"), "Gita")
+            self.assertIn("Gita", roles.prompt_of(context.config))
+
+
+class HelpForTheRoleTests(unittest.TestCase):
+    def test_help_names_the_commands_worth_starting_with(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            context.config.set("role", "developer")
+            result = dispatch("help", [], context)
+        self.assertIn("Set up for developer", result.text)
+        for name in roles.highlighted(context.config):
+            self.assertIn(name, result.text)
+
+    def test_the_general_role_gets_no_extra_line(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            result = dispatch("help", [], context)
+        self.assertNotIn("Worth starting with", result.text)
+
+    def test_the_help_header_uses_the_chosen_name(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            context.config.set("assistant_name", "Gita")
+            result = dispatch("help", [], context)
+        self.assertTrue(result.text.startswith("Gita "))
+
+
+class ListenTests(unittest.TestCase):
+    def test_listening_says_plainly_when_it_cannot_work_here(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            with mock.patch.object(listening, "available", return_value=False):
+                result = dispatch("listen", [], context)
+        self.assertFalse(result.ok)
+        self.assertIn("Windows speech recognition", result.text)
+        self.assertIn("nothing is listening", result.text)
+
+    def test_listening_opens_the_microphone_and_closes_it_on_stop(self):
+        said = iter(["what is the time", "stop listening"])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp)
+            with mock.patch.object(listening, "available", return_value=True):
+                with mock.patch.object(listening, "listen_once", side_effect=lambda *a, **k: next(said)):
+                    result = dispatch("listen", [], context)
+        joined = "\n".join(output)
+        self.assertIn("The microphone is open", joined)
+        self.assertIn("I heard: what is the time", joined)
+        self.assertIn("The microphone is closed", joined)
+        self.assertTrue(result.ok)
+
+    def test_a_phrase_that_means_stop_is_recognised(self):
+        for phrase in ("stop", "Stop listening", "that is enough", "close the microphone"):
+            self.assertTrue(listening.is_stop(phrase), phrase)
+        for phrase in ("stop the timer", "what is the time", ""):
+            self.assertFalse(listening.is_stop(phrase), phrase)
+
+    def test_a_phrase_that_is_not_a_command_is_not_run(self):
+        said = iter(["flurble blorp", "stop"])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp)
+            with mock.patch.object(listening, "available", return_value=True):
+                with mock.patch.object(listening, "listen_once", side_effect=lambda *a, **k: next(said)):
+                    result = dispatch("listen", [], context)
+        joined = "\n".join(output)
+        self.assertIn("I do not know the command", joined)
+        self.assertTrue(result.ok)
+
+    def test_an_empty_phrase_keeps_listening_without_crashing(self):
+        said = iter(["", "stop"])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp)
+            with mock.patch.object(listening, "available", return_value=True):
+                with mock.patch.object(listening, "listen_once", side_effect=lambda *a, **k: next(said)):
+                    result = dispatch("listen", [], context)
+        self.assertIn("I did not catch that", "\n".join(output))
+        self.assertTrue(result.ok)
+
+    def test_the_old_mic_command_points_at_listen(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            with mock.patch.object(listening, "available", return_value=True):
+                result = dispatch("mic", [], context)
+        self.assertIn("Type listen to start", result.text)
+
+    def test_nothing_is_listening_before_the_command_is_typed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            self.assertIsInstance(context.speaker.backend, RecordingBackend)
+
+
+if __name__ == "__main__":
+    unittest.main()

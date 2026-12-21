@@ -12,7 +12,7 @@ from .. import ai, speech
 from ..registry import registry
 from ..result import fail, ok
 
-CHOICES = 8
+CHOICES = 10
 
 
 def voice_state(ctx) -> str:
@@ -42,6 +42,18 @@ def model_name(ctx) -> str:
     return chosen if chosen else "none chosen yet"
 
 
+def name_now(ctx) -> str:
+    from .. import roles
+
+    return roles.name_of(ctx.config)
+
+
+def role_now(ctx) -> str:
+    from .. import roles
+
+    return roles.role_of(ctx.config) + ", " + roles.ROLES.get(roles.role_of(ctx.config), "")
+
+
 def screen_text(ctx) -> str:
     """The whole screen, as words, in the order it is spoken."""
     return "\n".join(
@@ -53,8 +65,10 @@ def screen_text(ctx) -> str:
             "  4. Voice engine: " + engine_name(ctx),
             "  5. AI model: " + model_name(ctx),
             "  6. AI provider: " + provider_name(ctx),
-            "  7. Read out every setting",
-            "  8. Close the settings screen",
+            "  7. What it calls itself: " + name_now(ctx),
+            "  8. What you mostly do here: " + role_now(ctx),
+            "  9. Read out every setting",
+            "  10. Close the settings screen",
         ]
     )
 
@@ -226,6 +240,41 @@ def _choose_provider(ctx) -> str:
     return said
 
 
+def _choose_name(ctx) -> str:
+    """Ask for the name in words, keeping the current one on an empty answer."""
+    from .. import roles
+
+    current = roles.name_of(ctx.config)
+    ctx.emit("What should the assistant call itself? It is used in the prompt, in what it "
+             "says when it starts, and in the window title.")
+    answer = ctx.ask("Name, or Enter to keep " + current + ": ").strip()
+    if not answer:
+        return "The name is still " + current + ". Nothing was changed."
+    message = _save(ctx, "assistant_name", answer)
+    try:
+        from ..cli import set_window_title
+
+        set_window_title(ctx.config)
+    except Exception:
+        pass
+    return "It will call itself " + answer + " from now on. " + message
+
+
+def _choose_role(ctx) -> str:
+    """Ask the one role question again, with the same numbers as the first run."""
+    from .. import roles
+
+    ctx.emit(roles.role_question())
+    answer = ctx.ask("Number: ").strip()
+    if not answer:
+        return "The role is still " + roles.role_of(ctx.config) + ". Nothing was changed."
+    chosen = roles.role_from_number(answer)
+    if not chosen:
+        return "That is not one of the numbers, so the role is still " + roles.role_of(ctx.config) + "."
+    message = _save(ctx, "role", chosen)
+    return "Set up for " + chosen + ": " + roles.ROLES[chosen] + ". " + message
+
+
 def _read_everything(ctx) -> str:
     from .core import SETTING_HELP
 
@@ -253,9 +302,9 @@ def cmd_menu(ctx, args):
     while True:
         ctx.emit(screen_text(ctx))
         answer = ctx.ask("Number: ").strip().lower()
-        if answer in {"", "8", "close", "exit", "quit", "band"}:
+        if answer in {"", "10", "close", "exit", "quit", "band"}:
             break
-        made_a_change = answer in {"1", "2", "3", "4", "5", "6"}
+        made_a_change = answer in {"1", "2", "3", "4", "5", "6", "7", "8"}
         if answer == "1":
             said = _toggle_voice(ctx)
         elif answer == "2":
@@ -269,6 +318,10 @@ def cmd_menu(ctx, args):
         elif answer == "6":
             said = _choose_provider(ctx)
         elif answer == "7":
+            said = _choose_name(ctx)
+        elif answer == "8":
+            said = _choose_role(ctx)
+        elif answer == "9":
             said = _read_everything(ctx)
         else:
             said = "Please type a number from 1 to " + str(CHOICES) + "."

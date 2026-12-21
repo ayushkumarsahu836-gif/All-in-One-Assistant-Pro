@@ -135,12 +135,6 @@ Generated from the code with `python tools/make_command_list.py`.
   Shows the version, the voice in use and where the settings live.
   Also: `about`
 
-### Not-yet
-
-- `mic`
-  Explains why the microphone is not on yet.
-  Also: `microphone`, `voiceinput`
-
 ### Notes
 
 - `note add <text> | note list | note show <n> | note delete <n> | note clear`
@@ -170,6 +164,10 @@ Generated from the code with `python tools/make_command_list.py`.
 - `menu`
   Opens the settings screen: numbered choices, spoken prompts, keyboard only.
   Also: `setup`, `configure`
+
+- `role [student | developer | writer | researcher | general]`
+  Shows or changes what the assistant assumes you do, which changes how answers are written.
+  Also: `aboutme`
 
 - `settings [set <name> <value>]`
   Shows the settings, or changes one: settings set allow_file_delete yes
@@ -260,6 +258,14 @@ Generated from the code with `python tools/make_command_list.py`.
   Speaks the words you type, so you can test the voice.
   Also: `say`, `speaktext`
 
+- `listen`
+  Listens for spoken commands until you stop it. Nothing listens unless you type this.
+  Also: `listening`, `microphone`
+
+- `mic`
+  Says whether spoken commands can work here, and how to start them.
+  Also: `voiceinput`
+
 - `type <text>`
   Types text into the window that has focus. Off by default.
   Also: `typeinto`
@@ -270,4 +276,4 @@ Generated from the code with `python tools/make_command_list.py`.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 62 commands.
+Total: 64 commands.

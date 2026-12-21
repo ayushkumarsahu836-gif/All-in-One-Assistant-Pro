@@ -429,6 +429,15 @@ class ToolCallTests(ServerTestCase):
         self.assertEqual(actions[0][0], "read_time")
         self.assertIn("11:00", actions[0][1])
 
+    def test_the_role_is_put_in_front_of_the_model_instructions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = self.remote(tmp)
+            context.config.set("role", "developer")
+            ai.ask_with_tools("what time is it", context.config, self.runner)
+        payload = FakeProvider.seen[-1]["payload"]
+        system = payload["messages"][0]["content"]
+        self.assertIn("writes code", system)
+
     def test_the_tools_are_offered_to_the_model(self):
         with tempfile.TemporaryDirectory() as tmp:
             context, _output, _scripted = self.remote(tmp)

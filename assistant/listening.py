@@ -1,0 +1,90 @@
+"""Listening mode: spoken commands, with the microphone only open when asked.
+
+The recognition itself is Windows' own System.Speech, driven through PowerShell,
+so nothing has to be installed. On any other system, or when the recogniser is
+missing, `listen` says so plainly and the person keeps typing - it never pretends
+to hear something.
+
+Two rules this module keeps:
+
+* nothing listens unless the person types `listen`;
+* stopping is immediate: Control C, or saying "stop listening", closes the
+  microphone and says so before anything else happens.
+
+Every step is said out loud and printed: the microphone is open, this is what
+was heard, this is what is being done, this is the answer.
+"""
+from __future__ import annotations
+
+import shutil
+import subprocess
+from typing import Callable, Optional
+
+from . import winutil
+
+#: What to say when listening cannot work here, and what to do instead.
+NO_RECOGNITION = (
+    "Listening needs Windows speech recognition, which comes with Windows. "
+    "It is not available here, so nothing is listening. Type your commands as usual."
+)
+
+#: The PowerShell that listens once and prints what it heard, or nothing.
+LISTEN_SCRIPT = r"""
+Add-Type -AssemblyName System.Speech
+$recognizer = New-Object System.Speech.Recognition.SpeechRecognitionEngine
+$recognizer.LoadGrammar((New-Object System.Speech.Recognition.DictationGrammar))
+$recognizer.SetInputToDefaultAudioDevice()
+try {
+  $result = $recognizer.Recognize([TimeSpan]::FromSeconds(TIMEOUT_SECONDS))
+  if ($result) { [Console]::Out.Write($result.Text) }
+} finally {
+  $recognizer.Dispose()
+}
+"""
+
+
+def available() -> bool:
+    """Whether speech recognition can be driven on this machine."""
+    if not winutil.is_windows():
+        return False
+    return bool(shutil.which("powershell") or shutil.which("pwsh"))
+
+
+def heard_from_powershell(timeout: float = 8.0) -> str:
+    """One recognition attempt through PowerShell. Empty when nothing was heard."""
+    script = LISTEN_SCRIPT.replace("TIMEOUT_SECONDS", str(max(1, int(timeout))))
+    code, out, _err = winutil.run_powershell(script, timeout=timeout + 15)
+    if code != 0:
+        return ""
+    return " ".join((out or "").split()).strip()
+
+
+def listen_once(recognizer: Optional[Callable[[float], str]] = None,
+                timeout: float = 8.0) -> str:
+    """One phrase, from whichever recogniser is available."""
+    reader = recognizer or heard_from_powershell
+    try:
+        return (reader(timeout) or "").strip()
+    except Exception:
+        return ""
+
+
+def is_stop(text: str) -> bool:
+    """Whether a phrase means stop listening."""
+    said = " ".join((text or "").lower().split())
+    return said in {"stop", "stop listening", "stop listening now", "that is enough",
+                    "enough", "quit listening", "close the microphone"}
+
+
+def describe_step(step: str, detail: str = "") -> str:
+    """The words for one step of listening, said and printed."""
+    line = {
+        "open": "The microphone is open. Say a command, or say stop listening.",
+        "heard": "I heard: " + detail,
+        "nothing": "I did not catch that.",
+        "doing": "Doing: " + detail,
+        "done": "Done.",
+        "closed": "The microphone is closed. Nothing is listening.",
+        "unavailable": NO_RECOGNITION,
+    }.get(step, step)
+    return line

@@ -4,6 +4,44 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 4.0.0 - 2026-12-21
+
+### Added
+
+- The assistant can be given a name of its own. It is used in the prompt, in
+  the first line it says, and in the console window title. `settings set
+  assistant_name <name>`, or number 7 on the settings screen.
+- One question on the first run, spoken and printed, with numbered choices:
+  what do you mostly do on this computer. Student, developer, writer,
+  researcher or general. The answer changes how a model is asked to answer
+  `ask`, `chat` and `code`, and it puts the commands worth starting with first
+  in `help`. It is asked once, and `role` shows or changes it afterwards.
+- A `listen` command: spoken commands, using the speech recognition that comes
+  with Windows through PowerShell, so nothing has to be installed. It says out
+  loud when the microphone opens, repeats what it heard before doing anything,
+  and closes the microphone on "stop listening" or Control C. Nothing listens
+  unless `listen` is typed. Where that recognition is missing it says so and
+  leaves you typing.
+- `mic` now answers whether spoken commands can work on this machine, instead
+  of explaining why they were not built.
+- `update` opens the release page in the browser when there is a newer version,
+  and says that installing the newer setup over the old one keeps your
+  settings. It still downloads and installs nothing.
+- The settings screen has two more numbers: the name (7) and the role (8).
+  Reading every setting moved to 9 and closing to 10.
+- README sections on the name and the role, on spoken commands, and on
+  updating over an old install.
+
+### Changed
+
+- The first line of `help` uses the chosen name, and for a role other than
+  general it names the commands worth starting with.
+- 36 new tests: the name in the prompt, the greeting and the window title; the
+  role question, its numbers and its words; the role reaching the model; the
+  spoken-command loop, its stop phrases and its refusal where recognition is
+  missing; the update page opening; the two new settings-screen choices. 500
+  tests in all.
+
 ## 3.8.0 - 2026-12-21
 
 ### Added

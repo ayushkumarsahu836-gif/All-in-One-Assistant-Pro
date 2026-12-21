@@ -249,8 +249,15 @@ def ask_with_tools(question: str, config, runner, timeout: Optional[float] = Non
     if provider_of(config) == "ollama":
         return ask(question, config, timeout), []
     wait = float(timeout if timeout is not None else config.get("ai_timeout") or DEFAULT_TIMEOUT)
+    role_line = ""
+    try:
+        from . import roles
+
+        role_line = roles.role_prompt(config) + " "
+    except Exception:
+        role_line = ""
     messages: List[Dict[str, Any]] = [
-        {"role": "system", "content": modeltools.SYSTEM},
+        {"role": "system", "content": role_line + modeltools.SYSTEM},
         {"role": "user", "content": question},
     ]
     actions = []

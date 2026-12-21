@@ -42,6 +42,32 @@ class CheckTests(unittest.TestCase):
         self.assertIn("9.9.9", message)
         self.assertIn("https://example.invalid/new", message)
 
+    def test_a_newer_version_opens_the_release_page(self):
+        opened = []
+
+        def opener(url):
+            opened.append(url)
+            return True, "Opening " + url
+
+        message = updates.check(release("v9.9.9", "https://example.invalid/new"), opener)
+        self.assertEqual(opened, ["https://example.invalid/new"])
+        self.assertIn("release page is open", message)
+
+    def test_a_browser_that_will_not_open_is_still_told_plainly(self):
+        message = updates.check(release("v9.9.9", "https://example.invalid/new"),
+                                lambda url: (False, "no browser here"))
+        self.assertIn("browser did not open it", message)
+        self.assertIn("https://example.invalid/new", message)
+
+    def test_installing_over_the_old_one_keeps_the_settings(self):
+        message = updates.check(release("v9.9.9"))
+        self.assertIn("keeps your settings", message)
+
+    def test_nothing_is_opened_when_this_is_the_newest(self):
+        opened = []
+        updates.check(release("v" + __version__), lambda url: opened.append(url) or (True, ""))
+        self.assertEqual(opened, [])
+
     def test_the_newest_version_says_so(self):
         message = updates.check(release("v" + __version__))
         self.assertIn("newest version", message)

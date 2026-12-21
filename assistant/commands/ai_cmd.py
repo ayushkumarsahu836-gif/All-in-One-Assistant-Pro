@@ -6,7 +6,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from .. import ai, catalog, modeltools
+from .. import ai, catalog, modeltools, roles
 from ..registry import registry
 from ..result import fail, ok
 
@@ -112,6 +112,7 @@ def cmd_code(ctx, args):
     if not str(ctx.config.get("ai_model") or "").strip():
         return fail(_missing(ctx, "no model is chosen"))
     prompt = (
+        roles.role_prompt(ctx.config) + " "
         "Write the code for this request, and nothing else. Put the code in one fenced block, "
         "say which language on the first line of the block, and add one short sentence about what "
         "it does before the block. The person cannot see the screen, so keep the code plain and "

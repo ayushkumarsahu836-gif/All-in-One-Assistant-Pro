@@ -1,16 +1,20 @@
 """Help, settings and leaving."""
 from __future__ import annotations
 
-from .. import __version__, nlu, updates
+from .. import __version__, nlu, roles, updates
 from ..registry import Command, registry
 from ..result import Result, fail, leave, ok
 
 
-def format_short_list() -> str:
+def format_short_list(config=None, hint: str = "") -> str:
     """The whole command list, grouped, one line per command."""
-    lines = ["All-in-One Assistant Pro " + __version__ + ". Type a command and press Enter.", ""]
+    name = roles.name_of(config) if config is not None else roles.DEFAULT_NAME
+    lines = [name + " " + __version__ + ". Type a command and press Enter.", ""]
     lines.append("Type help all for the usage line of every command.")
     lines.append("Type help followed by a command name for one command in detail.")
+    if hint:
+        lines.append("")
+        lines.append(hint)
     lines.append("")
     for category, commands in registry.by_category().items():
         lines.append(category.upper())
@@ -31,6 +35,15 @@ def format_usage_list() -> str:
     return "\n".join(lines).rstrip()
 
 
+def first_for_role(ctx) -> str:
+    """The commands worth naming first, for the role chosen on this machine."""
+    role = roles.role_of(ctx.config)
+    if role == roles.DEFAULT_ROLE:
+        return ""
+    return ("Set up for " + role + ". Worth starting with: "
+            + ", ".join(roles.highlighted(ctx.config)) + ".")
+
+
 def format_one(command: Command) -> str:
     lines = [command.name.upper(), command.summary, "", "Usage: " + command.usage]
     if command.aliases:
@@ -40,6 +53,76 @@ def format_one(command: Command) -> str:
     if command.danger:
         lines.append("This command changes the computer. It asks for confirmation first.")
     return "\n".join(lines)
+
+
+@registry.command(
+    "role",
+    "Shows or changes what the assistant assumes you do, which changes how answers are written.",
+    "role [student | developer | writer | researcher | general]",
+    category="settings",
+    aliases=("aboutme",),
+    example="role developer",
+)
+def cmd_role(ctx, args):
+    from .. import roles
+
+    if not args:
+        return ok(roles.describe(ctx.config) + "\n\n" + roles.role_question(),
+                  speak="Your role is " + roles.role_of(ctx.config) + ".")
+    chosen = roles.role_from_number(" ".join(args)) or " ".join(args).strip().lower()
+    if chosen not in roles.ROLES:
+        return fail("That is not one of the roles. Type role to see them.")
+    ctx.config.set("role", chosen)
+    return ok("Set up for " + chosen + ": " + roles.ROLES[chosen]
+              + ". Answers will be written for that from now on.")
+
+
+@registry.command(
+    "listen",
+    "Listens for spoken commands until you stop it. Nothing listens unless you type this.",
+    "listen",
+    category="voice",
+    aliases=("listening", "microphone"),
+)
+def cmd_listen(ctx, args):
+    from .. import listening
+
+    if not listening.available():
+        return fail(listening.describe_step("unavailable"))
+
+    ctx.emit(listening.describe_step("open"))
+    ctx.speaker.say("The microphone is open. Say a command, or say stop listening.")
+    from ..cli import dispatch, resolve
+    from ..registry import parse_line
+
+    while True:
+        heard = listening.listen_once()
+        if not heard:
+            ctx.emit(listening.describe_step("nothing"))
+            continue
+        ctx.emit(listening.describe_step("heard", heard))
+        ctx.speaker.say(listening.describe_step("heard", heard))
+        if listening.is_stop(heard):
+            break
+        try:
+            name, rest, raw = parse_line(heard)
+            if not name:
+                continue
+            name, rest = resolve(name, rest, raw, ctx)
+        except Exception:
+            ctx.emit("That did not sound like a command. Say help to hear what works.")
+            ctx.speaker.say("That did not sound like a command.")
+            continue
+        ctx.emit(listening.describe_step("doing", name + " " + " ".join(rest)))
+        result = dispatch(name, list(rest), ctx)
+        if result.text:
+            ctx.emit(result.text)
+        ctx.speaker.say(result.text or listening.describe_step("done"))
+        if result.exit_requested:
+            break
+    ctx.emit(listening.describe_step("closed"))
+    ctx.speaker.say("The microphone is closed. Nothing is listening.")
+    return ok("Listening stopped. The microphone is closed.")
 
 
 @registry.command(
@@ -67,7 +150,7 @@ def cmd_shortcuts(ctx, args):
 def cmd_help(ctx, args):
     if not args:
         return ok(
-            format_short_list(),
+            format_short_list(ctx.config, first_for_role(ctx)),
             speak="The command list is on the screen. For one command in detail, type help and the command name.",
         )
     topic = " ".join(args).strip().lower()
@@ -106,6 +189,8 @@ def cmd_version(ctx, args):
 
 
 SETTING_HELP = {
+    "assistant_name": "What the assistant calls itself: the prompt, the greeting and the window title.",
+    "role": "What you mostly do here: student, developer, writer, researcher or general. It changes how answers are written.",
     "speech_enabled": "Speak answers out loud. yes or no. The speak command changes it at once.",
     "speech_voice": "The name of the voice to use. Empty means the Windows default.",
     "speech_rate": "Voice speed from minus 10 to 10. Restart to apply.",
@@ -243,17 +328,20 @@ def cmd_exit(ctx, args):
 
 @registry.command(
     "mic",
-    "Explains why the microphone is not on yet.",
+    "Says whether spoken commands can work here, and how to start them.",
     "mic",
-    category="not-yet",
-    aliases=("microphone", "voiceinput"),
+    category="voice",
+    aliases=("voiceinput",),
 )
 def cmd_mic(ctx, args):
+    from .. import listening
+
+    if not listening.available():
+        return fail(listening.describe_step("unavailable"))
     return ok(
-        "Listening through the microphone is not built yet, on purpose. "
-        "A microphone that is always on can pick up the wrong words and run the wrong command, "
-        "and that is not safe to ship before the command list has been tested on a real Windows machine. "
-        "For now the assistant listens only to the keyboard."
+        "Spoken commands are available here, using the speech recognition built into "
+        "Windows. Type listen to start. Nothing listens until you do, the microphone is "
+        "announced when it opens, and saying stop listening closes it at once."
     )
 
 
@@ -267,5 +355,8 @@ def cmd_mic(ctx, args):
 )
 def cmd_update(ctx, args):
     """Read the project's releases or tags and compare them with this copy."""
+    from .. import winutil
+
     reader = getattr(ctx, "fetch", None) or updates.fetch_json
-    return ok(updates.check(reader))
+    opener = getattr(ctx, "open_page", None) or winutil.open_target
+    return ok(updates.check(reader, opener))

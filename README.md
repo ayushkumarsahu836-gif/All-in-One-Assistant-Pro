@@ -20,7 +20,9 @@ you do not need Python installed. Then type `help`.
 
 What works today: the time and date, battery, disk space, notes, to-dos, timers
 that speak, files and folders, opening programs, calculations, the voice with
-fifteen engines and no key ever, a settings screen, an installer that asks before
+fifteen engines and no key ever, a name of your own choosing, one question about
+what you mostly do that changes how answers are written, spoken commands through
+Windows' own speech recognition, a settings screen, an installer that asks before
 it runs, skills you install with one yes, and `ask` with any of five model
 providers - with eight safe commands a model may run and nothing else. It also
 keeps working when the model does not.
@@ -45,10 +47,16 @@ to see the screen.
 - Understands ordinary sentences as well as command words: "what is the
   time", "set a timer for ten minutes", "open notepad", "how much disk space
   is free".
-- 49 commands: notes, a to-do list, timers, arithmetic, counting, opening
+- 64 commands: notes, a to-do list, timers, arithmetic, counting, opening
   programs and folders, searching the web, the battery, disk space, the
   network, running programs, the settings screen, the update check, a
   self-check, and carefully guarded power actions.
+- It can be given a name of your own, and it asks once what you mostly do
+  here, then writes its answers for that: short for studying, precise for
+  code, longer for writing, sourced for research.
+- `listen` turns spoken commands on for as long as you want them, through the
+  speech recognition that comes with Windows. Nothing listens until you type
+  it, and saying "stop listening" closes the microphone at once.
 - `ask` and `chat` send a question to a model that lives somewhere else, over
   a link, and speak the answer. Nothing large is downloaded to your computer,
   and with no provider set up it says so instead of making something up.
@@ -143,6 +151,9 @@ run on Windows:
   against a fake server that speaks the same addresses; no real model has
   answered, and no real key has been used
 - the Kokoro voice engine, which has never been run at all
+- `listen`, the spoken-command mode. It drives the speech recognition built
+  into Windows through PowerShell. The logic around it is tested here with a
+  fake recogniser; no microphone has ever been opened by this project
 - `processes` on Windows, which reads tasklist, and `network` on Windows, which
   reads netsh. Both are written but only the Linux paths have run
 
@@ -223,6 +234,58 @@ Type a command, press Enter. For example:
 - `note add call the trainer on Monday`
 - `help` lists every command
 - `exit` closes the assistant
+
+## Its name, and what you mostly do
+
+The first time it starts, it asks one question, with numbers, and speaks it as
+well as printing it:
+
+    What do you mostly do on this computer? Type the number and press Enter.
+      1. student: studying: short answers, plain words, and the steps shown
+      2. developer: writing code: precise answers, and code it can save for you
+      3. writer: writing: longer answers, tone and structure matter
+      4. researcher: reading and checking: sources, and answers that say what is uncertain
+      5. general: a bit of everything: short answers, plain words
+    You can change this later with: settings set role <name>
+
+The answer changes how a model is asked to answer `ask`, `chat` and `code`,
+and it puts the commands worth starting with first in `help`. An empty answer
+chooses general, and nothing is asked again once it has been answered.
+
+The name is what it calls itself: in the prompt, in the first line it says,
+and in the console window title. The default is the project name. To change
+either one without the settings screen:
+
+    settings set assistant_name Gita
+    settings set role developer
+
+`role` on its own shows the role and the choices. `menu` shows both as numbers
+7 and 8, and the change is saved the moment it is made.
+
+## Spoken commands
+
+Type `listen` and press Enter. What happens next is said out loud as well as
+printed, in this order:
+
+1. "The microphone is open. Say a command, or say stop listening."
+2. It listens for one phrase, then says what it heard, so a misheard word is
+   caught before anything runs.
+3. If the phrase is a command, it says what it is doing, does it, and speaks
+   the answer.
+4. Saying "stop listening", or pressing Control C, closes the microphone and
+   says "The microphone is closed. Nothing is listening."
+
+The recognition is the one built into Windows, reached through PowerShell, so
+nothing has to be installed and no audio is sent anywhere. On a machine where
+that recognition is missing, `listen` says so in plain words and leaves you
+typing; `mic` tells you the same thing without opening anything. Nothing
+listens before you type `listen`, and nothing keeps listening afterwards.
+
+Two limits, said plainly: this has been tested here with a fake recogniser,
+not with a real microphone, and the recognition engine is the one Windows
+ships with, which is quick but not as accurate as the large speech models. If
+a phrase is heard wrongly, you will see and hear the wrong words before any
+command runs, and saying "stop listening" always works.
 
 ### Ask in your own words
 
@@ -588,12 +651,6 @@ always printed.
   Shows the version, the voice in use and where the settings live.
   Also: `about`
 
-### Not-yet
-
-- `mic`
-  Explains why the microphone is not on yet.
-  Also: `microphone`, `voiceinput`
-
 ### Notes
 
 - `note add <text> | note list | note show <n> | note delete <n> | note clear`
@@ -623,6 +680,10 @@ always printed.
 - `menu`
   Opens the settings screen: numbered choices, spoken prompts, keyboard only.
   Also: `setup`, `configure`
+
+- `role [student | developer | writer | researcher | general]`
+  Shows or changes what the assistant assumes you do, which changes how answers are written.
+  Also: `aboutme`
 
 - `settings [set <name> <value>]`
   Shows the settings, or changes one: settings set allow_file_delete yes
@@ -713,6 +774,14 @@ always printed.
   Speaks the words you type, so you can test the voice.
   Also: `say`, `speaktext`
 
+- `listen`
+  Listens for spoken commands until you stop it. Nothing listens unless you type this.
+  Also: `listening`, `microphone`
+
+- `mic`
+  Says whether spoken commands can work here, and how to start them.
+  Also: `voiceinput`
+
 - `type <text>`
   Types text into the window that has focus. Off by default.
   Also: `typeinto`
@@ -723,7 +792,7 @@ always printed.
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
-Total: 62 commands.
+Total: 64 commands.
 
 ## Safety: what is off by default
 
@@ -765,9 +834,10 @@ speaks, or opens something you named.
 
 Never enabled in this version:
 
-- The microphone. The command `mic` explains why: an always-listening
-  microphone can mishear one word and run the wrong command, and that is not
-  safe to ship before the command list has been tested on Windows.
+- A microphone that is always on. `listen` opens it only when you type
+  `listen`, says so out loud when it opens, and closes it the moment you say
+  "stop listening" or press Control C. `mic` says whether spoken commands can
+  work on this machine at all, and when they cannot it says why.
 - Automatic updates. The command `update` only looks: it reads the project's
   public releases and tells you a newer version exists. It never downloads,
   never replaces a file and never installs anything.
@@ -785,9 +855,11 @@ as well as printed:
 3. Speaking speed: minus 10 to 10, zero is normal
 4. Voice engine: which of the four speaks
 5. AI model: which local model answers `ask`
-6. AI server: the address the model listens on
-7. Read out every setting, with what each one does
-8. Close the settings screen
+6. AI provider: which service answers, and whether its key is set
+7. What it calls itself
+8. What you mostly do here: student, developer, writer, researcher, general
+9. Read out every setting, with what each one does
+10. Close the settings screen
 
 Type a number, press Enter. Every choice is confirmed out loud, and an empty
 answer closes the screen without changing anything. `voices` lists the voices
@@ -842,12 +914,17 @@ Type `update`. The assistant reads the project's public releases on GitHub,
 compares the newest one with the version you are running, and answers in one
 of three ways:
 
-- a newer version exists, with its exact link
+- a newer version exists, with its exact link, and the release page opens in
+  your browser
 - you have the newest version, with the project page
 - it could not check, because there is no network, and it says so
 
-Nothing is downloaded and nothing is replaced. `version` shows the version you
-are on and where the settings live.
+Nothing is downloaded, nothing is replaced, and nothing is installed. When
+there is something newer, install it the same way you installed this copy: run
+the newer setup program over the old one. Your settings, notes, timers and
+skills stay where they are, in `%APPDATA%\AllInOneAssistantPro`, which the
+uninstaller does not touch. `version` shows the version you are on and where
+the settings live.
 
 ## What is built, for which machine
 
