@@ -54,6 +54,15 @@ Semantic Versioning.
 - The generated copy of the policy is a clean string again: a backslash in a
   Windows folder name was being read as an escape.
 
+### Where the tag sits
+
+The phone code on main is two commits ahead of the v6.6.10 tag: the phone's
+turn-taking loop and its Help and privacy settings, with the manifest and tests
+that go with them. The tag was left where it is on purpose. The desktop files on
+the release are exactly the desktop code in the tag, and moving the tag would
+have changed the files behind a link that had already been given out. The
+Android file on this release carries the phone code.
+
 ## 6.6.9 - 2026-12-22
 
 ### Fixed

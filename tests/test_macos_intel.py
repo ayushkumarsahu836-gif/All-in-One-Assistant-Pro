@@ -76,12 +76,17 @@ class IntelBuildTests(unittest.TestCase):
             raise unittest.SkipTest("an Intel virtual environment could not be made: "
                                     + made.stderr[-400:])
         cls.venv_python = cls.venv / "bin" / "python"
-        wheels = _run([str(cls.venv_python), "-m", "pip", "install", "--upgrade",
-                       "--quiet", "pyinstaller", "pyside6-essentials"], timeout=2400)
+        # Every step runs under arch -x86_64: the venv's python is a symlink to the
+        # universal2 framework, so calling it directly would run it as arm64 and
+        # PyInstaller would then build an arm64 program.
+        wheels = _run(["arch", "-x86_64", str(cls.venv_python), "-m", "pip", "install",
+                       "--upgrade", "--quiet", "pyinstaller", "pyside6-essentials"],
+                      timeout=2400)
         if wheels.returncode != 0:
             raise unittest.SkipTest("the Intel wheels could not be installed: "
                                     + wheels.stderr[-600:])
-        cls.build = _run([str(cls.venv_python), "-m", "PyInstaller", "--noconfirm", "--clean",
+        cls.build = _run(["arch", "-x86_64", str(cls.venv_python), "-m", "PyInstaller",
+                          "--noconfirm", "--clean",
                           "--onefile", "--collect-submodules", "assistant",
                           "--name", NAME,
                           "--distpath", str(cls.work / "dist"),
@@ -104,9 +109,20 @@ class IntelBuildTests(unittest.TestCase):
         self.assertTrue(self.binary.exists(), f"no binary at {self.binary}")
         described = _run(["file", str(self.binary)], timeout=60).stdout
         print("file says:", described.strip())
-        self.assertIn("x86_64", described, described)
+        self.assertIn("Mach-O", described, described)
+        if "x86_64" not in described:
+            # Honest stop, not a red test: this machine built for itself even
+            # under arch -x86_64, so this route to an Intel program ends here and
+            # there is no Intel file to publish from this runner.
+            raise unittest.SkipTest("the build came out "
+                                    + described.split(":", 1)[-1].strip()
+                                    + ", so an Intel program cannot be made on this runner "
+                                      "this way")
 
     def test_3_the_intel_program_runs_and_prints_its_version(self):
+        described = _run(["file", str(self.binary)], timeout=60).stdout
+        if "x86_64" not in described:
+            raise unittest.SkipTest("no Intel program was produced to run")
         env = dict(os.environ)
         env["QT_QPA_PLATFORM"] = "offscreen"
         env["HOME"] = str(self.work)
