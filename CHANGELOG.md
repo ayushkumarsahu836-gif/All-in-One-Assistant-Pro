@@ -4,19 +4,27 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
-## 6.6.11 - 2026-12-23
+## 6.6.10 - 2026-12-23
 
 ### Added
 
-- The listening loop takes turns by itself, the way the video he sent shows:
-  it says it is listening, listens without saying anything, answers when he
-  stops, and then invites the next turn with "Tell me, I am listening." and goes
-  back to listening - no button between turns, and it stays in the loop until he
-  says stop or goes quiet. The loop he already had is kept: a doubtful phrase is
-  read back and asked about before anything runs, an empty turn is not run, and
-  a microphone that never answers is closed.
-
-## 6.6.10 - 2026-12-23
+- The listening loop takes turns by itself, the way the video he sent shows: it
+  says it is listening, listens without saying anything, answers when he stops,
+  and then invites the next turn with "Tell me, I am listening." and goes back to
+  listening - no button between turns, and it stays in the loop until he says
+  stop or goes quiet. The loop he already had is kept: a doubtful phrase is read
+  back and asked about before anything runs, an empty turn is not run, and a
+  microphone that never answers is closed.
+- Help and feedback is in the settings screen, next to the other settings, not
+  only in the Help menu. The address of the person who makes the program is shown
+  in full, can be selected with the keyboard, and is copied with one button. A
+  second button opens a new email to it in the mail program the computer already
+  uses. If no mail program answers, it says so and puts the address in front of
+  you instead of pretending a window opened.
+- The privacy policy is in the settings screen as well, opened by one button and
+  read inside the window, so a screen reader reads it like any other text. It is
+  the same text as PRIVACY.md and it travels inside the program, so it is there
+  even in a copy with no documents beside it.
 
 ### Fixed
 
@@ -33,6 +41,18 @@ Semantic Versioning.
 - The same path is used whether the words come from the downloaded hearing
   engine or from a speech-to-text address, because both come back through one
   call, so the local and the API route behave the same way.
+- The policy now says what the code does. It says that the recording goes to the
+  speech-to-text address when one is set and nothing leaves the microphone
+  otherwise, that the hearing engine and its model are downloaded once from
+  pypi.org and Hugging Face, and that an update downloads the new build. It no
+  longer claims the voice never uses the network, which stopped being true when
+  a speech-to-text address could be set.
+- The last tab stops in the settings screen could not be reached: three of them
+  sat after a return inside another method, so the order stopped at the AI model
+  field. They are back in the settings screen's own setup, and the two new rows
+  are in the order too.
+- The generated copy of the policy is a clean string again: a backslash in a
+  Windows folder name was being read as an escape.
 
 ## 6.6.9 - 2026-12-22
 

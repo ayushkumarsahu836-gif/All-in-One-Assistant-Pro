@@ -33,6 +33,9 @@ FOOTER = '''"""
 
 def text_of(name: str) -> str:
     body = (ROOT / name).read_text(encoding="utf-8").strip()
+    # A backslash in the document (a Windows folder, for example) would be read
+    # as an escape inside the generated string, so it is doubled here.
+    body = body.replace("\\", "\\\\")
     return body.replace('"""', '\\"\\"\\"')
 
 

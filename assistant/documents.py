@@ -38,7 +38,7 @@ installed.
 
 ## What stays on your computer
 
-Everything below is a file in your own user folder, `%APPDATA%\AllInOneAssistantPro`
+Everything below is a file in your own user folder, `%APPDATA%\\AllInOneAssistantPro`
 on Windows. Nothing in this list is uploaded anywhere.
 
 - **Settings**, in `config.json`: your choices, including your model choice and
@@ -78,16 +78,28 @@ Only when you use a remote provider, and only what you type:
   the time or the free space.
 - If you use `openclo`, the words you type go to your own OpenClaw gateway on
   `127.0.0.1`, which is this computer.
-- `update` asks GitHub for the newest published version number. Nothing about
-  you is sent.
+- `update` asks GitHub for the newest published version number and, if you say
+  yes, downloads the new build from the same place. Nothing about you is sent.
 
 If you use Ollama, nothing leaves your computer at all.
 
+## Hearing
+
+Hearing is local by default. The microphone is read on your computer, and the
+words are made on your computer by faster-whisper, which needs no key and sends
+nothing anywhere. Pressing Install hearing downloads that engine from pypi.org
+and its model files from Hugging Face once, and keeps them in the program's own
+folder; after that nothing is downloaded again.
+
+If you set a speech-to-text address (`stt_api_url`) and its key in the settings,
+then the recording goes to that address, with that key, because that is what
+the address is for. The recording is the only thing sent, and the words come
+back. Leave the address empty and the microphone never touches the network.
+
 ## What never leaves
 
-- The voice never uses the network and never needs a key. Speaking happens on
-  your computer, with the voice built into Windows, or with a program you
-  installed.
+- Speaking never uses the network and never needs a key. It happens on your
+  computer, with the voice built into Windows, or with a program you installed.
 - Your notes, to-dos, chats, skills, timers, settings and log are never sent
   anywhere by this program.
 - `report` builds a report for you to paste into a message. It contains no key,
@@ -98,7 +110,7 @@ If you use Ollama, nothing leaves your computer at all.
 The uninstaller removes the program and the documents it copied into its own
 install folder. It does **not** delete your settings, notes, to-dos, timers,
 chats, skills or log. If you want those gone too, delete
-`%APPDATA%\AllInOneAssistantPro` yourself after uninstalling.
+`%APPDATA%\\AllInOneAssistantPro` yourself after uninstalling.
 
 ## Who to ask
 

@@ -49,11 +49,12 @@ has been proven about it.
 
 ## What changed recently
 
-- **6.6.11** lets the listening loop take turns by itself: it answers, invites the
-  next turn out loud, and listens again without a button between turns.
-
 - **6.6.10** makes the microphone one held sequence - hold, hear, convert, hold the
-  words, then act - and adds one short sound so he knows his words were caught.
+  words, then act - with one short sound so he knows his words were caught, and the
+  listening loop takes turns by itself: it answers, invites the next turn out loud,
+  and listens again without a button between turns. Help and feedback and the privacy
+  policy are in the settings screen, the address shown, selectable, copyable and a
+  button opens a new email to it, and the whole policy reads inside the window.
 
 - **6.6.9** makes it silent while it listens, updates itself from inside the app,
   greets him by the clock, calls him sir or ma'am, reads a few headlines on request,

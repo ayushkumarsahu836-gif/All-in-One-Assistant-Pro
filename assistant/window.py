@@ -455,6 +455,48 @@ if AVAILABLE:
             self.listen_on_start.setAccessibleName("Listen as soon as the window opens")
             form.addRow("On start:", self.listen_on_start)
 
+            from .commands.core import CONTACT_EMAIL
+
+            self.help_row = QWidget()
+            help_row = QHBoxLayout(self.help_row)
+            help_row.setContentsMargins(0, 0, 0, 0)
+            self.feedback_address = QLabel(CONTACT_EMAIL)
+            self.feedback_address.setAccessibleName("Feedback address " + CONTACT_EMAIL)
+            self.feedback_address.setTextInteractionFlags(
+                Qt.TextSelectableByKeyboard | Qt.TextSelectableByMouse)
+            self.feedback_address.setToolTip(
+                "Select this with the keyboard and copy it with Control C")
+            help_row.addWidget(self.feedback_address, 1)
+            self.copy_address = QPushButton("&Copy the address")
+            self.copy_address.setAccessibleName("Copy the feedback email address " + CONTACT_EMAIL)
+            self.copy_address.clicked.connect(self.copy_feedback_address)
+            help_row.addWidget(self.copy_address)
+            self.write_button = QPushButton("&Write an email")
+            self.write_button.setAccessibleName("Open a new email to " + CONTACT_EMAIL)
+            self.write_button.setToolTip("Opens your own mail program, with the address filled in")
+            self.write_button.clicked.connect(self.write_feedback_email)
+            help_row.addWidget(self.write_button)
+            form.addRow("Help and feedback:", self.help_row)
+
+            self.privacy_row = QWidget()
+            privacy_row = QHBoxLayout(self.privacy_row)
+            privacy_row.setContentsMargins(0, 0, 0, 0)
+            self.privacy_note = QLabel("What stays on this computer, and what is sent away.")
+            self.privacy_note.setWordWrap(True)
+            self.privacy_note.setAccessibleName("About the privacy policy")
+            privacy_row.addWidget(self.privacy_note, 1)
+            self.privacy_button = QPushButton("&Read the privacy policy")
+            self.privacy_button.setAccessibleName("Read the privacy policy")
+            self.privacy_button.setToolTip("Opens the whole policy here in the app")
+            self.privacy_button.clicked.connect(self.show_privacy)
+            privacy_row.addWidget(self.privacy_button)
+            form.addRow("Privacy policy:", self.privacy_row)
+
+            self.help_note = QLabel("")
+            self.help_note.setWordWrap(True)
+            self.help_note.setAccessibleName("What just happened")
+            form.addRow("", self.help_note)
+
             buttons = QHBoxLayout()
             self.updates = QPushButton("Check for &updates")
             self.updates.setAccessibleName("Check for updates")
@@ -474,6 +516,14 @@ if AVAILABLE:
             self.setTabOrder(self.voice_name, self.rate)
             self.setTabOrder(self.rate, self.engine)
             self.setTabOrder(self.engine, self.model)
+            self.setTabOrder(self.model, self.provider)
+            self.setTabOrder(self.provider, self.name)
+            self.setTabOrder(self.name, self.role)
+            self.setTabOrder(self.role, self.copy_address)
+            self.setTabOrder(self.copy_address, self.write_button)
+            self.setTabOrder(self.write_button, self.privacy_button)
+            self.setTabOrder(self.privacy_button, self.updates)
+
         def preview_voice(self) -> str:
             """Speak a sample here, in the app, in the language chosen."""
             language = self.preview_language.currentText().strip() or "english"
@@ -485,10 +535,45 @@ if AVAILABLE:
             self.preview_note.setText("Preview in " + language + ": " + sample)
             return sample
 
-            self.setTabOrder(self.model, self.provider)
-            self.setTabOrder(self.provider, self.name)
-            self.setTabOrder(self.name, self.role)
-            self.setTabOrder(self.role, self.updates)
+        def copy_feedback_address(self) -> str:
+            """Put the feedback address on the clipboard, and say so on the screen."""
+            from .commands.core import CONTACT_EMAIL
+
+            worked, said = winutil.copy_text(CONTACT_EMAIL)
+            if worked:
+                line = "The address is on the clipboard: " + CONTACT_EMAIL
+            else:
+                line = ("The address could not be copied: " + said + ". It is " + CONTACT_EMAIL
+                        + ", and you can select it here with the keyboard.")
+            self.help_note.setText(line)
+            self.context.emit(line)
+            return line
+
+        def write_feedback_email(self) -> str:
+            """Ask the desktop to open a new email to the feedback address."""
+            from .commands.core import CONTACT_EMAIL
+
+            worked, said = winutil.open_target("mailto:" + CONTACT_EMAIL)
+            if worked:
+                line = "A new email to " + CONTACT_EMAIL + " is open in your mail program."
+            else:
+                line = ("No mail program answered, so nothing opened. Write to " + CONTACT_EMAIL
+                        + " yourself; the address is above and can be copied.")
+            self.help_note.setText(line)
+            self.context.emit(line)
+            return line
+
+        def show_privacy(self) -> str:
+            """The whole policy, inside the window, readable by a screen reader."""
+            from .commands.core import _document
+
+            body = _document("PRIVACY.md")
+            if not body:
+                body = ("The privacy policy text is missing from this copy. Write to the address "
+                        "under Help and feedback and it will be sent to you.")
+            dialog = TextViewDialog(self, "Privacy policy", body)
+            dialog.exec()
+            return body
 
         def open_api_page(self) -> None:
             """Open the page where this provider's key is made. Nothing is filled in."""

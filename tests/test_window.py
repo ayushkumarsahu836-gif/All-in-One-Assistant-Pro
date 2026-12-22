@@ -121,6 +121,95 @@ class WindowTests(unittest.TestCase):
             dialog.name.setText("Sathi")
             self.assertEqual(dialog.values()["assistant_name"], "Sathi")
 
+    def test_help_and_feedback_sits_in_settings_with_the_address_readable(self):
+        from assistant.commands.core import CONTACT_EMAIL
+
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            dialog = window.SettingsDialog(win, context)
+            self.assertEqual(dialog.feedback_address.text(), CONTACT_EMAIL)
+            self.assertEqual(dialog.feedback_address.accessibleName(),
+                             "Feedback address " + CONTACT_EMAIL)
+            flags = dialog.feedback_address.textInteractionFlags()
+            self.assertTrue(flags & window.Qt.TextSelectableByKeyboard,
+                            "the address cannot be selected with the keyboard")
+            self.assertTrue(dialog.copy_address.accessibleName())
+            self.assertTrue(dialog.write_button.accessibleName())
+
+    def test_copying_the_address_puts_it_on_the_clipboard(self):
+        from assistant.commands.core import CONTACT_EMAIL
+
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            dialog = window.SettingsDialog(win, context)
+            with mock.patch.object(window.winutil, "copy_text",
+                                   return_value=(True, "copied")) as copier:
+                said = dialog.copy_feedback_address()
+            copier.assert_called_once_with(CONTACT_EMAIL)
+            self.assertIn(CONTACT_EMAIL, said)
+            self.assertIn(CONTACT_EMAIL, dialog.help_note.text())
+
+    def test_a_failed_copy_still_puts_the_address_in_front_of_him(self):
+        from assistant.commands.core import CONTACT_EMAIL
+
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            dialog = window.SettingsDialog(win, context)
+            with mock.patch.object(window.winutil, "copy_text",
+                                   return_value=(False, "no clipboard program")):
+                said = dialog.copy_feedback_address()
+            self.assertIn(CONTACT_EMAIL, said)
+            self.assertIn("no clipboard program", said)
+
+    def test_writing_an_email_opens_the_mail_program_with_the_address_filled(self):
+        from assistant.commands.core import CONTACT_EMAIL
+
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            dialog = window.SettingsDialog(win, context)
+            with mock.patch.object(window.winutil, "open_target",
+                                   return_value=(True, "Opening")) as opener:
+                said = dialog.write_feedback_email()
+            opener.assert_called_once_with("mailto:" + CONTACT_EMAIL)
+            self.assertIn(CONTACT_EMAIL, said)
+
+    def test_when_no_mail_program_answers_the_address_is_still_given(self):
+        from assistant.commands.core import CONTACT_EMAIL
+
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            dialog = window.SettingsDialog(win, context)
+            with mock.patch.object(window.winutil, "open_target",
+                                   return_value=(False, "nothing opened")):
+                said = dialog.write_feedback_email()
+            self.assertIn(CONTACT_EMAIL, said)
+            self.assertNotIn("is open in your mail program", said)
+
+    def test_the_privacy_policy_is_inside_the_settings_and_is_the_real_text(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            dialog = window.SettingsDialog(win, context)
+            shown = {}
+            with mock.patch.object(window, "TextViewDialog") as viewer:
+                viewer.return_value.exec.side_effect = lambda: shown.update(
+                    title=viewer.call_args[0][1], body=viewer.call_args[0][2])
+                body = dialog.show_privacy()
+            self.assertEqual(shown["title"], "Privacy policy")
+            self.assertEqual(body, shown["body"])
+            self.assertIn("What leaves your computer", body)
+
+    def test_the_new_settings_rows_are_in_the_tab_order(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            dialog = window.SettingsDialog(win, context)
+            for control in (dialog.copy_address, dialog.write_button, dialog.privacy_button):
+                self.assertTrue(control.accessibleName(), control.text())
+            dialog.copy_address.setFocus()
+            dialog.focusNextChild()
+            self.assertIs(dialog.focusWidget(), dialog.write_button)
+            dialog.focusNextChild()
+            self.assertIs(dialog.focusWidget(), dialog.privacy_button)
+
 
 @needs_window
 class ListeningInTheWindowTests(unittest.TestCase):
@@ -312,6 +401,7 @@ class OpeningCleanlyTests(unittest.TestCase):
                  mock.patch.object(window.QMessageBox, "question",
                                    return_value=window.QMessageBox.Yes), \
                  mock.patch.object(window.QTimer, "singleShot"), \
+                 mock.patch.object(window.updates, "can_install_here", return_value=True), \
                  mock.patch.object(window.updates, "installer",
                                    return_value=("v9.9.9", "setup.exe", "https://example/setup.exe", 10)), \
                  mock.patch.object(window.updates, "download",

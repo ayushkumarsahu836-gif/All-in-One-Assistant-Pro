@@ -155,5 +155,42 @@ class PagesTests(unittest.TestCase):
         self.assertIn("ayushkumarsahu836@gmail.com", readme())
 
 
+class PrivacyHonestyTests(unittest.TestCase):
+    """The policy must say what the code does, including the parts that leave."""
+
+    def policy(self) -> str:
+        return (ROOT / "PRIVACY.md").read_text(encoding="utf-8")
+
+    def test_the_program_carries_the_same_policy_as_the_file(self):
+        from assistant import documents
+
+        self.assertEqual(documents.PRIVACY.strip(), self.policy().strip())
+
+    def test_the_policy_says_the_recording_goes_to_a_speech_address_if_one_is_set(self):
+        text = self.policy()
+        self.assertIn("stt_api_url", text)
+        self.assertIn("the recording goes to that address", text)
+        self.assertIn("Leave the address empty and the microphone never touches the network",
+                      text)
+
+    def test_the_policy_says_where_the_hearing_engine_comes_from(self):
+        text = self.policy()
+        self.assertIn("pypi.org", text)
+        self.assertIn("Hugging Face", text)
+
+    def test_the_policy_says_the_update_downloads_the_new_build(self):
+        self.assertIn("downloads the new build", self.policy())
+
+    def test_the_policy_does_not_promise_the_voice_never_uses_the_network(self):
+        # Speaking is local; hearing can leave the machine. The old sentence
+        # said "the voice never uses the network", which stopped being true.
+        self.assertNotIn("The voice never uses the network", self.policy())
+
+    def test_the_policy_names_the_person_and_the_address_for_privacy(self):
+        text = self.policy()
+        self.assertIn("ayushkumarsahu836@gmail.com", text)
+        self.assertIn("Ayush Kumar Sahu", text)
+
+
 if __name__ == "__main__":
     unittest.main()
