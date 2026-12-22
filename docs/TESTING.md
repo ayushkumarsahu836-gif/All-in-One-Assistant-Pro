@@ -10,10 +10,10 @@ packages needed.
 
     python -m unittest discover -s tests -t . -v
 
-Result: the whole suite passes; the run prints the current number, which was
-558 when this was written. One test is skipped when the send2trash package
-happens to be installed, because that test checks the message shown when the
-package is missing.
+Result: the whole suite passes; the run prints the current number, so no count
+is written down here where it could go stale. One test is skipped when the
+send2trash package happens to be installed, because that test checks the
+message shown when the package is missing.
 
 ### What the tests cover
 

@@ -108,6 +108,11 @@ class PagesTests(unittest.TestCase):
         self.assertIn("unittest discover", text)
         self.assertIn("the run prints the current number", text)
 
+    def test_the_testing_page_writes_down_no_count_that_can_go_stale(self):
+        text = (ROOT / "docs" / "TESTING.md").read_text(encoding="utf-8")
+        self.assertIsNone(re.search(r"was \d+ when", text),
+                          "the testing page still names a test count")
+
     def test_the_minimum_versions_table_is_there(self):
         text = readme()
         self.assertIn("Windows 10 version 1809", text)
