@@ -420,6 +420,39 @@ def weights_line(key: str) -> str:
             "API only.")
 
 
+def routes_for(key: str) -> Tuple[Tuple[str, str, str], ...]:
+    """Every way to reach this model: a download here, an API, or both.
+
+    Each entry is (route, provider, the name that provider uses). The download
+    route is always Ollama, and its name is the one here; the API route is the
+    provider's own name for the same model, checked against its live list.
+    """
+    name = (key or "").strip().lower()
+    routes = []
+    if how_it_runs(name) in (RUNS_DOWNLOAD, RUNS_BOTH):
+        routes.append(("download", "ollama", name))
+    provider, model = api_route_for(name)
+    if provider:
+        routes.append(("api", provider, model))
+    return tuple(routes)
+
+
+def routes_line(key: str) -> str:
+    """Both routes in one sentence, or the single route there is, said plainly."""
+    routes = routes_for(key)
+    if not routes:
+        return ("No route for this one: it cannot be downloaded here, and no provider here "
+                "serves it today.")
+    if len(routes) == 2:
+        return ("Both routes: download it here as " + routes[0][2] + " through Ollama, or ask "
+                "for it at " + routes[1][1] + " as " + routes[1][2] + ".")
+    if routes[0][0] == "download":
+        return ("One route: download it here as " + routes[0][2] + " through Ollama; no "
+                "provider here serves it today.")
+    return ("One route: through the API, at " + routes[0][1] + " as " + routes[0][2]
+            + "; it cannot be downloaded here.")
+
+
 def route_line(key: str) -> str:
     """Where the same model can be reached over an API, or that nothing serves it."""
     provider, model = api_route_for(key)
@@ -830,7 +863,7 @@ def report(config, timeout: float = ai.MODELS_TIMEOUT) -> str:
         host = host_of(key)
         lines.append("      Weight: " + weight_of(key) + (". Host: " + host if host else
                                                           ". Host: none, so it runs here only"))
-        lines.append("      " + route_line(key))
+        lines.append("      " + routes_line(key))
     lines.append("")
     lines.append("Speech models, for reading answers out loud. These run on this computer.")
     for name, ready, note, reason in speech_rows(

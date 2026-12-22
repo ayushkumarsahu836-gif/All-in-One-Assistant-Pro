@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import List
 
-from .. import ai, speech
+from .. import ai, catalog, speech
 from ..registry import registry
 from ..result import fail, ok
 
@@ -208,7 +208,7 @@ def _choose_model(ctx) -> str:
         answer = ctx.ask("Model: ").strip()
         if not answer:
             return "Nothing was changed."
-        return _save(ctx, "ai_model", answer)
+        return _save(ctx, "ai_model", answer) + " " + catalog.routes_line(answer)
     try:
         available = ai.models(ctx.config)
     except ai.AIError as exc:
@@ -224,7 +224,8 @@ def _choose_model(ctx) -> str:
         return "Nothing was changed."
     if not answer.isdigit() or not 1 <= int(answer) <= len(available):
         return "That is not one of the numbers on the screen. Nothing was changed."
-    return "Chosen. " + _save(ctx, "ai_model", available[int(answer) - 1])
+    chosen = available[int(answer) - 1]
+    return "Chosen. " + _save(ctx, "ai_model", chosen) + " " + catalog.routes_line(chosen)
 
 
 def _choose_provider(ctx) -> str:
@@ -355,6 +356,11 @@ def _read_everything(ctx) -> str:
         help_text = SETTING_HELP.get(key, "")
         if help_text:
             lines.append("      " + help_text)
+    chosen_model = str(ctx.config.get("ai_model") or "").strip()
+    if chosen_model:
+        lines.append("")
+        lines.append("Routes for the chosen model, " + chosen_model + ":")
+        lines.append("  " + catalog.routes_line(chosen_model))
     lines.append("Settings file: " + str(ctx.config.path))
     return "\n".join(lines)
 

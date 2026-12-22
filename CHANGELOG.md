@@ -4,6 +4,19 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.5.12 - 2026-12-22
+
+### Added
+
+- Both routes, for every model that has both. `models` and the settings screen
+  now say, for each model, how to download it here and the provider's own name
+  to ask for it over the API, or say plainly which of the two is missing.
+  `use download <model>` and `use api <model>` pick the route on purpose, so a
+  model that has both is a choice rather than a default, and a route that does
+  not exist is refused with the other route named instead.
+- The settings screen names the routes for the chosen model, so the choice is
+  visible where the model is chosen.
+
 ## 6.5.11 - 2026-12-22
 
 ### Fixed

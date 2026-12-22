@@ -33,6 +33,10 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **6.5.12** offers both routes for every model that has both, names the
+  provider's own model for the API route, and lets `use download` or `use api`
+  pick the route on purpose.
+
 - **6.5.11** sends a remote model under the provider's own name for it, so
   `use heavy` no longer picks a model the provider would answer 404 to.
 
@@ -891,7 +895,7 @@ always printed.
 
 ### Ai
 
-- `use [light | heavy] [model name]`
+- `use [light | heavy | download | api] [model name]`
   Chooses a light model or a heavy one, and sends it where it can actually run.
   Also: `weight`, `pick`
 
@@ -1239,7 +1243,7 @@ always printed.
   Chooses where the model runs and sets it up: a small one here, or a provider with a key.
   Also: `firstrun`, `getstarted`
 
-- `use [light | heavy] [model name]`
+- `use [light | heavy | download | api] [model name]`
   Chooses a light model or a heavy one, and sends it where it can actually run.
   Also: `weight`, `pick`
 
@@ -1581,7 +1585,7 @@ always printed.
   Chooses where the model runs and sets it up: a small one here, or a provider with a key.
   Also: `firstrun`, `getstarted`
 
-- `use [light | heavy] [model name]`
+- `use [light | heavy | download | api] [model name]`
   Chooses a light model or a heavy one, and sends it where it can actually run.
   Also: `weight`, `pick`
 

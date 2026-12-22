@@ -4,7 +4,7 @@ Generated from the code with `python tools/make_command_list.py`.
 
 ### Ai
 
-- `use [light | heavy] [model name]`
+- `use [light | heavy | download | api] [model name]`
   Chooses a light model or a heavy one, and sends it where it can actually run.
   Also: `weight`, `pick`
 
@@ -352,7 +352,7 @@ Generated from the code with `python tools/make_command_list.py`.
   Chooses where the model runs and sets it up: a small one here, or a provider with a key.
   Also: `firstrun`, `getstarted`
 
-- `use [light | heavy] [model name]`
+- `use [light | heavy | download | api] [model name]`
   Chooses a light model or a heavy one, and sends it where it can actually run.
   Also: `weight`, `pick`
 
@@ -694,7 +694,7 @@ Generated from the code with `python tools/make_command_list.py`.
   Chooses where the model runs and sets it up: a small one here, or a provider with a key.
   Also: `firstrun`, `getstarted`
 
-- `use [light | heavy] [model name]`
+- `use [light | heavy | download | api] [model name]`
   Chooses a light model or a heavy one, and sends it where it can actually run.
   Also: `weight`, `pick`
 

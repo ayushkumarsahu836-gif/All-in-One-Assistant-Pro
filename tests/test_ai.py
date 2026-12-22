@@ -1304,6 +1304,79 @@ class SameModelOverTheApiTests(unittest.TestCase):
         self.assertIn("No provider here serves the same model today", result.text)
 
 
+class TwoRoutesTests(unittest.TestCase):
+    """Every model offers the download route and the API route where one exists."""
+
+    def test_both_routes_are_named_for_a_model_that_has_both(self):
+        from assistant import catalog
+
+        routes = catalog.routes_for("lfm3:1.7b")
+        self.assertEqual(routes, (("download", "ollama", "lfm3:1.7b"),
+                                  ("api", "openrouter", "liquid/lfm-3-1.7b:free")))
+        line = catalog.routes_line("lfm3:1.7b")
+        self.assertIn("Both routes", line)
+        self.assertIn("lfm3:1.7b", line)
+        self.assertIn("liquid/lfm-3-1.7b:free", line)
+
+    def test_a_download_only_model_says_the_api_route_is_missing(self):
+        from assistant import catalog
+
+        self.assertEqual(catalog.routes_for("llama3.2:1b"),
+                         (("download", "ollama", "llama3.2:1b"),))
+        self.assertIn("One route", catalog.routes_line("llama3.2:1b"))
+        self.assertIn("no provider here serves it today", catalog.routes_line("llama3.2:1b"))
+
+    def test_an_api_only_model_says_the_download_route_is_missing(self):
+        from assistant import catalog
+
+        self.assertEqual(catalog.routes_for("z-ai/glm-5.3:free"),
+                         (("api", "openrouter", "z-ai/glm-5.3:free"),))
+        self.assertIn("cannot be downloaded here", catalog.routes_line("z-ai/glm-5.3:free"))
+
+    def test_use_api_sends_a_model_under_the_providers_own_name(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp)
+            result = dispatch("use", ["api", "gemma3:4b"], context)
+        self.assertTrue(result.ok, result.text)
+        self.assertEqual(context.config.get("ai_provider"), "openrouter")
+        self.assertEqual(context.config.get("ai_model"), "google/gemma-3-4b-it")
+        self.assertIn("Both routes", "\n".join(output))
+
+    def test_use_download_keeps_the_local_name(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp)
+            result = dispatch("use", ["download", "gemma3:4b"], context)
+        self.assertTrue(result.ok, result.text)
+        self.assertEqual(context.config.get("ai_provider"), "ollama")
+        self.assertEqual(context.config.get("ai_model"), "gemma3:4b")
+        self.assertIn("Both routes", "\n".join(output))
+
+    def test_use_api_refuses_a_model_no_provider_serves(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp)
+            result = dispatch("use", ["api", "llama3.2:1b"], context)
+        self.assertFalse(result.ok)
+        self.assertIn("no API route", result.text)
+        self.assertIn("download it here as llama3.2:1b", result.text)
+
+    def test_use_download_refuses_a_model_that_cannot_be_downloaded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp)
+            result = dispatch("use", ["download", "z-ai/glm-5.3:free"], context)
+        self.assertFalse(result.ok)
+        self.assertIn("cannot be downloaded here", result.text)
+
+    def test_the_settings_screen_names_the_routes_for_the_chosen_model(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp, answers=["12", ""])
+            context.config.set("ai_provider", "ollama")
+            context.config.set("ai_model", "lfm3:1.7b")
+            dispatch("menu", [], context)
+        joined = "\n".join(output)
+        self.assertIn("Routes for the chosen model, lfm3:1.7b", joined)
+        self.assertIn("liquid/lfm-3-1.7b:free", joined)
+
+
 class LightOrHeavyTests(unittest.TestCase):
     """Every model has a way to run, and a light or heavy choice."""
 

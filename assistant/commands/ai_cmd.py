@@ -12,6 +12,11 @@ from ..registry import registry
 from ..result import fail, ok
 
 
+#: The words that pick a route on purpose, so both routes are offered, not one.
+ROUTE_WORDS = {"download": "download", "local": "download", "ollama": "download",
+               "api": "api", "remote": "api", "online": "api"}
+
+
 def _missing(ctx, reason: str = "") -> str:
     message = "No AI model is set up yet, so there is no answer to give."
     if reason:
@@ -713,10 +718,10 @@ def cmd_download(ctx, args):
 @registry.command(
     "use",
     "Chooses a light model or a heavy one, and sends it where it can actually run.",
-    "use [light | heavy] [model name]",
+    "use [light | heavy | download | api] [model name]",
     category="ai",
     aliases=("weight", "pick"),
-    example="use heavy",
+    example="use api gemma3:4b",
 )
 def cmd_use(ctx, args):
     """One switch per model: light runs here, heavy goes to the provider that hosts it."""
@@ -725,6 +730,10 @@ def cmd_use(ctx, args):
     words = [word.strip() for word in args if word.strip()]
     which = ""
     named = ""
+    route_wanted = ""
+    if words and words[0].lower() in ROUTE_WORDS:
+        route_wanted = ROUTE_WORDS[words[0].lower()]
+        words = words[1:]
     if words and words[0].lower() in {"light", "heavy", "chhota", "bhaari"}:
         which = "heavy" if words[0].lower() in {"heavy", "bhaari"} else "light"
         named = " ".join(words[1:]).strip()
@@ -734,13 +743,14 @@ def cmd_use(ctx, args):
         which = str(ctx.config.get("model_weight") or "light")
     if named:
         key = named.lower()
-        if key not in catalog.REQUIREMENTS:
+        listed = [name for name, _line in catalog.DOCUMENTED.get("openrouter", [])]
+        if key not in catalog.REQUIREMENTS and key not in listed:
             return fail("That model is not in the table. Type models to see every name.")
         which = catalog.weight_of(key)
     else:
         candidates = [name for name in catalog.REQUIREMENTS
                       if catalog.weight_of(name) == which]
-        if which == "light":
+        if route_wanted == "download" or (not route_wanted and which == "light"):
             candidates = [name for name in candidates
                           if catalog.how_it_runs(name) in (catalog.RUNS_DOWNLOAD,
                                                             catalog.RUNS_BOTH)]
@@ -759,7 +769,19 @@ def cmd_use(ctx, args):
         ctx.emit("\n".join(said))
         return fail(key + " has neither a download here nor a provider that serves it, so it "
                     "cannot be used yet. Type models to see the ones that can.")
-    if which == "light" and runs in (catalog.RUNS_DOWNLOAD, catalog.RUNS_BOTH):
+    if route_wanted == "download" and runs not in (catalog.RUNS_DOWNLOAD, catalog.RUNS_BOTH):
+        ctx.emit("\n".join(said))
+        return fail(key + " cannot be downloaded here, so there is no download route for it. "
+                    "Its API route is: " + catalog.routes_line(key))
+    if route_wanted == "api" and not route_provider:
+        ctx.emit("\n".join(said))
+        return fail("No provider here serves " + key + " today, so there is no API route for it. "
+                    "Its download route is: " + catalog.routes_line(key))
+    if route_wanted == "download":
+        provider, model = "ollama", key
+    elif route_wanted == "api":
+        provider, model = route_provider, route_model
+    elif which == "light" and runs in (catalog.RUNS_DOWNLOAD, catalog.RUNS_BOTH):
         provider, model = "ollama", key
     elif route_provider:
         provider, model = route_provider, route_model
@@ -778,6 +800,7 @@ def cmd_use(ctx, args):
         return fail("The choice could not be saved: " + str(exc))
     said.append("Provider: " + provider + (" - ask for it there as " + model
                                             if model != key else "") + ".")
+    said.append(catalog.routes_line(key))
     if provider == "ollama":
         said.append("It has to be downloaded first: type download " + key + ".")
     else:
