@@ -641,11 +641,11 @@ def _download_and_choose(ctx, name: str) -> str:
         fallback = str(ctx.config.get("ai_fallback_provider") or "").strip()
         words += " It was installed, but it did not answer here (" + str(exc) + "). "
         if fallback:
-            words += ("A question will go to " + fallback + " instead, because that is set "
-                      "under If a local model fails.")
+            words += ("A question will go to " + fallback + " instead, because that is what "
+                      "\"If a local model fails\" in the settings names.")
         else:
-            words += ("Set If a local model fails in the settings, or ask through a provider "
-                      "instead, so a question still gets an answer.")
+            words += ("Choose a provider under \"If a local model fails\" in the settings, or "
+                      "ask through a provider instead, so a question still gets an answer.")
         return words
     return words + " It answered a test question, so it is working."
 
@@ -682,7 +682,7 @@ def cmd_download(ctx, args):
         "This downloads the model " + name + " onto this computer, sets it up, and tries it. "
         "A model is one to eight gigabytes on disk and needs several gigabytes of memory, so a "
         "small laptop may not manage it. If it will not run, a question goes to the provider "
-        "set under If a local model fails."
+        "chosen under \"If a local model fails\" in the settings."
     ):
         return ok("Cancelled. Nothing was downloaded.")
     return ok(_download_and_choose(ctx, name))

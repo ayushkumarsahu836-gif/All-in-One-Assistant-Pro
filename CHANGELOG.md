@@ -4,6 +4,16 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.5.7 - 2026-12-22
+
+### Fixed
+
+- When a downloaded model will not run, the message says what to do in words
+  that make sense. It used to read "Set If a local model fails in the
+  settings", which is a settings label dropped into a sentence. It now reads
+  "Choose a provider under "If a local model fails" in the settings", the same
+  words the settings screen uses.
+
 ## 6.5.6 - 2026-12-22
 
 ### Fixed

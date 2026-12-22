@@ -33,6 +33,9 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **6.5.7** makes the message shown when a downloaded model will not run say
+  what to do, in the same words the settings screen uses.
+
 - **6.5.6** lists the Gemini models that actually answer on a free-tier key,
   says which ones a free-tier key is refused for, stops calling a downloadable
   model API-only, and says which models the eight safe commands are offered to.

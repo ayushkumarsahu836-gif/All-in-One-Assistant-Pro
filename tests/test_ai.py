@@ -367,6 +367,20 @@ class ModelToolTests(unittest.TestCase):
             self.assertIn("missing an argument", message)
             self.assertNotIn("not one of the commands", message)
 
+    def test_a_model_that_downloaded_but_will_not_run_says_what_to_do(self):
+        from assistant import ai
+        from assistant.commands import ai_cmd
+
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            context.config.set("ai_provider", "ollama")
+            with mock.patch.object(ai, "pull", return_value="success"), \
+                    mock.patch.object(ai, "ask", side_effect=ai.AIError("it stopped")):
+                words = ai_cmd._download_and_choose(context, "qwen2.5:0.5b")
+        self.assertIn("did not answer here", words)
+        self.assertIn('"If a local model fails"', words)
+        self.assertNotIn("Set If", words)
+
     def test_the_runner_can_add_a_note(self):
         with tempfile.TemporaryDirectory() as tmp:
             context, _output, _scripted = make_context(tmp)
