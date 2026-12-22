@@ -15,6 +15,10 @@ Semantic Versioning.
 
 ### Added
 
+- The phone stops its own voice before Android's recogniser opens, so the
+  phone build obeys the same rule as the desktop builds: nothing is said while
+  the microphone is open, and the voice comes back once the words are in the
+  field.
 - The app updates itself. One action downloads the file for this computer,
   checks it, starts the setup with its silent switches and the close-and-restart
   flags, and the app comes back on the new version by itself. While it

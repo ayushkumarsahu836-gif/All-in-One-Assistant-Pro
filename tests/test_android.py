@@ -189,6 +189,19 @@ class AppTests(unittest.TestCase):
         self.assertIn("LiveRegionMode.Polite", source)
         self.assertIn("liveRegion", source)
 
+    def test_the_voice_is_silent_while_the_microphone_is_open(self):
+        """The release's silent-listening rule, on the phone's own voice."""
+        app = (ANDROID / "app" / "src" / "main" / "java" / "org" / "blindteck"
+               / "allinone" / "ui" / "App.kt").read_text(encoding="utf-8")
+        talk = (ANDROID / "app" / "src" / "main" / "java" / "org" / "blindteck"
+                / "allinone" / "Talk.kt").read_text(encoding="utf-8")
+        self.assertIn("Talk.hold()", app, "the voice is never stopped for dictation")
+        self.assertIn("Talk.release()", app, "the voice is never allowed back")
+        self.assertLess(app.find("Talk.hold()"), app.find("dictate.launch("),
+                        "the voice must stop before the microphone opens")
+        self.assertIn("if (muted) return", talk,
+                      "the phone's voice does not check whether the microphone is open")
+
     def test_headings_are_headings(self):
         source = self.kotlin()
         self.assertIn("heading()", source)

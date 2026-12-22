@@ -153,6 +153,8 @@ private fun ChatScreen(
     val dictate = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
+        // The microphone is closed again, so the voice may speak.
+        Talk.release()
         val words = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
         if (!words.isNullOrBlank()) {
             command = words
@@ -208,9 +210,14 @@ private fun ChatScreen(
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                     putExtra(RecognizerIntent.EXTRA_PROMPT, "Say a command")
                 }
+                // Silent while listening: nothing the app says may reach the
+                // microphone, so it stops before the microphone opens and comes
+                // back once the words are in the field.
+                Talk.hold()
                 try {
                     dictate.launch(intent)
                 } catch (t: Throwable) {
+                    Talk.release()
                     status = "This phone has no speech recogniser set up, so typing is the way in."
                 }
             },
