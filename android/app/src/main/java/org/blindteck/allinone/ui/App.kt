@@ -1,6 +1,8 @@
 package org.blindteck.allinone.ui
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -32,7 +34,9 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,11 +54,21 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import org.blindteck.allinone.Engine
+import org.blindteck.allinone.Listener
 import org.blindteck.allinone.Model
 import org.blindteck.allinone.Reply
 import org.blindteck.allinone.Talk
 import org.json.JSONObject
+
+/** What ends the conversation loop when it is said on its own. */
+private val STOP_WORDS = setOf(
+    "stop", "stop listening", "exit", "quit", "close", "band karo", "bas", "ruko", "chup",
+)
+
+private fun isStop(words: String): Boolean =
+    STOP_WORDS.contains(words.trim().lowercase().trim('.', '!', ',', '?'))
 
 private enum class Screen { Chat, Settings, Models, Help, Limits }
 
@@ -127,8 +141,36 @@ private fun ChatScreen(
     var working by remember { mutableStateOf(false) }
     var readAloud by rememberSaveable { mutableStateOf(false) }
     var status by rememberSaveable { mutableStateOf("") }
+    var conversing by rememberSaveable { mutableStateOf(false) }
 
-    fun send(line: String) {
+    // The loop outlives a recomposition, so the ears and the runner are held
+    // in state rather than recreated on every keystroke.
+    val ears = remember { mutableStateOf<Listener?>(null) }
+    val runner = remember { mutableStateOf<(String) -> Unit>({}) }
+
+    fun invite() {
+        if (!conversing) return
+        status = "I am listening."
+        // The cue is said with the microphone still shut, and the microphone
+        // opens only when the voice has finished, so nothing talks into it.
+        Talk.say("Tell me, I am listening.") {
+            if (!conversing) return@say
+            Talk.hold()
+            ears.value?.start()
+        }
+    }
+
+    fun closeConversation(said: String) {
+        conversing = false
+        ears.value?.cancel()
+        Talk.release()
+        if (said.isNotBlank()) {
+            status = said
+            Talk.say(said)
+        }
+    }
+
+    fun runLine(line: String) {
         val text = line.trim()
         if (text.isEmpty() || working) return
         working = true
@@ -137,9 +179,8 @@ private fun ChatScreen(
             working = false
             answer = reply.text.ifBlank { reply.spoken }
             transcript = (transcript + "You: " + text + "\n\nAssistant: " + answer + "\n\n").trim()
-            status = if (reply.ok) "" else "That did not work."
             command = ""
-            if (readAloud) Talk.say(reply.spoken.ifBlank { reply.text })
+            status = if (reply.ok) "" else "That did not work."
             if (reply.opened.isNotBlank()) {
                 try {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(reply.opened)))
@@ -147,6 +188,64 @@ private fun ChatScreen(
                     status = "The page could not be opened: " + (t.message ?: "no browser answered")
                 }
             }
+            val spoken = reply.spoken.ifBlank { reply.text }
+            if (readAloud && spoken.isNotBlank()) {
+                // The answer, then straight back to listening: no button between turns.
+                Talk.say(spoken) { invite() }
+            } else {
+                invite()
+            }
+        }
+    }
+
+    SideEffect { runner.value = { line: String -> runLine(line) } }
+
+    LaunchedEffect(Unit) {
+        if (ears.value == null) {
+            ears.value = Listener(
+                context = context,
+                onHeard = { words ->
+                    Talk.release()
+                    val said = words.trim()
+                    if (isStop(said)) {
+                        closeConversation("Closed. Nothing is listening now.")
+                    } else if (said.isNotEmpty()) {
+                        command = said
+                        runner.value(said)
+                    }
+                },
+                onQuiet = {
+                    if (conversing) {
+                        closeConversation("I did not hear anything, so the microphone is closed.")
+                    } else {
+                        status = "I did not hear anything."
+                    }
+                },
+                onTrouble = { said -> closeConversation(said) },
+            )
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            conversing = false
+            ears.value?.destroy()
+            ears.value = null
+            Talk.release()
+        }
+    }
+
+    val askMicrophone = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            conversing = true
+            invite()
+        } else {
+            conversing = false
+            status = "The microphone is not allowed for this app, so the conversation cannot " +
+                "start. Typing and Dictate still work."
+            Talk.say(status)
         }
     }
 
@@ -187,6 +286,41 @@ private fun ChatScreen(
             Text(text = "Starting the assistant.", style = MaterialTheme.typography.bodyLarge)
         }
 
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(
+                    value = conversing,
+                    role = Role.Checkbox,
+                    onValueChange = { wanted ->
+                        if (wanted) {
+                            val allowed = ContextCompat.checkSelfPermission(
+                                context, Manifest.permission.RECORD_AUDIO
+                            ) == PackageManager.PERMISSION_GRANTED
+                            if (allowed) {
+                                conversing = true
+                                invite()
+                            } else {
+                                askMicrophone.launch(Manifest.permission.RECORD_AUDIO)
+                            }
+                        } else {
+                            closeConversation("Closed. Nothing is listening now.")
+                        }
+                    },
+                )
+                .heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(checked = conversing, onCheckedChange = null)
+            Spacer(Modifier.width(8.dp))
+            Text("Conversation, a turn after a turn", style = MaterialTheme.typography.bodyLarge)
+        }
+        Text(
+            text = "It says it is listening, listens without saying anything, answers, and then " +
+                "invites the next turn by itself. Say stop to close it.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+
         OutlinedTextField(
             value = command,
             onValueChange = { command = it },
@@ -195,11 +329,11 @@ private fun ChatScreen(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-            keyboardActions = KeyboardActions(onGo = { send(command) }),
+            keyboardActions = KeyboardActions(onGo = { runLine(command) }),
         )
 
         Button(
-            onClick = { send(command) },
+            onClick = { runLine(command) },
             enabled = ready && !working,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
         ) { Text(if (working) "Working" else "Run") }
@@ -210,9 +344,8 @@ private fun ChatScreen(
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                     putExtra(RecognizerIntent.EXTRA_PROMPT, "Say a command")
                 }
-                // Silent while listening: nothing the app says may reach the
-                // microphone, so it stops before the microphone opens and comes
-                // back once the words are in the field.
+                // Silent while listening: the voice stops before the microphone
+                // opens and comes back once the words are in the field.
                 Talk.hold()
                 try {
                     dictate.launch(intent)
@@ -223,7 +356,7 @@ private fun ChatScreen(
             },
             enabled = ready,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-        ) { Text("Dictate") }
+        ) { Text("Dictate one command") }
 
         Row(
             modifier = Modifier

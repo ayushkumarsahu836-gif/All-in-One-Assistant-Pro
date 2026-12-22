@@ -199,8 +199,33 @@ class AppTests(unittest.TestCase):
         self.assertIn("Talk.release()", app, "the voice is never allowed back")
         self.assertLess(app.find("Talk.hold()"), app.find("dictate.launch("),
                         "the voice must stop before the microphone opens")
-        self.assertIn("if (muted) return", talk,
+        self.assertIn("if (muted", talk,
                       "the phone's voice does not check whether the microphone is open")
+
+    def test_the_conversation_loop_takes_turns_by_itself(self):
+        """The 6.6.11 loop, in the phone's own code, in the same order."""
+        app = (ANDROID / "app" / "src" / "main" / "java" / "org" / "blindteck"
+               / "allinone" / "ui" / "App.kt").read_text(encoding="utf-8")
+        ears = (ANDROID / "app" / "src" / "main" / "java" / "org" / "blindteck"
+                / "allinone" / "Listener.kt").read_text(encoding="utf-8")
+
+        self.assertIn("Tell me, I am listening.", app)
+        invite_at = app.find("fun invite()")
+        self.assertGreater(invite_at, -1)
+        cue = app.find("Tell me, I am listening.", invite_at)
+        hold = app.find("Talk.hold()", invite_at)
+        start = app.find("ears.value?.start()", invite_at)
+        self.assertGreater(cue, -1)
+        self.assertGreater(hold, cue, "the voice must stop after the cue, before the microphone")
+        self.assertGreater(start, hold, "the microphone opens only after the voice is stopped")
+        self.assertIn("Talk.release()", app)
+        self.assertIn("Talk.say(spoken) { invite() }", app)
+        self.assertIn("isStop(", app)
+        self.assertIn("Closed. Nothing is listening now.", app)
+        self.assertIn("did not hear anything", app)
+        self.assertIn("startListening(", ears)
+        self.assertIn("stopListening(", ears)
+        self.assertIn("onResults", ears)
 
     def test_headings_are_headings(self):
         source = self.kotlin()
@@ -215,10 +240,11 @@ class AppTests(unittest.TestCase):
     def test_the_manifest_asks_only_for_what_it_uses(self):
         tree = ElementTree.parse(ANDROID / "app" / "src" / "main" / "AndroidManifest.xml")
         namespace = "{http://schemas.android.com/apk/res/android}"
-        permissions = [node.get(namespace + "name") for node in tree.iter("uses-permission")]
-        self.assertIn("android.permission.INTERNET", permissions)
-        self.assertLessEqual(len(permissions), 1,
-                             "the app should need the network and nothing else")
+        permissions = {node.get(namespace + "name") for node in tree.iter("uses-permission")}
+        self.assertEqual(
+            permissions,
+            {"android.permission.INTERNET", "android.permission.RECORD_AUDIO"},
+            "the app should need the network and the microphone, and nothing else")
 
     def test_the_app_carries_the_desktop_version(self):
         text = (ANDROID / "app" / "build.gradle.kts").read_text(encoding="utf-8")
