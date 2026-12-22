@@ -187,11 +187,15 @@ def cmd_brightness(ctx, args):
     example="wifi off",
 )
 def cmd_wifi(ctx, args):
+    if not args or args[0].lower() not in ("on", "off"):
+        # Typing just "wifi" asks about the network, which is what most people
+        # mean by it. Switching the adapter needs the word on or off.
+        from .tools_cmd import cmd_network
+
+        return cmd_network(ctx, [])
     problem = _needs_windows()
     if problem:
         return problem
-    if not args or args[0].lower() not in ("on", "off"):
-        return fail("Say wifi on or wifi off.")
     on = args[0].lower() == "on"
     if not ctx.confirm("This turns Wi-Fi " + ("on" if on else "off") + ", which may drop a "
                        "connection in use."):

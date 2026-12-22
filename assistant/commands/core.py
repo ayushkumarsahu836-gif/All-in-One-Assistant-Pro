@@ -87,7 +87,7 @@ def cmd_role(ctx, args):
 def cmd_listen(ctx, args):
     from .. import hearing, listening
 
-    if not hearing.engine_present() and not hearing.api_ready(ctx.config)[0]:
+    if not hearing.can_listen(ctx.config):
         return fail(hearing.describe(ctx.config) + " " + hearing.engine_missing_message()
                     + " Nothing is listening.")
 
@@ -226,7 +226,7 @@ SETTING_HELP = {
     "f5tts_model": "The F5-TTS model name, if you installed that package and its weights. Empty until then.",
     "coqui_model": "The Coqui TTS model name, if you installed that package. Empty until then.",
     "piper_model": "The Piper voice file, if you installed Piper. Empty until then.",
-    "ai_endpoint": "The address of the local model server. Ollama uses http://localhost:11434.",
+    "ai_base_url": "The address of the local model server. Ollama uses http://localhost:11434.",
     "ai_model": "Which local model answers the ask command. Empty means ask the server.",
     "ai_timeout": "How many seconds to wait for the model before giving up, 5 to 300.",
     "openclo_port": "The port OpenClaw's gateway listens on, if you use OpenClaw. 0 means 18789, its default.",
@@ -358,14 +358,15 @@ def cmd_exit(ctx, args):
     aliases=("voiceinput",),
 )
 def cmd_mic(ctx, args):
-    from .. import listening
+    from .. import hearing
 
-    if not listening.available():
-        return fail(listening.describe_step("unavailable"))
+    if not hearing.can_listen(ctx.config):
+        return fail(hearing.describe(ctx.config) + " " + hearing.engine_missing_message()
+                    + " Nothing is listening.")
     return ok(
-        "Spoken commands are available here, using the speech recognition built into "
-        "Windows. Type listen to start. Nothing listens until you do, the microphone is "
-        "announced when it opens, and saying stop listening closes it at once."
+        "Spoken commands are available here. Type listen to start. Nothing listens "
+        "until you do, the microphone is announced when it opens, and saying stop "
+        "listening closes it at once."
     )
 
 

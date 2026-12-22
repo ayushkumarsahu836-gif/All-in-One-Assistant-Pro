@@ -4,6 +4,40 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.6.7 - 2026-12-22
+
+### Fixed
+
+- `wifi` typed on its own reports the network. It used to answer only
+  `wifi on` or `wifi off`, while the network report had `wifi` as a second name
+  that could never be reached, because an exact command name beats an alias. The
+  one command now does both: alone it tells you the address and the Wi-Fi name,
+  and with `on` or `off` it switches the adapter as before. The network report
+  keeps its other short name, `net`.
+- `setup` reaches the setup command again. The settings screen had claimed
+  `setup` as a second name too, and the exact name won, so the setup command
+  could not be reached by the word most people use for it. The settings screen
+  keeps `menu` and `configure`.
+- `use` accepts the model names `models` lists. The Gemini names are documented
+  by Gemini itself but have no requirements row here, so `use` called them
+  unknown and their route line said there was no route. They are accepted now,
+  routed to Gemini, and their line names the provider that serves them.
+- `mic` and `listen` agree about the microphone. `mic` used to answer from the
+  Windows speech recogniser while `listen` needs the hearing engine or a speech
+  route, so on a Windows machine with neither, `mic` promised spoken commands
+  and `listen` refused, and the window opened the microphone and heard nothing.
+  All of them now ask one question, so the answer is the same everywhere.
+- The explanation for the setting `ai_base_url` was filed under `ai_endpoint`,
+  which is not a setting, so the settings listing printed a blank line for it.
+- The README now matches the app: the settings screen item number, the real
+  number of automated tests, the four voice models that are implemented but have
+  never been run here, and a summary line that had lost its words.
+
+### Added
+
+- Eighteen tests that name these defects one by one, including one that fails if
+  any alias is ever hidden behind a command of the same name again.
+
 ## 6.6.6 - 2026-12-22
 
 ### Fixed

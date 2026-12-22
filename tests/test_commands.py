@@ -269,21 +269,22 @@ class VoiceCommandTests(unittest.TestCase):
         self.assertFalse(result.ok)
         self.assertIn("turned off", result.text)
 
-    def test_mic_points_at_listen_where_recognition_exists(self):
+    def test_mic_points_at_listen_where_the_engine_is_there(self):
         with tempfile.TemporaryDirectory() as tmp:
             context, _output, _scripted = make_context(tmp)
-            with mock.patch("assistant.listening.available", return_value=True):
+            with mock.patch("assistant.hearing.can_listen", return_value=True):
                 result = dispatch("mic", [], context)
         self.assertIn("Type listen to start", result.text)
         self.assertIn("Nothing listens until you do", result.text)
 
-    def test_mic_says_plainly_where_recognition_is_missing(self):
+    def test_mic_says_plainly_where_the_engine_is_missing(self):
         with tempfile.TemporaryDirectory() as tmp:
             context, _output, _scripted = make_context(tmp)
-            with mock.patch("assistant.listening.available", return_value=False):
+            with mock.patch("assistant.hearing.can_listen", return_value=False):
                 result = dispatch("mic", [], context)
-        self.assertIn("Windows speech recognition", result.text)
-        self.assertIn("not available here", result.text)
+        self.assertFalse(result.ok)
+        self.assertIn("Nothing is listening", result.text)
+        self.assertIn("hearing engine", result.text)
 
     def test_update_says_nothing_happens_without_a_yes(self):
         with tempfile.TemporaryDirectory() as tmp:

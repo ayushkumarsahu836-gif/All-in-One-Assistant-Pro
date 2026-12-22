@@ -753,7 +753,8 @@ def cmd_use(ctx, args):
         which = str(ctx.config.get("model_weight") or "light")
     if named:
         key = named.lower()
-        listed = [name for name, _line in catalog.DOCUMENTED.get("openrouter", [])]
+        listed = [str(name).lower() for entries in catalog.DOCUMENTED.values()
+                  for name, _line in entries]
         if key not in catalog.REQUIREMENTS and key not in listed:
             return fail("That model is not in the table. Type models to see every name.")
         which = catalog.weight_of(key)

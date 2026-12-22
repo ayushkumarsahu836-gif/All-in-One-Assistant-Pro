@@ -382,6 +382,24 @@ def host_of(key: str) -> str:
     return HOSTS.get((key or "").strip().lower(), "")
 
 
+def documented_provider(key: str) -> str:
+    """The provider whose own list carries this name, or "" when none does.
+
+    Some names a provider serves are documented here without a requirements
+    row, such as the Gemini models. They are still real: the provider serves
+    them, so `use` and the route line must accept them instead of calling them
+    unknown.
+    """
+    lowered = (key or "").strip().lower()
+    if not lowered:
+        return ""
+    for provider, entries in DOCUMENTED.items():
+        for name, _line in entries:
+            if str(name).strip().lower() == lowered:
+                return provider
+    return ""
+
+
 def api_route_for(key: str) -> Tuple[str, str]:
     """The provider and its own name for this model, or ("", "") when none serves it.
 
@@ -394,7 +412,13 @@ def api_route_for(key: str) -> Tuple[str, str]:
         return "", ""
     if "/" in name and host_of(name) == "openrouter":
         return "openrouter", name
-    return LOCAL_API.get(name, ("", ""))
+    known = LOCAL_API.get(name)
+    if known:
+        return known
+    provider = documented_provider(name)
+    if provider in ("gemini", "openai", "github"):
+        return provider, name
+    return "", ""
 
 
 def local_copy(key: str) -> str:
@@ -498,6 +522,10 @@ def requirement_line(name: str) -> str:
             if provider:
                 line += " Provider: " + provider + "."
             return line
+    provider = documented_provider(name)
+    if provider:
+        return ("This name comes from " + provider + "'s own list, so it is served by "
+                + provider + ". Its memory and disk needs are not listed here.")
     return ("Its requirements are not listed here, so treat them as unknown rather than "
             "guessing. It needs a provider that serves it.")
 

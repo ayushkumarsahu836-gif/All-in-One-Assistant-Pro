@@ -683,7 +683,7 @@ if AVAILABLE:
             self.update_ready.connect(self.finish_update)
             self.update_failed.connect(self.update_went_wrong)
             self._update_thread = None
-            if (listening.available()
+            if (hearing.can_listen(context.config)
                     and bool(context.config.get("microphone_enabled", True))
                     and bool(context.config.get("listen_on_start", True))):
                 self.start_listening()

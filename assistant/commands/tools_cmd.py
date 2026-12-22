@@ -382,7 +382,7 @@ def wifi_state() -> Optional[str]:
     "Says whether this computer is on a network, its address, and the Wi-Fi name.",
     "network",
     category="system",
-    aliases=("wifi", "net"),
+    aliases=("net",),
 )
 def cmd_network(ctx, args):
     address = winutil.local_ip()

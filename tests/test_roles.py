@@ -318,7 +318,7 @@ class ListenTests(unittest.TestCase):
     def test_the_old_mic_command_points_at_listen(self):
         with tempfile.TemporaryDirectory() as tmp:
             context, _output, _scripted = make_context(tmp)
-            with mock.patch.object(listening, "available", return_value=True):
+            with mock.patch("assistant.hearing.can_listen", return_value=True):
                 result = dispatch("mic", [], context)
         self.assertIn("Type listen to start", result.text)
 

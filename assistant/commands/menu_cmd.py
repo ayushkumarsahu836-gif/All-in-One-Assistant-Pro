@@ -295,13 +295,13 @@ def _choose_role(ctx) -> str:
 
 def _toggle_microphone(ctx) -> str:
     """The microphone switch the user controls himself."""
-    from .. import listening
+    from .. import hearing
 
     if ctx.config.get("microphone_enabled"):
         message = _save(ctx, "microphone_enabled", False)
         return ("The microphone is off. It will not open, even when the window opens, "
                 "until you switch it back on. " + message)
-    if not listening.available():
+    if not hearing.can_listen(ctx.config):
         return ("Speech recognition is not available on this machine, so the microphone cannot "
                 "be used yet, and nothing was changed. Installing the speech package makes it "
                 "possible, and this switch then turns it on.")
@@ -370,7 +370,7 @@ def _read_everything(ctx) -> str:
     "Opens the settings screen: numbered choices, spoken prompts, keyboard only.",
     "menu",
     category="settings",
-    aliases=("setup", "configure"),
+    aliases=("configure",),
     example="menu",
 )
 def cmd_menu(ctx, args):

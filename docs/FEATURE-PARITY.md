@@ -4,7 +4,7 @@ Every option and feature in this app must exist in the app on every
 operating system: Windows, macOS, Linux and Android. Only the
 architecture, the structure and the code differ; what a person can do
 must not. This file is that list, generated from the Windows app at
-version 6.6.6 by `tools/make_parity.py`, so it is never a
+version 6.6.7 by `tools/make_parity.py`, so it is never a
 description of an older build.
 
 A platform app is at parity when every command below exists there with
@@ -129,7 +129,7 @@ words may be adapted to the platform; the outcomes may not.
 - `apikey` - Opens the page where the chosen provider makes API keys, and says how to set one.
   Aliases: keypage, getkey.
 - `menu` - Opens the settings screen: numbered choices, spoken prompts, keyboard only.
-  Aliases: setup, configure.
+  Aliases: configure.
   Example: `menu`.
 - `preview [language or voice]` - Speaks a short sample in a voice, so it can be heard before it is chosen.
   Aliases: sample, hear.
@@ -170,7 +170,7 @@ words may be adapted to the platform; the outcomes may not.
 - `ip` - Shows this computer's address on the local network.
   Aliases: ipaddress.
 - `network` - Says whether this computer is on a network, its address, and the Wi-Fi name.
-  Aliases: wifi, net.
+  Aliases: net.
 - `processes` - Lists the programs using the most memory right now.
   Aliases: procs, running.
 - `sleep` - Puts the computer to sleep.

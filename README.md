@@ -23,7 +23,7 @@ that speak, files and folders, opening programs, calculations, the voice with
 twenty-one engines, one of them with a key of your own, and no key for the rest, a name of your own choosing, one question about
 what you mostly do that changes how answers are written, spoken commands through
 Windows' own speech recognition, a settings screen, an installer that asks before
-it runs, skills you install with one yes, and `ask` with any of five model
+it runs, skills you install with one yes, and `ask` with the models of
 eight providers - with eight safe commands a model may run and nothing else. It also
 keeps working when the model does not.
 
@@ -48,6 +48,11 @@ with every app that is not in the Play Store.
 has been proven about it.
 
 ## What changed recently
+
+- **6.6.7** fixes ten defects the guide turned up: `wifi` and `setup` can be typed
+  again, `use` accepts the model names `models` lists, `mic` and `listen` agree about
+  the microphone, one setting lost its explanation, and four README lines now match
+  the app.
 
 - **6.6.6** gives the update button the file for the machine it runs on: the
   Windows setup, the macOS build, the Linux build or the phone's APK, never the
@@ -247,7 +252,7 @@ has been proven about it.
   engine, model, provider, its name, the role, check for updates, read every
   setting, close. The console stays as a fallback.
 
-- **4.3.0** put the update check on the settings screen as number 9 and on F8,
+- **4.3.0** put the update check on the settings screen, item 11 today, and on F8,
   and fixed F7, F9 and F10 never firing on Windows. **4.2.2** swept the documentation: the command count, a shortcut table with
   the typed command beside each key, this section, the model requirements and
   both routes, the OpenClaw bridge and connect flow, and 15 tests that check
@@ -327,7 +332,7 @@ Read this part before you trust the assistant with anything.
 
 ### Tested, and passing
 
-464 automated tests, run with Python 3.10.12 on Linux:
+814 automated tests, run with Python 3.10.12 on Linux:
 
 - the command registry: adding, aliases, duplicate protection, suggestions
 - the line parser, including Windows paths with backslashes and quoted words
@@ -407,7 +412,8 @@ run on Windows:
 - the **How to get the API** button opening a browser. The address it asks for
   is tested; whether a browser opens on Windows is not
 - the voice models marked not wired yet: Bark, StyleTTS2, MeloTTS and
-  Parler-TTS are named, not implemented
+  Parler-TTS are implemented in this code, but they have never been run here,
+  because their files are large and none of them is installed on this machine
 
 If one of these does not work, open an issue. Say the command you typed and
 the words you got back. That is enough to start.

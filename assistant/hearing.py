@@ -596,6 +596,16 @@ def microphone_present() -> bool:
     return True
 
 
+def can_listen(config) -> bool:
+    """Whether listen can actually hear anything on this machine.
+
+    Every place that offers the microphone asks this one question - the listen
+    command, the mic command, the settings switch and the window - so none of
+    them can promise listening while another says the engine is missing.
+    """
+    return engine_present() or bool(api_ready(config)[0])
+
+
 def engine_missing_message() -> str:
     """Why the engine is not here, in plain words, with what to do instead."""
     if not engine_present():
