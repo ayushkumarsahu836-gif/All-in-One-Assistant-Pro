@@ -33,6 +33,10 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **6.5.8** puts OpenRouter in the catalog with the models it really has,
+  including six that cost nothing, and replaces a Gemma model OpenRouter has
+  dropped with one it has and gives away.
+
 - **6.5.7** makes the message shown when a downloaded model will not run say
   what to do, in the same words the settings screen uses.
 

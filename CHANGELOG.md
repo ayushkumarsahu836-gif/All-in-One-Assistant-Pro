@@ -4,6 +4,23 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.5.8 - 2026-12-22
+
+### Added
+
+- OpenRouter is in the catalog with the models it actually has today, including
+  the ones that cost nothing: `openrouter/free`, `z-ai/glm-5.3:free`,
+  `nvidia/nemotron-3.5-lightning:free`, `google/gemma-4-31b-it:free`,
+  `google/gemma-4-26b-a4b-it:free` and `liquid/lfm-3-1.7b:free`, each routed to
+  OpenRouter. `models` still asks OpenRouter for its own list when a key is set.
+
+### Fixed
+
+- The OpenRouter setup line no longer names a model OpenRouter has dropped.
+  `google/gemma-2-9b-it` is not in its list any more; the line now points at
+  `google/gemma-4-31b-it:free`, which is there and costs nothing. The same name
+  is corrected in the menu.
+
 ## 6.5.7 - 2026-12-22
 
 ### Fixed

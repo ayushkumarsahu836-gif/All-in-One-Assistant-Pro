@@ -234,7 +234,7 @@ def _choose_provider(ctx) -> str:
         lines.append("  " + str(index) + ". " + name + ": " + ai.PROVIDERS[name])
     lines.append("The key is kept in the settings file and shown only masked.")
     lines.append("Model names: Llama (meta-llama/llama-3.1-70b-instruct at OpenRouter), "
-                 "Gemma (google/gemma-2-9b-it), Gemini (gemini-flash-latest), "
+                 "Gemma (google/gemma-4-31b-it:free), Gemini (gemini-flash-latest), "
                  "Claude (claude-sonnet-4-5 at Anthropic).")
     lines.append("For the page where that provider's key is made, type apikey.")
     ctx.emit("\n".join(lines))

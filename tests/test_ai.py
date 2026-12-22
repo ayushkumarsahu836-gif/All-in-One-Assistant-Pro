@@ -1222,6 +1222,22 @@ class LightOrHeavyTests(unittest.TestCase):
             if "local" in str(entry[3]) and catalog.host_of(key):
                 self.assertEqual(catalog.how_it_runs(key), catalog.RUNS_BOTH, key)
 
+    def test_every_listed_openrouter_model_is_routed_to_openrouter(self):
+        from assistant import catalog
+
+        for name, _line in catalog.DOCUMENTED["openrouter"]:
+            self.assertEqual(catalog.host_of(name), "openrouter", name)
+            self.assertIn("/", name, name + " is not an OpenRouter model id")
+
+    def test_a_free_openrouter_model_is_named_as_free(self):
+        from assistant import catalog
+
+        free = [name for name, _line in catalog.DOCUMENTED["openrouter"]
+                if name.endswith(":free")]
+        self.assertGreaterEqual(len(free), 4)
+        for name in free:
+            self.assertTrue(name.endswith(":free"), name)
+
     def test_every_listed_gemini_model_is_routed_to_gemini(self):
         from assistant import catalog
 

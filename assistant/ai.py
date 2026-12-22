@@ -113,7 +113,8 @@ SETUP = {
     "openrouter": (
         "Make a key at https://openrouter.ai/keys, then: settings set ai_key YOUR_KEY, "
         "then a model such as: settings set ai_model meta-llama/llama-3.1-70b-instruct. "
-        "OpenRouter also carries Google's Gemma, for example google/gemma-2-9b-it."
+        "OpenRouter also carries Google's Gemma, for example google/gemma-4-31b-it:free, "
+        "which costs nothing."
     ),
     "gemini": (
         "Make a key at https://aistudio.google.com/apikey, then: settings set ai_key YOUR_KEY, "
