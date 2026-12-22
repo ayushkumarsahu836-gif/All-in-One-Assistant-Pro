@@ -73,6 +73,18 @@ def listen_once(recognizer: Optional[Callable[[float], str]] = None,
         return ""
 
 
+#: What counts as a yes when a doubtful phrase is read back. Only an answer
+#: that plainly means yes runs the command.
+YES_WORDS = {"yes", "yeah", "y", "yes please", "run it", "do it", "that is right",
+             "correct", "right"}
+
+
+def is_yes(text: str) -> bool:
+    """Whether an answer to the read-back question means yes."""
+    said = " ".join((text or "").lower().split()).strip(" .!?,")
+    return said in YES_WORDS
+
+
 def is_stop(text: str) -> bool:
     """Whether a phrase means stop listening."""
     said = " ".join((text or "").lower().split())

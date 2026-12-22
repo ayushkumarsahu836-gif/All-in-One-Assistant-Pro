@@ -171,6 +171,24 @@ def hears_in_turn(phrases):
     return mock.patch.object(hearing, "hear", side_effect=answer), mock.patch.object(
         hearing, "engine_present", return_value=True)
 
+def hears_doubtfully(phrases):
+    """Patch the hearing engine so every attempt comes back unsure."""
+    from assistant import hearing
+
+    said = iter(phrases)
+
+    def answer(_config, seconds=None):
+        try:
+            words = next(said)
+        except StopIteration:
+            words = "stop"
+        return hearing.Hearing(text=words, engine=hearing.ENGINE_LOCAL, confidence=0.2,
+                               level=40)
+
+    return mock.patch.object(hearing, "hear", side_effect=answer), mock.patch.object(
+        hearing, "engine_present", return_value=True)
+
+
 class ListenTests(unittest.TestCase):
     def test_the_windows_recogniser_is_not_used_for_listening(self):
         from assistant import hearing
@@ -208,6 +226,55 @@ class ListenTests(unittest.TestCase):
         self.assertIn("I heard: what is the time", joined)
         self.assertIn("The microphone is closed", joined)
         self.assertTrue(result.ok)
+
+    def test_a_doubtful_phrase_is_read_back_and_not_run(self):
+        from assistant import hearing
+
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, scripted = make_context(tmp)
+            hears, present = hears_doubtfully(["timer 2 minutes tea", "stop"])
+            with hears, present:
+                result = dispatch("listen", [], context)
+            running = context.timers.active()
+            context.timers.cancel_all()
+        joined = "\n".join(output)
+        self.assertIn("not sure of that one", joined)
+        self.assertIn("nothing has run", joined)
+        self.assertEqual(scripted.prompts, ["Run it? "])
+        self.assertEqual(running, [], "a doubtful phrase must not start a timer")
+        self.assertTrue(result.ok)
+
+    def test_a_doubtful_phrase_runs_when_the_answer_is_yes(self):
+        from assistant import hearing
+
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp, answers=["yes"])
+            hears, present = hears_doubtfully(["timer 2 minutes tea", "stop"])
+            with hears, present:
+                result = dispatch("listen", [], context)
+            running = context.timers.active()
+            context.timers.cancel_all()
+        joined = "\n".join(output)
+        self.assertIn("not sure of that one", joined)
+        self.assertIn("Timer 1 set for 2 minutes", joined)
+        self.assertEqual(len(running), 1)
+        self.assertTrue(result.ok)
+
+    def test_a_confident_phrase_is_not_questioned(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, scripted = make_context(tmp)
+            hears, present = hears_in_turn(["timers", "stop"])
+            with hears, present:
+                result = dispatch("listen", [], context)
+        self.assertNotIn("not sure of that one", "\n".join(output))
+        self.assertEqual(scripted.prompts, [])
+        self.assertTrue(result.ok)
+
+    def test_the_yes_words_are_the_plain_ones(self):
+        for phrase in ("yes", "Yes", "y", "run it", "do it", "that is right"):
+            self.assertTrue(listening.is_yes(phrase), phrase)
+        for phrase in ("", "no", "stop", "yes no", "maybe", "correct that"):
+            self.assertFalse(listening.is_yes(phrase), phrase)
 
     def test_a_phrase_that_means_stop_is_recognised(self):
         for phrase in ("stop", "Stop listening", "that is enough", "close the microphone"):

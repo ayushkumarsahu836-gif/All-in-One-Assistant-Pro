@@ -118,6 +118,16 @@ def cmd_listen(ctx, args):
         ctx.speaker.say(listening.describe_step("heard", heard))
         if listening.is_stop(heard):
             break
+        if attempt.unsure:
+            # The engine was not sure of that phrase. It is read back and asked
+            # about, exactly as the window does, and nothing runs until the
+            # person says yes. This is the path a screen reader user takes.
+            question = ("I heard \"" + heard + "\" and I am not sure of that one, so "
+                        "nothing has run. Say yes to run it, or say it again.")
+            ctx.emit(question)
+            if not listening.is_yes(ctx.ask("Run it? ")):
+                ctx.emit(listening.describe_step("nothing"))
+                continue
         try:
             name, rest, raw = parse_line(heard)
             if not name:
