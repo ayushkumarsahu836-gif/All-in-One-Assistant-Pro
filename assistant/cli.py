@@ -227,6 +227,27 @@ def set_window_title(config) -> None:
         return None
 
 
+#: The one-shot commands that read the timer file. They need it picked up first,
+#: or they answer about a list that has not been loaded yet.
+TIMER_FILE_COMMANDS = ("timers", "canceltimer")
+
+
+def restore_timers(context: Context) -> List[str]:
+    """Pick up the timers written down last time, and say which ones finished.
+
+    The loop does this when it starts. A one-shot run does it for the commands
+    that read the timer file, so `timers` and `canceltimer` on the command line
+    answer about the timers that are really running.
+    """
+    messages = []
+    for number, label, _ends_at in context.timers.restore():
+        message = "Timer " + str(number) + " finished while the assistant was closed"
+        if label:
+            message += ": " + label
+        messages.append(message + ".")
+    return messages
+
+
 def run_loop(context: Context, prompt: str = "") -> int:
     if not prompt:
         prompt = roles.prompt_of(context.config)
@@ -235,11 +256,8 @@ def run_loop(context: Context, prompt: str = "") -> int:
     greeting = roles.greeting(context.config) if customised else GREETING
     context.out(greeting)
     context.speaker.say(greeting)
-    for number, label, _ends_at in context.timers.restore():
-        message = "Timer " + str(number) + " finished while the assistant was closed"
-        if label:
-            message += ": " + label
-        context.emit(message + ".")
+    for message in restore_timers(context):
+        context.emit(message)
     last_interrupt = 0.0
     last_answer = ""
     while True:
@@ -357,6 +375,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     words = [word for word in arguments.command if word]
     if words:
         name, args = resolve(words[0], words[1:], " ".join(words), context)
+        chosen = registry.get(name)
+        if chosen is not None and chosen.name in TIMER_FILE_COMMANDS:
+            for message in restore_timers(context):
+                context.emit(message)
         result = dispatch(name, args, context)
         if result.text:
             print(result.text)
