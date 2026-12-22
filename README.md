@@ -49,6 +49,9 @@ has been proven about it.
 
 ## What changed recently
 
+- **6.6.1** keeps the build green while the Android workflow file cannot be
+  pushed from here: the APK is attached to the release as an asset instead.
+
 - **6.6.0** brings the assistant to Android as a real Kotlin and Compose app that
   carries the same `assistant` package as the desktop, with every screen built
   for TalkBack and Jieshuo, a model picker that offers both routes, and an honest

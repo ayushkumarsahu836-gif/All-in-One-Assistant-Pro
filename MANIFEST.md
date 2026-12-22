@@ -6,12 +6,12 @@ Regenerate this list with `python tools/make_manifest.py`.
 ## Top level
 
 - .gitignore (22 lines, 236 bytes): Files Git must never upload: caches, build output, and the settings the assistant writes.
-- CHANGELOG.md (1540 lines, 72614 bytes): What changed in each version.
+- CHANGELOG.md (1550 lines, 73025 bytes): What changed in each version.
 - CONTRIBUTING.md (99 lines, 3578 bytes): The rules for changes, and how to add a command.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
-- MANIFEST.md (178 lines, 11307 bytes): This file list.
+- MANIFEST.md (164 lines, 10626 bytes): This file list.
 - PRIVACY.md (78 lines, 3470 bytes)
-- README.md (2581 lines, 109551 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
+- README.md (2584 lines, 109704 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
 - ROADMAP.md (119 lines, 6963 bytes)
 - SECURITY.md (45 lines, 1911 bytes)
 - build_exe.bat (53 lines, 1300 bytes): Builds All-in-One-Assistant-Pro.exe with PyInstaller on Windows.
@@ -25,7 +25,6 @@ Regenerate this list with `python tools/make_manifest.py`.
 - .github/ISSUE_TEMPLATE/bug_report.md (30 lines, 738 bytes)
 - .github/ISSUE_TEMPLATE/feature_request.md (18 lines, 458 bytes)
 - .github/pull_request_template.md (14 lines, 404 bytes)
-- .github/workflows/build-android.yml (88 lines, 2857 bytes)
 - .github/workflows/build-installer.yml (357 lines, 14307 bytes): Builds the exe and the installer on Windows, and attaches it to a release.
 
 ## android/
@@ -107,7 +106,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - docs/ANDROID.md (112 lines, 5505 bytes)
 - docs/API-SETUP.md (162 lines, 8074 bytes)
 - docs/COMMANDS.md (1003 lines, 25701 bytes): Every command with its usage line, generated from the code.
-- docs/FEATURE-PARITY.md (266 lines, 12792 bytes)
+- docs/FEATURE-PARITY.md (266 lines, 12791 bytes)
 - docs/INSTALLER.md (117 lines, 5167 bytes): How the Windows installer is built, and the one manual step.
 - docs/PUSH-TO-GITHUB.md (96 lines, 3553 bytes): How to publish the project on GitHub, with the keyboard.
 - docs/README.md (35 lines, 1590 bytes)
@@ -125,7 +124,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/__init__.py (1 lines, 49 bytes): Marks the tests folder as a package.
 - tests/helpers.py (79 lines, 2562 bytes): Shared test tools: a recording voice and scripted keyboard input.
 - tests/test_ai.py (1485 lines, 67572 bytes): Tests for the local AI layer, against a server of their own.
-- tests/test_android.py (188 lines, 7901 bytes)
+- tests/test_android.py (196 lines, 8448 bytes)
 - tests/test_cli.py (160 lines, 6218 bytes): Tests for the command loop and the one-command mode.
 - tests/test_commands.py (497 lines, 22662 bytes): Runs every command, and checks every safety gate.
 - tests/test_config.py (141 lines, 5506 bytes): Tests for settings and notes.
@@ -162,4 +161,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_manifest.py (134 lines, 7682 bytes): Rebuilds this file.
 - tools/make_parity.py (91 lines, 3763 bytes)
 
-Total: 135 files, 30354 lines.
+Total: 134 files, 30273 lines.
