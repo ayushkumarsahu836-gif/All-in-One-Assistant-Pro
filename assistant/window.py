@@ -684,6 +684,7 @@ if AVAILABLE:
             self.update_ready.connect(self.finish_update)
             self.update_failed.connect(self.update_went_wrong)
             self._update_thread = None
+            self._announced = set()
             if (hearing.can_listen(context.config)
                     and bool(context.config.get("microphone_enabled", True))
                     and bool(context.config.get("listen_on_start", True))):
@@ -1108,26 +1109,28 @@ if AVAILABLE:
                     return
             super().keyPressEvent(event)
 
+        def _update_progress(self, written: int, expected: int) -> None:
+            """Say how far the download has got, at quarters, so nobody is guessing."""
+            if not expected:
+                return
+            percent = int(written * 100 / expected)
+            for step in (25, 50, 75):
+                if percent >= step and step not in self._announced:
+                    self._announced.add(step)
+                    self.hearing_said.emit("Downloading the update, " + str(step) + " percent.")
+
         def _fetch_update(self) -> None:
-            """Background thread: fetch this computer's file and check its size."""
+            """Background thread: download this computer's file and install it."""
             try:
                 tag, name, address, size = updates.file_for_this_machine()
-                folder = pathlib.Path(tempfile.mkdtemp(prefix="aio-update-"))
-                target = str(folder / name)
-                updates.download(address, target, size)
+                said = updates.apply_update(address, name, size, progress=self._update_progress)
             except Exception as exc:
                 self.update_failed.emit(str(exc))
                 return
-            self.update_ready.emit(target)
+            self.update_ready.emit(said)
 
-        def finish_update(self, setup_path: str) -> None:
-            """The setup file is here and complete: run it, then close this copy."""
-            try:
-                said = updates.install(setup_path)
-            except Exception as exc:
-                QMessageBox.warning(self, "The update did not finish", str(exc))
-                self.say("The update did not finish: " + str(exc) + ". Nothing was replaced.")
-                return
+        def finish_update(self, said: str) -> None:
+            """The setup is running: say so, then close so it can replace this copy."""
             self.say(said)
             QTimer.singleShot(1500, self.close)
 

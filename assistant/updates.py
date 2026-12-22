@@ -12,6 +12,7 @@ import os
 import platform as platform_module
 import re
 import sys
+import tempfile
 import urllib.error
 import urllib.request
 from typing import Any, Callable, Optional, Tuple
@@ -338,8 +339,12 @@ def file_for_this_machine(fetch: Optional[Callable[[str], Any]] = None,
 
 
 def download(url: str, destination: str, expected_size: int = 0,
-             timeout: float = 120.0) -> str:
-    """Fetch the setup file to destination, and check it is all there."""
+             timeout: float = 120.0, progress: Optional[Callable[[int, int], None]] = None) -> str:
+    """Fetch the setup file to destination, and check it is all there.
+
+    progress is called with (bytes so far, bytes expected) as it goes, so the
+    window can say how far along it is instead of leaving the person guessing.
+    """
     import os
 
     request = urllib.request.Request(
@@ -355,6 +360,11 @@ def download(url: str, destination: str, expected_size: int = 0,
                     break
                 handle.write(chunk)
                 written += len(chunk)
+                if progress is not None:
+                    try:
+                        progress(written, expected_size)
+                    except Exception:
+                        pass
     except (urllib.error.URLError, OSError) as exc:
         try:
             os.remove(partial)
@@ -370,6 +380,70 @@ def download(url: str, destination: str, expected_size: int = 0,
                           + str(expected_size) + ", so it was thrown away")
     os.replace(partial, destination)
     return destination
+
+
+def restart_target() -> str:
+    """The program to start again after the update, or "" when there is none.
+
+    A packaged copy knows the file it was started from, and that is the file the
+    setup replaces, so that is the one to start again. A copy run from source
+    has nothing to restart, and says so rather than pretending.
+    """
+    if getattr(sys, "frozen", False):
+        return str(sys.executable or "")
+    return ""
+
+
+def apply_update(url: str, name: str, size: int = 0,
+                 progress: Optional[Callable[[int, int], None]] = None,
+                 launcher: Optional[Callable[[str], None]] = None,
+                 downloader: Optional[Callable[..., str]] = None) -> str:
+    """Download, check, install without a question, and come back on the new copy.
+
+    The setup runs with its silent switches, waits for this copy to close, and
+    then starts the new copy again, so the person ends up back in the app on the
+    new version. Every failure is one short sentence saying which step failed.
+    """
+    if not can_install_here():
+        which = PLATFORM_NAMES[this_platform()]
+        raise UpdateError("this is the " + which + " copy, and it updates from the "
+                          "release page instead of installing over itself")
+    again = restart_target()
+    if not again:
+        raise UpdateError("this copy was not started from the installed program, so it "
+                          "cannot start the new one again")
+    folder = tempfile.mkdtemp(prefix="aio-update-")
+    target = os.path.join(folder, name or "setup.exe")
+    fetch = downloader or download
+    try:
+        fetch(url, target, size, progress=progress)
+    except UpdateError:
+        raise
+    except Exception as exc:
+        raise UpdateError("the download failed: " + str(exc)) from None
+    if not os.path.exists(target):
+        raise UpdateError("the download failed: the file was not written")
+    command = ('"' + target + '" /SILENT /CLOSEAPPLICATIONS /NORESTART & '
+               'start "" "' + again + '"')
+    runner = launcher or _launch_detached
+    try:
+        runner(command)
+    except Exception as exc:
+        raise UpdateError("the install could not start: " + str(exc)) from None
+    return ("The update is installing now, and the app will come back on the new "
+            "version by itself.")
+
+
+def _launch_detached(command: str) -> None:
+    """Start the setup so it outlives this copy, then come back on the new one."""
+    import subprocess
+
+    flags = 0
+    if sys.platform.startswith("win"):
+        flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(
+            subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    proc.popen(["cmd", "/c", command] if sys.platform.startswith("win") else ["sh", "-c", command],
+               creationflags=flags)
 
 
 def install(setup_path: str) -> str:

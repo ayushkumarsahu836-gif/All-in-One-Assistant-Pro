@@ -1,0 +1,160 @@
+"""The way it speaks: title, greeting, acknowledgement, completion, news, update."""
+import tempfile
+import unittest
+from datetime import datetime
+from unittest import mock
+
+from assistant import news, roles, style, updates
+from assistant.cli import dispatch, run_line
+from tests.helpers import make_context
+
+
+class TitleAndGreetingTests(unittest.TestCase):
+    def test_the_title_follows_the_gender_setting(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context = make_context(tmp)[0]
+            self.assertEqual(style.title_for(context.config), "sir")
+            context.config.set("assistant_gender", "female")
+            self.assertEqual(style.title_for(context.config), "ma'am")
+
+    def test_the_greeting_follows_the_clock(self):
+        morning = datetime(2026, 12, 22, 7, 0)
+        evening = datetime(2026, 12, 22, 21, 0)
+        self.assertTrue(style.part_of_day(morning).startswith("Good morning"))
+        self.assertTrue(style.part_of_day(evening).startswith("Good evening"))
+
+    def test_the_startup_greeting_uses_the_clock_and_the_title(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context = make_context(tmp)[0]
+            said = roles.greeting(context.config)
+        self.assertIn("Good ", said)
+        self.assertIn("sir", said)
+        self.assertIn(roles.name_of(context.config), said)
+
+    def test_the_acknowledgement_is_one_short_line(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context = make_context(tmp)[0]
+            said = style.acknowledge(context.config, "opening Notepad")
+        self.assertEqual(said, "OK sir, opening Notepad.")
+
+    def test_the_completion_line_is_one_short_line(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context = make_context(tmp)[0]
+            self.assertEqual(style.completed(context.config), "Task completed, sir.")
+
+
+class IntroductionTests(unittest.TestCase):
+    def test_the_introduction_names_it_and_says_what_it_does(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context = make_context(tmp)[0]
+            said = dispatch("intro", [], context).text
+        self.assertIn(roles.name_of(context.config), said)
+        self.assertIn("assistant", said.lower())
+        self.assertLessEqual(len(said.split(".")), 4)
+
+
+class NewsTests(unittest.TestCase):
+    FEED = ("<rss><channel>"
+            "<item><title>First headline - Source</title></item>"
+            "<item><title>Second headline - Source</title></item>"
+            "</channel></rss>")
+
+    def test_headlines_drop_the_source_suffix(self):
+        titles = news.headlines(reader=lambda url: self.FEED, count=2)
+        self.assertEqual(titles, ["First headline", "Second headline"])
+
+    def test_news_is_off_until_he_turns_it_on(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context = make_context(tmp)[0]
+            said = dispatch("news", [], context).text
+        self.assertIn("News is off", said)
+        self.assertIn("news_enabled", said)
+
+    def test_when_it_is_on_it_reads_headlines(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context = make_context(tmp)[0]
+            context.config.set("news_enabled", True)
+            with mock.patch.object(news, "say", return_value="Headlines. One. Two."):
+                said = dispatch("news", [], context).text
+        self.assertIn("Headlines", said)
+
+    def test_a_feed_that_fails_says_so(self):
+        def broken(url):
+            raise news.NewsError("the network could not be reached")
+
+        with self.assertRaises(news.NewsError):
+            news.headlines(reader=broken)
+
+
+class SelfUpdateTests(unittest.TestCase):
+    """The whole update: download, check, install silently, come back."""
+
+    def setUp(self):
+        self.downloaded = {}
+
+    def downloader(self, url, target, size=0, progress=None):
+        with open(target, "wb") as handle:
+            handle.write(b"x" * 100)
+        self.downloaded["url"] = url
+        if progress:
+            progress(50, 100)
+            progress(100, 100)
+        return target
+
+    def test_it_downloads_then_starts_the_installer_and_the_new_copy(self):
+        launched = {}
+        with mock.patch.object(updates, "can_install_here", return_value=True), \
+             mock.patch.object(updates, "restart_target", return_value="C:/App/app.exe"):
+            said = updates.apply_update("https://x/setup.exe", "setup.exe", 100,
+                                        launcher=lambda command: launched.setdefault("c", command),
+                                        downloader=self.downloader)
+        self.assertIn("installing", said)
+        command = launched["c"]
+        self.assertIn("/SILENT", command)
+        self.assertIn("/CLOSEAPPLICATIONS", command)
+        self.assertIn("C:/App/app.exe", command)
+
+    def test_progress_reaches_the_window(self):
+        seen = []
+        with mock.patch.object(updates, "can_install_here", return_value=True), \
+             mock.patch.object(updates, "restart_target", return_value="C:/App/app.exe"):
+            updates.apply_update("https://x/setup.exe", "setup.exe", 100,
+                                 launcher=lambda command: None,
+                                 progress=lambda done, total: seen.append((done, total)),
+                                 downloader=self.downloader)
+        self.assertIn((50, 100), seen)
+        self.assertIn((100, 100), seen)
+
+    def test_a_copy_that_cannot_restart_says_so_instead(self):
+        with mock.patch.object(updates, "can_install_here", return_value=True), \
+             mock.patch.object(updates, "restart_target", return_value=""):
+            with self.assertRaises(updates.UpdateError) as caught:
+                updates.apply_update("https://x/setup.exe", "setup.exe", 100,
+                                     downloader=self.downloader)
+        self.assertIn("cannot start the new one again", str(caught.exception))
+
+    def test_a_download_that_fails_says_which_step_failed(self):
+        def broken(url, target, size=0, progress=None):
+            raise updates.UpdateError("the download did not finish: no network")
+
+        with mock.patch.object(updates, "can_install_here", return_value=True), \
+             mock.patch.object(updates, "restart_target", return_value="C:/App/app.exe"):
+            with self.assertRaises(updates.UpdateError) as caught:
+                updates.apply_update("https://x/setup.exe", "setup.exe", 100,
+                                     downloader=broken)
+        self.assertIn("download", str(caught.exception))
+
+    def test_an_install_that_cannot_start_says_so(self):
+        def boom(command):
+            raise OSError("no permission")
+
+        with mock.patch.object(updates, "can_install_here", return_value=True), \
+             mock.patch.object(updates, "restart_target", return_value="C:/App/app.exe"):
+            with self.assertRaises(updates.UpdateError) as caught:
+                updates.apply_update("https://x/setup.exe", "setup.exe", 100,
+                                     launcher=boom, downloader=self.downloader)
+        self.assertIn("could not start", str(caught.exception))
+
+
+if __name__ == "__main__":
+    unittest.main()

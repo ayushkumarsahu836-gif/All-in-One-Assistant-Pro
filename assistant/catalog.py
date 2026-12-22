@@ -118,6 +118,9 @@ DOCUMENTED = {
         ("mistralai/mistral-7b-instruct-v0.3", "Mistral served by NVIDIA, documented by NVIDIA"),
     ],
     "ollama": [
+        ("llama3.2:1b", "the smallest Llama, about 1 GB, documented by Ollama"),
+        ("qwen2.5:0.5b", "the smallest Qwen, about 400 MB, documented by Ollama"),
+        ("gemma2:2b", "a small Gemma, about 2 GB, documented by Ollama"),
         ("gemma4:12b", "Google's Gemma 4, 12B, the size most laptops can run"),
         ("gemma4:26b-a4b", "Gemma 4 mixture of experts, 26B total with 4B active"),
     ],

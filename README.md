@@ -49,6 +49,10 @@ has been proven about it.
 
 ## What changed recently
 
+- **6.6.9** makes it silent while it listens, updates itself from inside the app,
+  greets him by the clock, calls him sir or ma'am, reads a few headlines on request,
+  introduces itself, and lists three small local models.
+
 - **6.6.8** makes the assistant silent while it listens, opens File Explorer, adds a
   real `weather` command, and adds Cohere and NVIDIA as providers with their models.
 
@@ -997,6 +1001,52 @@ always printed.
   Chooses where the model runs and sets it up: a small one here, or a provider with a key.
   Also: `firstrun`, `getstarted`
 
+### Ai
+
+- `aimodel`
+  Shows which provider and model the assistant would use, and whether the key is set.
+  Also: `aistatus`, `provider`
+
+- `ask <question>`
+  Asks the model you chose, and speaks the answer.
+  Also: `question`, `poocho`
+
+- `chat <message> | chat clear`
+  Talks with the model, remembering the conversation: chat how do I ...
+  Also: `talk`, `baat`
+
+- `code <what the code should do>`
+  Asks the model for code, shows it, and offers to save it to a file. It is never run.
+  Also: `writecode`, `generate`
+
+- `download [model name]`
+  Downloads a model, sets it up by itself, and says whether it answers.
+  Also: `downloadmodel`, `getmodel`
+
+- `keys`
+  Lists, for each provider, the page a key comes from, what it costs, and whether the model runs remotely or here.
+  Also: `keypages`, `wherekeys`
+
+- `model`
+  Says which provider and model would answer, and whether that name was confirmed live or only read in the docs.
+  Also: `whichmodel`, `currentmodel`
+
+- `models`
+  Lists what each model is for: the generation models from the provider, and the speech models on this machine.
+  Also: `aimodels`, `llms`
+
+- `openclo [connect | ask <task> | channels | send <channel> <who> <text>]`
+  Checks OpenClaw, connects it, hands it a task, lists its channels, or sends a message.
+  Also: `openclaw`, `claw`
+
+- `pull <model name>`
+  Downloads a model onto this computer. Only for the local provider, and it asks first.
+  Also: `pullmodel`
+
+- `setup [again | ollama]`
+  Chooses where the model runs and sets it up: a small one here, or a provider with a key.
+  Also: `firstrun`, `getstarted`
+
 - `use [light | heavy | download | api] [model name]`
   Chooses a light model or a heavy one, and sends it where it can actually run.
   Also: `weight`, `pick`
@@ -1133,6 +1183,10 @@ always printed.
 - `apikey`
   Opens the page where the chosen provider makes API keys, and says how to set one.
   Also: `keypage`, `getkey`
+
+- `intro`
+  Says who it is and what it does, in two sentences.
+  Also: `introduce`, `whoareyou`, `yourself`
 
 - `menu`
   Opens the settings screen: numbered choices, spoken prompts, keyboard only.
@@ -1299,6 +1353,10 @@ always printed.
 
 ### Web
 
+- `news`
+  Reads a few headlines, when you have turned news on.
+  Also: `headlines`, `samachar`
+
 - `search <words>`
   Searches the web in your browser.
   Also: `google`, `dhundo`
@@ -1307,7 +1365,7 @@ always printed.
   Says the weather now, here or in a city you name.
   Also: `mausam`, `temperature`
 
-Total: 85 commands.
+Total: 87 commands.
 
 ## The window
 

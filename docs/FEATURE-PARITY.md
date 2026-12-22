@@ -4,14 +4,14 @@ Every option and feature in this app must exist in the app on every
 operating system: Windows, macOS, Linux and Android. Only the
 architecture, the structure and the code differ; what a person can do
 must not. This file is that list, generated from the Windows app at
-version 6.6.8 by `tools/make_parity.py`, so it is never a
+version 6.6.9 by `tools/make_parity.py`, so it is never a
 description of an older build.
 
 A platform app is at parity when every command below exists there with
 the same meaning, and every capability below behaves the same way. The
 words may be adapted to the platform; the outcomes may not.
 
-## Commands (85)
+## Commands (87)
 
 ### ai
 
@@ -128,6 +128,9 @@ words may be adapted to the platform; the outcomes may not.
 
 - `apikey` - Opens the page where the chosen provider makes API keys, and says how to set one.
   Aliases: keypage, getkey.
+- `intro` - Says who it is and what it does, in two sentences.
+  Aliases: introduce, whoareyou, yourself.
+  Example: `intro`.
 - `menu` - Opens the settings screen: numbered choices, spoken prompts, keyboard only.
   Aliases: configure.
   Example: `menu`.
@@ -235,6 +238,9 @@ words may be adapted to the platform; the outcomes may not.
   Aliases: vacommands.
 ### web
 
+- `news` - Reads a few headlines, when you have turned news on.
+  Aliases: headlines, samachar.
+  Example: `news`.
 - `search <words>` - Searches the web in your browser.
   Aliases: google, dhundo.
   Example: `search weather in Bhubaneswar`.

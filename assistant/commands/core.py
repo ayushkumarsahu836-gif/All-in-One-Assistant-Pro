@@ -99,7 +99,11 @@ def cmd_listen(ctx, args):
 
     empty = 0
     while True:
-        attempt = hearing.hear(ctx.config)
+        # The voice is off for as long as the microphone is open, so nothing is
+        # said over him; it comes back the moment the words are in.
+        from .. import dictation
+
+        attempt = dictation.listen_once(ctx)
         heard = attempt.text.strip() if attempt.ok else ""
         if attempt.error and not heard:
             ctx.emit(attempt.error)
@@ -584,3 +588,16 @@ def cmd_preview(ctx, args):
     ctx.speaker.say(sample)
     return ok("That was the voice in " + language + ". To keep it, choose it in the settings "
               "with menu, item 2, or in the window's settings, and it is saved with the rest.")
+
+@registry.command(
+    "intro",
+    "Says who it is and what it does, in two sentences.",
+    "intro",
+    category="settings",
+    aliases=("introduce", "whoareyou", "yourself"),
+    example="intro",
+)
+def cmd_intro(ctx, args):
+    from .. import style
+
+    return ok(style.introduction(ctx.config))

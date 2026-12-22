@@ -4,6 +4,37 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.6.9 - 2026-12-22
+
+### Fixed
+
+- Nothing is spoken while the microphone is open, including in the listening
+  loop that runs until he says stop: the voice is stopped and switched off for
+  each phrase, comes back only after the words are recognised, and only then
+  does anything get said.
+
+### Added
+
+- The app updates itself. One action downloads the file for this computer,
+  checks it, starts the setup with its silent switches and the close-and-restart
+  flags, and the app comes back on the new version by itself. While it
+  downloads it says how far it has got at a quarter, a half and three quarters,
+  so a screen reader user is never left guessing, and it says plainly which
+  step failed - the download, the install, or the restart - in one sentence.
+- It speaks to him the way he asked: "sir", or "ma'am" when the gender setting
+  is female. A short action gets one line before it happens, "OK sir, opening
+  Notepad.", and anything that took a moment gets "Task completed, sir." after
+  it, never during.
+- It greets him by itself at the start, by the clock: good morning, good
+  afternoon or good evening.
+- `intro` says who it is and what it does in two sentences.
+- `news` reads three short headlines, and is off until he turns it on with
+  `settings set news_enabled yes`.
+- The gender setting chooses the voice from what the engine really offers, and
+  the name he gives it is also the name it answers to: "Jarvis, time" works.
+- Three small local models are listed as documented by Ollama, so a small
+  machine has somewhere to start: llama3.2:1b, qwen2.5:0.5b and gemma2:2b.
+
 ## 6.6.8 - 2026-12-22
 
 ### Fixed

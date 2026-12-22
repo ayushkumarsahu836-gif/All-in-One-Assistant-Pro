@@ -47,3 +47,22 @@ def cmd_weather(ctx, args):
     except weather.WeatherError as exc:
         return fail(str(exc) + " Nothing else happened.")
     return ok(said)
+
+@registry.command(
+    "news",
+    "Reads a few headlines, when you have turned news on.",
+    "news",
+    category="web",
+    aliases=("headlines", "samachar"),
+    example="news",
+)
+def cmd_news(ctx, args):
+    from .. import news, style
+
+    if not style.news_enabled(ctx.config):
+        return ok("News is off. Turn it on with: settings set news_enabled yes")
+    try:
+        said = news.say()
+    except news.NewsError as exc:
+        return fail(str(exc) + " Nothing else happened.")
+    return ok(said)

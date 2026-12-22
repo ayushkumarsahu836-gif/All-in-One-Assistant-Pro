@@ -185,6 +185,10 @@ Generated from the code with `python tools/make_command_list.py`.
   Opens the page where the chosen provider makes API keys, and says how to set one.
   Also: `keypage`, `getkey`
 
+- `intro`
+  Says who it is and what it does, in two sentences.
+  Also: `introduce`, `whoareyou`, `yourself`
+
 - `menu`
   Opens the settings screen: numbered choices, spoken prompts, keyboard only.
   Also: `configure`
@@ -350,6 +354,10 @@ Generated from the code with `python tools/make_command_list.py`.
 
 ### Web
 
+- `news`
+  Reads a few headlines, when you have turned news on.
+  Also: `headlines`, `samachar`
+
 - `search <words>`
   Searches the web in your browser.
   Also: `google`, `dhundo`
@@ -358,4 +366,4 @@ Generated from the code with `python tools/make_command_list.py`.
   Says the weather now, here or in a city you name.
   Also: `mausam`, `temperature`
 
-Total: 85 commands.
+Total: 87 commands.

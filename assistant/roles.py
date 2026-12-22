@@ -102,12 +102,14 @@ def prompt_of(config) -> str:
 
 def greeting(config) -> str:
     """The first line on the screen and the first line spoken."""
-    name = name_of(config)
+    from . import style
+
     role = role_of(config)
-    if role == DEFAULT_ROLE:
-        return name + " is ready. Type help for the command list, or exit to quit."
-    return (name + " is ready, set up for " + role + ". Type help for the command list, "
-            "or exit to quit.")
+    said = style.greeting(config)
+    if role != DEFAULT_ROLE:
+        said = said.replace(" is ready.", " is ready, set up for " + role + ".", 1)
+    return said.replace(" Type help for the command list.",
+                        " Type help for the command list, or exit to quit.", 1)
 
 
 def role_prompt(config) -> str:
