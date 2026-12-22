@@ -114,7 +114,11 @@ def greeting(config) -> str:
 
 def role_prompt(config) -> str:
     """The sentence put in front of a model's instructions for this role."""
-    return ROLE_PROMPTS.get(role_of(config), ROLE_PROMPTS[DEFAULT_ROLE])
+    base = ROLE_PROMPTS.get(role_of(config), ROLE_PROMPTS[DEFAULT_ROLE])
+    own = str(config.get("assistant_role") or "").strip()
+    if own:
+        base += " What it is for, in the words of the person using it: " + own
+    return base
 
 
 def highlighted(config) -> Tuple[str, ...]:

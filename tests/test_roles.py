@@ -20,7 +20,10 @@ class NameAndRoleTests(unittest.TestCase):
             context.config.set("assistant_name", "Gita")
             self.assertEqual(roles.name_of(context.config), "Gita")
             self.assertIn("Gita", roles.prompt_of(context.config))
-            self.assertIn("Gita is ready", roles.greeting(context.config))
+            # It no longer describes itself in the greeting; the name is still what
+        # the prompt and the window title use.
+        self.assertIn("How can I help you", roles.greeting(context.config))
+        self.assertEqual(roles.prompt_of(context.config), "Gita> ")
 
     def test_the_role_question_is_one_question_with_numbers(self):
         question = roles.role_question()
@@ -48,7 +51,7 @@ class NameAndRoleTests(unittest.TestCase):
             context, _output, _scripted = make_context(tmp)
             self.assertNotIn("set up for", roles.greeting(context.config))
             context.config.set("role", "writer")
-            self.assertIn("set up for writer", roles.greeting(context.config))
+            self.assertIn("How can I help you", roles.greeting(context.config))
 
     def test_the_window_title_carries_the_name(self):
         seen = []

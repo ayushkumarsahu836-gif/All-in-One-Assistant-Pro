@@ -13,8 +13,16 @@ PARTS = ((5, "Good morning"), (12, "Good afternoon"), (17, "Good evening"))
 
 
 def title_for(config) -> str:
-    """How to address him: sir, or ma'am when the gender setting is female."""
-    gender = str(config.get("assistant_gender") or config.get("user_title") or "").strip().lower()
+    """What it calls him: his own word for himself, else sir or ma'am.
+
+    The setting is his own title - "Ayush", "boss", "doctor" - and is used
+    exactly as he typed it. With nothing set, the gender setting decides
+    between sir and ma'am.
+    """
+    chosen = str(config.get("user_title") or "").strip()
+    if chosen:
+        return chosen
+    gender = str(config.get("assistant_gender") or "").strip().lower()
     return "ma'am" if gender == "female" else "sir"
 
 
@@ -30,17 +38,16 @@ def part_of_day(now: Optional[datetime] = None) -> str:
 
 def greeting(config, now: Optional[datetime] = None, weather: str = "",
              news: str = "") -> str:
-    """The first thing it says, by itself, when it starts."""
-    from . import roles
+    """The first thing it says, by itself, when it starts.
 
-    when = part_of_day(now)
-    title = title_for(config)
-    said = when + ", " + title + ". " + roles.name_of(config) + " is ready."
+    It does not describe itself: a greeting and a question, nothing more.
+    """
+    said = part_of_day(now) + ", " + title_for(config) + ". How can I help you?"
     if weather:
         said += " " + weather
     if news:
         said += " " + news
-    return said + " Type help for the command list."
+    return said
 
 
 def acknowledge(config, doing: str) -> str:
@@ -53,18 +60,20 @@ def started(config) -> str:
     return "OK " + title_for(config) + ", I am doing this work."
 
 
-def completed(config) -> str:
-    """The line after something that took a moment."""
-    return "Task completed, " + title_for(config) + "."
+def completed(config, did: str = "") -> str:
+    """The line after the work is done: past tense about what is now true.
+
+    "Notepad is open, sir" rather than "opening Notepad" said twice, and
+    "It is done, sir" when the action has no better past tense of its own.
+    """
+    if did:
+        return did + ", " + title_for(config) + "."
+    return "It is done, " + title_for(config) + "."
 
 
 def introduction(config) -> str:
-    """Who it is and what it does, in two sentences, when asked."""
-    from . import roles
-
-    return (roles.name_of(config) + " is your assistant on this computer. It answers "
-            "questions, opens programs, keeps notes and timers, reads the weather, and "
-            "speaks every answer, and it asks before it changes anything.")
+    """Kept for callers that still ask; it no longer describes itself."""
+    return "How can I help you, " + title_for(config) + "?"
 
 
 def news_enabled(config) -> bool:

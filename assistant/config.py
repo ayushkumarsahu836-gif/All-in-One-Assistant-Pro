@@ -14,6 +14,8 @@ APP_DIR_NAME = "AllInOneAssistantPro"
 DEFAULTS: Dict[str, Any] = {
     "assistant_name": "",
     "assistant_gender": "",
+    "user_title": "",
+    "assistant_role": "",
     "news_enabled": False,
     "role": "",
     "listen_on_start": True,

@@ -29,7 +29,8 @@ class TitleAndGreetingTests(unittest.TestCase):
             said = roles.greeting(context.config)
         self.assertIn("Good ", said)
         self.assertIn("sir", said)
-        self.assertIn(roles.name_of(context.config), said)
+        self.assertIn("How can I help you", said)
+        self.assertNotIn("is ready", said)
 
     def test_the_acknowledgement_is_one_short_line(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -40,17 +41,17 @@ class TitleAndGreetingTests(unittest.TestCase):
     def test_the_completion_line_is_one_short_line(self):
         with tempfile.TemporaryDirectory() as tmp:
             context = make_context(tmp)[0]
-            self.assertEqual(style.completed(context.config), "Task completed, sir.")
+            self.assertEqual(style.completed(context.config), "It is done, sir.")
+            self.assertEqual(style.completed(context.config, "Notepad is open"),
+                             "Notepad is open, sir.")
 
 
 class IntroductionTests(unittest.TestCase):
-    def test_the_introduction_names_it_and_says_what_it_does(self):
+    def test_it_does_not_describe_itself(self):
         with tempfile.TemporaryDirectory() as tmp:
             context = make_context(tmp)[0]
             said = dispatch("intro", [], context).text
-        self.assertIn(roles.name_of(context.config), said)
-        self.assertIn("assistant", said.lower())
-        self.assertLessEqual(len(said.split(".")), 4)
+        self.assertEqual(said.strip(), "How can I help you, sir?")
 
 
 class NewsTests(unittest.TestCase):
@@ -174,7 +175,7 @@ class TwoAnnouncementsTests(unittest.TestCase):
     def test_work_says_it_is_starting_and_then_that_it_is_done(self):
         said = self.spoken_for("update")
         self.assertEqual(said[0], "OK sir, I am doing this work.")
-        self.assertIn("Task completed, sir.", said)
+        self.assertIn("It is done, sir.", said)
 
     def test_a_quick_answer_says_neither(self):
         said = self.spoken_for("time")
