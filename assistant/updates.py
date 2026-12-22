@@ -8,7 +8,9 @@ there is no network the answer is simply that the check could not be done.
 from __future__ import annotations
 
 import json
+import platform as platform_module
 import re
+import sys
 import urllib.error
 import urllib.request
 from typing import Any, Callable, Optional, Tuple
@@ -29,6 +31,16 @@ NO_AUTOMATIC = (
 )
 
 INSTALLER_SUFFIX = "-x64-setup.exe"
+
+#: The end of the file name each platform downloads from a release.
+PLATFORM_FILES = {
+    "windows": "-x64-setup.exe",
+    "macos": "-macos-arm64",
+    "linux": "-linux-x64",
+}
+
+#: What to call each platform when talking to the person using it.
+PLATFORM_NAMES = {"windows": "Windows", "macos": "Mac", "linux": "Linux"}
 
 KEEPS_SETTINGS = (
     "Installing the newer setup over the old one keeps your settings: they live "
@@ -204,6 +216,56 @@ def installer(fetch: Optional[Callable[[str], Any]] = None) -> Tuple[str, str, s
     raise NoInstaller("the newer release has no Windows setup file attached to it")
 
 
+def this_platform(name: str = "") -> str:
+    """windows, macos or linux, worked out from the machine we are on."""
+    name = name or sys.platform
+    if name.startswith("win"):
+        return "windows"
+    if name == "darwin":
+        return "macos"
+    return "linux"
+
+
+def can_install_here(name: str = "") -> bool:
+    """True when the download for this machine can replace this copy itself.
+
+    Only the Windows copy can: its download is a setup program that installs
+    over the old one. On a Mac or on Linux the download is the program itself,
+    and a running program cannot swap itself out from inside the window, so
+    the person is pointed at the file instead of being promised an install.
+    """
+    return this_platform(name) == "windows"
+
+
+def file_for_this_machine(fetch: Optional[Callable[[str], Any]] = None,
+                          name: str = "",
+                          machine: str = "") -> Tuple[str, str, str, int]:
+    """(tag, file name, download address, size) for this computer.
+
+    The Windows copy gets the setup file, a Mac gets the macOS build and Linux
+    gets the Linux build, so nobody is handed a file their machine cannot run.
+    """
+    wanted = PLATFORM_FILES[this_platform(name)]
+    if this_platform(name) == "macos":
+        chip = machine or platform_module.machine()
+        if chip not in ("arm64", "aarch64"):
+            raise NoInstaller(
+                "the newer release has no file for an Intel Mac, only for Apple silicon")
+    data = release(fetch)
+    tag = str(data.get("tag_name") or "")
+    for asset in data.get("assets") or []:
+        if not isinstance(asset, dict):
+            continue
+        asset_name = str(asset.get("name") or "")
+        if asset_name.endswith(wanted):
+            url = str(asset.get("browser_download_url") or "")
+            size = int(asset.get("size") or 0)
+            if url:
+                return tag, asset_name, url, size
+    raise NoInstaller("the newer release has no file for "
+                       + PLATFORM_NAMES[this_platform(name)] + " attached to it")
+
+
 def download(url: str, destination: str, expected_size: int = 0,
              timeout: float = 120.0) -> str:
     """Fetch the setup file to destination, and check it is all there."""
@@ -241,10 +303,11 @@ def download(url: str, destination: str, expected_size: int = 0,
 
 def install(setup_path: str) -> str:
     """Run the setup file that was just downloaded. Only ever after a yes."""
-    import sys
-
-    if not sys.platform.startswith("win"):
-        raise UpdateError("the setup file can only be run on Windows")
+    if not can_install_here():
+        which = PLATFORM_NAMES[this_platform()]
+        raise UpdateError(
+            "this is the " + which + " copy, and it cannot install over itself. "
+            "The new version is on the release page: " + RELEASES_PAGE)
     try:
         proc.popen([setup_path, "/SILENT", "/CLOSEAPPLICATIONS", "/NORESTART"])
     except OSError as exc:

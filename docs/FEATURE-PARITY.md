@@ -263,4 +263,7 @@ words may be adapted to the platform; the outcomes may not.
   reachable with a screen reader and the keyboard alone.
 - Settings live in one place, are readable one by one, and every change is
   confirmed out loud.
-- Updates are checked in the app and installed from the app.
+- Updates are checked in the app, and the file for this computer is what it
+  offers: the Windows copy downloads its setup file and installs it from the
+  window, and a Mac or a Linux copy opens the release page for the build for
+  that machine instead of downloading a setup it could never run.

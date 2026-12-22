@@ -118,6 +118,51 @@ class MacRunTests(unittest.TestCase):
                          f"exit {done.returncode}; stderr: {done.stderr[-800:]}")
         self.assertIn("Generation models", done.stdout, done.stdout[:400])
 
+    def test_5_the_published_macos_download_runs_here(self):
+        """Run the file people actually download, not one built here.
+
+        The test above builds its own binary. This one fetches the macOS asset
+        published for the version in the code, so what runs is the exact file a
+        visitor gets from the release page. It is skipped while that asset does
+        not exist yet, which is the normal state before a release is published.
+        """
+        import urllib.error
+        import urllib.request
+
+        version = _version()
+        url = ("https://github.com/ayushkumarsahu836-gif/"
+               "All-in-One-Assistant-Pro/releases/download/v" + version +
+               "/All-in-One-Assistant-Pro-" + version + "-macos-arm64")
+        target = Path(self.tmp) / "published-macos-arm64"
+        try:
+            with urllib.request.urlopen(url, timeout=300) as reply:
+                target.write_bytes(reply.read())
+        except urllib.error.HTTPError as problem:
+            if problem.code == 404:
+                raise unittest.SkipTest(
+                    f"no published macOS file for {version} yet")
+            raise
+        except Exception as problem:  # no network on a sandboxed runner
+            raise unittest.SkipTest(f"could not fetch the published file: {problem}")
+        self.assertGreater(target.stat().st_size, 1024 * 1024,
+                           "the published file is too small to be the app")
+        os.chmod(target, 0o755)
+        env = dict(os.environ)
+        env["QT_QPA_PLATFORM"] = "offscreen"
+        env["HOME"] = self.tmp
+        env.pop("DISPLAY", None)
+        done = subprocess.run([str(target), "--no-speech", "help"],
+                              cwd=str(ROOT), capture_output=True, text=True,
+                              timeout=600, env=env)
+        print(f"\n$ published {version} macOS download (on {sys.platform}, "
+              f"exit {done.returncode})")
+        print(done.stdout.rstrip() or "(no output)")
+        if done.stderr.strip():
+            print("stderr:", done.stderr.rstrip())
+        self.assertEqual(done.returncode, 0,
+                         f"exit {done.returncode}; stderr: {done.stderr[-800:]}")
+        self.assertIn("All-in-One Assistant Pro", done.stdout, done.stdout[:400])
+
 
 if __name__ == "__main__":
     unittest.main()

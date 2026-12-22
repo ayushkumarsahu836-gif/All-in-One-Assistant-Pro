@@ -290,3 +290,77 @@ class WhatsNewTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def full_release(tag="v9.9.9"):
+    """A release shaped like the real one: every platform attached."""
+    files = [
+        ("All-in-One-Assistant-Pro-9.9.9-x64-setup.exe", 141553064),
+        ("All-in-One-Assistant-Pro-9.9.9-x64-setup-slim.exe", 51701837),
+        ("All-in-One-Assistant-Pro-9.9.9-macos-arm64", 28811360),
+        ("All-in-One-Assistant-Pro-9.9.9-linux-x64", 125379288),
+        ("all-in-one-assistant-pro_9.9.9_amd64.deb", 121340548),
+        ("All-in-One-Assistant-Pro-9.9.9-android.apk", 46084606),
+    ]
+    assets = [{"name": name,
+               "size": size,
+               "browser_download_url": "https://example.invalid/" + name}
+              for name, size in files]
+    return lambda target, timeout=1.0: {"tag_name": tag, "html_url": "https://example.invalid/rel",
+                                        "assets": assets}
+
+
+class WhichFileTests(unittest.TestCase):
+    """Each platform must be handed the file it can actually run."""
+
+    def test_windows_gets_the_setup_file(self):
+        tag, name, url, size = updates.file_for_this_machine(full_release(), name="win32")
+        self.assertEqual(name, "All-in-One-Assistant-Pro-9.9.9-x64-setup.exe")
+        self.assertEqual(size, 141553064)
+        self.assertTrue(url.endswith(name))
+
+    def test_a_mac_gets_the_mac_build_and_never_the_exe(self):
+        tag, name, url, size = updates.file_for_this_machine(
+            full_release(), name="darwin", machine="arm64")
+        self.assertEqual(name, "All-in-One-Assistant-Pro-9.9.9-macos-arm64")
+        self.assertFalse(name.endswith(".exe"))
+
+    def test_linux_gets_the_linux_build_and_never_the_exe(self):
+        tag, name, url, size = updates.file_for_this_machine(full_release(), name="linux")
+        self.assertEqual(name, "All-in-One-Assistant-Pro-9.9.9-linux-x64")
+        self.assertFalse(name.endswith(".exe"))
+
+    def test_the_slim_setup_is_never_chosen_by_itself(self):
+        # The full setup is the one with the hearing engine inside it; the slim
+        # one is for sending to someone, not for the update button.
+        tag, name, url, size = updates.file_for_this_machine(full_release(), name="win64")
+        self.assertNotIn("slim", name)
+
+    def test_an_intel_mac_is_told_there_is_no_file_for_it(self):
+        with self.assertRaises(updates.NoInstaller) as caught:
+            updates.file_for_this_machine(full_release(), name="darwin", machine="x86_64")
+        self.assertIn("Intel Mac", str(caught.exception))
+
+    def test_a_release_without_this_platform_says_which_one(self):
+        only_windows = lambda target, timeout=1.0: {
+            "tag_name": "v9.9.9",
+            "assets": [{"name": "All-in-One-Assistant-Pro-9.9.9-x64-setup.exe", "size": 1,
+                        "browser_download_url": "https://example.invalid/x.exe"}]}
+        with self.assertRaises(updates.NoInstaller) as caught:
+            updates.file_for_this_machine(only_windows, name="darwin", machine="arm64")
+        self.assertIn("Mac", str(caught.exception))
+
+    def test_only_windows_can_install_over_itself(self):
+        self.assertTrue(updates.can_install_here("win32"))
+        self.assertFalse(updates.can_install_here("darwin"))
+        self.assertFalse(updates.can_install_here("linux"))
+
+    def test_installing_on_a_mac_or_linux_says_which_copy_it_is(self):
+        for name, word in (("darwin", "Mac"), ("linux", "Linux")):
+            with mock.patch.object(updates.sys, "platform", name):
+                with self.assertRaises(UpdateError) as caught:
+                    updates.install("/tmp/whatever")
+            message = str(caught.exception)
+            self.assertIn(word, message)
+            self.assertIn(updates.RELEASES_PAGE, message)
+            self.assertNotIn("only be run on Windows", message)

@@ -1059,6 +1059,27 @@ if AVAILABLE:
 
             if "A newer version is available" not in (result.text or ""):
                 return
+            if not updates.can_install_here():
+                # A Mac or a Linux copy cannot swap itself out from inside the
+                # window, so offer the page instead of a 140 MB download that
+                # could never be run.
+                which = updates.PLATFORM_NAMES[updates.this_platform()]
+                answer = QMessageBox.question(
+                    self,
+                    "Open the page with the new version",
+                    "This is the " + which + " copy, and it cannot install over itself.\n\n"
+                    "The new version for this computer is on the release page. Open it?",
+                    QMessageBox.Yes | QMessageBox.No,
+                    QMessageBox.Yes,
+                )
+                if answer != QMessageBox.Yes:
+                    self.say("Nothing was downloaded. The release page has the new version "
+                             "when you want it: " + updates.RELEASES_PAGE)
+                    return
+                opened, said = winutil.open_target(updates.RELEASES_PAGE)
+                self.say(said if opened else "The page did not open: " + said
+                         + ". The address is " + updates.RELEASES_PAGE)
+                return
             answer = QMessageBox.question(
                 self,
                 "Download and install the new version",
@@ -1086,9 +1107,9 @@ if AVAILABLE:
             super().keyPressEvent(event)
 
         def _fetch_update(self) -> None:
-            """Background thread: fetch the setup file and check its size."""
+            """Background thread: fetch this computer's file and check its size."""
             try:
-                tag, name, address, size = updates.installer()
+                tag, name, address, size = updates.file_for_this_machine()
                 folder = pathlib.Path(tempfile.mkdtemp(prefix="aio-update-"))
                 target = str(folder / name)
                 updates.download(address, target, size)
