@@ -30,6 +30,39 @@ def parse_duration(text: str):
     return total or None
 
 
+#: Words that name a unit on their own, straight after the number. The grammar
+#: is `timer <minutes | 90s | 1h30m> [label]`, so "timer 2 minutes tea" is two
+#: minutes labelled "tea", not two minutes labelled "minutes tea".
+UNIT_WORDS = {
+    "s": 1, "sec": 1, "secs": 1, "second": 1, "seconds": 1,
+    "m": 60, "min": 60, "mins": 60, "minute": 60, "minutes": 60,
+    "h": 3600, "hr": 3600, "hrs": 3600, "hour": 3600, "hours": 3600,
+}
+
+
+def split_duration(words):
+    """The length and the label, from the words after `timer`.
+
+    A unit word that follows a plain number belongs to the length: the label
+    starts after it. Anything else keeps its old meaning, so "timer 10 tea" is
+    still ten minutes labelled "tea".
+    """
+    words = list(words)
+    if not words:
+        return None, ""
+    first = words[0].strip().lower()
+    seconds = parse_duration(first)
+    if seconds is None:
+        return None, ""
+    rest = words[1:]
+    if rest and first.isdigit():
+        unit = UNIT_WORDS.get(rest[0].strip().lower())
+        if unit is not None:
+            seconds = int(first) * unit
+            rest = rest[1:]
+    return seconds, " ".join(rest).strip()
+
+
 @registry.command(
     "timer",
     "Starts a countdown that speaks when it ends. Minutes by default.",
@@ -41,12 +74,11 @@ def parse_duration(text: str):
 def cmd_timer(ctx, args):
     if not args:
         return fail("How long? For example: timer 10, or timer 90s, or timer 1h30m.")
-    seconds = parse_duration(args[0])
+    seconds, label = split_duration(args)
     if seconds is None:
         return fail("I could not read that time. Use minutes like 10, or 90s, or 1h30m.")
     if seconds > 24 * 3600:
         return fail("That is longer than a day. Nothing was started.")
-    label = " ".join(args[1:]).strip()
     timer = ctx.timers.add(seconds, label)
     message = "Timer " + str(timer.number) + " set for " + describe(seconds)
     if label:
