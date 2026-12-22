@@ -37,6 +37,10 @@ KEY_PAGES = {
                "the model runs wherever that gateway is"),
     "anthropic": ("https://console.anthropic.com/settings/keys", "pay as you go",
                   "the model runs remotely, at Anthropic"),
+    "cohere": ("https://dashboard.cohere.com/api-keys", "a free trial, then pay as you go",
+               "the model runs remotely, at Cohere"),
+    "nvidia": ("https://build.nvidia.com", "a free tier with an NVIDIA account",
+               "the model runs remotely, at NVIDIA"),
     "openclaw": ("https://docs.openclaw.ai", "free, and no key at all",
                  "OpenClaw's own gateway runs on this computer, on 127.0.0.1"),
     "openclaw-hosted": ("whoever hosts your OpenClaw endpoint", "depends on that provider",
@@ -101,6 +105,17 @@ DOCUMENTED = {
     ],
     "openai": [
         ("YOUR_MODEL", "whatever the gateway offers; ask whoever runs it"),
+    ],
+    "cohere": [
+        ("command-a-03-2025", "Cohere's newest general model, documented by Cohere"),
+        ("command-r-plus-08-2024", "a long-document model, documented by Cohere"),
+        ("command-r-08-2024", "the smaller long-document model, documented by Cohere"),
+    ],
+    "nvidia": [
+        ("nvidia/llama-3.3-nemotron-super-49b-v1",
+         "NVIDIA's Nemotron, documented on build.nvidia.com"),
+        ("meta/llama-3.1-70b-instruct", "Llama served by NVIDIA, documented on build.nvidia.com"),
+        ("mistralai/mistral-7b-instruct-v0.3", "Mistral served by NVIDIA, documented by NVIDIA"),
     ],
     "ollama": [
         ("gemma4:12b", "Google's Gemma 4, 12B, the size most laptops can run"),
@@ -416,7 +431,7 @@ def api_route_for(key: str) -> Tuple[str, str]:
     if known:
         return known
     provider = documented_provider(name)
-    if provider in ("gemini", "openai", "github"):
+    if provider in ("gemini", "openai", "github", "cohere", "nvidia", "anthropic"):
         return provider, name
     return "", ""
 

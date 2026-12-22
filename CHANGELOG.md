@@ -4,6 +4,39 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.6.8 - 2026-12-22
+
+### Fixed
+
+- The assistant is silent while it listens. Dictation used to say "Listening"
+  and could still be speaking when the microphone opened, so it talked over the
+  person it was meant to hear. The voice is now stopped and switched off for as
+  long as the microphone is open, comes back only after the words are in the
+  command field, and nothing is spoken between the microphone opening and the
+  send. The rule lives in one place that every desktop build uses.
+- File Explorer opens. `open file explorer`, `open explorer` and `open files`
+  were treated as a folder called explorer, which does not exist, so they
+  failed. A program named after `open` now opens the program, and programs are
+  started as programs instead of being handed to the document handler.
+- Weather works. There was no weather command at all, so asking for it did
+  nothing useful. `weather [city]` now answers in one sentence - the
+  temperature, the sky, what it feels like, the humidity and the wind - with no
+  key and nothing to configure, and says plainly when it cannot reach the
+  service.
+
+### Added
+
+- Cohere and NVIDIA are providers now, each with its own address, its key page,
+  a setup line and models to choose: Cohere's Command models and NVIDIA's
+  Nemotron and Llama. `models` lists them, `use` accepts them, and their route
+  line names the provider that serves them.
+- Tests for each of these: dictation staying silent and switching the voice back
+  even when hearing fails, File Explorer going the program way while a real
+  path still goes the path way, weather answering and failing in words, the two
+  new providers and their models, and the update path he will use - the full
+  setup on 64-bit Windows, the 32-bit program on 32-bit Windows, and the silent
+  install command itself.
+
 ## 6.6.7 - 2026-12-22
 
 ### Fixed

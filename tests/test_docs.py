@@ -77,8 +77,11 @@ class CountClaimTests(unittest.TestCase):
         self.assertIn("twenty-one engines", readme())
 
     def test_the_provider_claim_matches_the_code(self):
-        self.assertEqual(len(ai.PROVIDERS), 8)
-        self.assertIn("eight providers", readme())
+        # The word is checked against the count, so adding a provider cannot
+        # leave the README claiming an old number.
+        words = {8: "eight", 9: "nine", 10: "ten", 11: "eleven", 12: "twelve"}
+        count = len(ai.PROVIDERS)
+        self.assertIn(words.get(count, str(count)) + " providers", readme())
 
     def test_the_safe_command_claim_matches_the_code(self):
         from assistant import modeltools

@@ -4,14 +4,14 @@ Every option and feature in this app must exist in the app on every
 operating system: Windows, macOS, Linux and Android. Only the
 architecture, the structure and the code differ; what a person can do
 must not. This file is that list, generated from the Windows app at
-version 6.6.7 by `tools/make_parity.py`, so it is never a
+version 6.6.8 by `tools/make_parity.py`, so it is never a
 description of an older build.
 
 A platform app is at parity when every command below exists there with
 the same meaning, and every capability below behaves the same way. The
 words may be adapted to the platform; the outcomes may not.
 
-## Commands (84)
+## Commands (85)
 
 ### ai
 
@@ -61,7 +61,7 @@ words may be adapted to the platform; the outcomes may not.
   Aliases: installer.
   Example: `install C:\Users\you\Downloads\thing-setup.exe`.
 - `notepad` - Opens Notepad.
-- `open <path or web address>` - Opens a folder, a file or a web address in the usual program.
+- `open <path, web address or program>` - Opens a folder, a file, a web address or a program by name.
   Aliases: kholo.
   Example: `open "C:\Users\Me\Documents"`.
 - `powerpoint` - Opens Microsoft PowerPoint.
@@ -238,6 +238,9 @@ words may be adapted to the platform; the outcomes may not.
 - `search <words>` - Searches the web in your browser.
   Aliases: google, dhundo.
   Example: `search weather in Bhubaneswar`.
+- `weather [city]` - Says the weather now, here or in a city you name.
+  Aliases: mausam, temperature.
+  Example: `weather Bhubaneswar`.
 
 ## Capabilities
 

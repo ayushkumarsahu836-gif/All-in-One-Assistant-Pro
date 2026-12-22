@@ -31,6 +31,8 @@ GITHUB_BASE = "https://models.github.ai/inference"
 OPENROUTER_BASE = "https://openrouter.ai/api/v1"
 GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/openai"
 ANTHROPIC_BASE = "https://api.anthropic.com/v1"
+COHERE_BASE = "https://api.cohere.ai/compatibility/v1"
+NVIDIA_BASE = "https://integrate.api.nvidia.com/v1"
 OLLAMA_BASE = "http://localhost:11434"
 DEFAULT_PROVIDER = "github"
 DEFAULT_TIMEOUT = 30
@@ -42,6 +44,8 @@ PROVIDERS = {
     "gemini": "Google Gemini, at " + GEMINI_BASE + ", Google's OpenAI-compatible address",
     "openai": "another address that speaks the OpenAI way, such as a company gateway",
     "anthropic": "Anthropic, at " + ANTHROPIC_BASE + ", which serves the Claude models",
+    "cohere": "Cohere, at " + COHERE_BASE + ", which speaks the OpenAI way",
+    "nvidia": "NVIDIA, at " + NVIDIA_BASE + ", which serves the Nemotron models",
     "ollama": "a model running on this computer",
     "openclaw": "OpenClaw's own gateway, on this computer",
     "openclaw-hosted": "OpenClaw at a provider that hosts it",
@@ -55,6 +59,8 @@ API_LABELS = {
     "gemini": "Google AI Studio key page",
     "openai": "OpenAI API keys page",
     "anthropic": "Anthropic console keys page",
+    "cohere": "Cohere dashboard keys page",
+    "nvidia": "NVIDIA build keys page",
     "ollama": "Ollama download page",
     "openclaw": "OpenClaw documentation",
     "openclaw-hosted": "your provider's keys page",
@@ -82,6 +88,8 @@ EXAMPLES = {
     "gemini": "gemini-flash-latest",
     "openai": "YOUR_MODEL",
     "anthropic": "claude-sonnet-4-5",
+    "cohere": "command-a-03-2025",
+    "nvidia": "nvidia/llama-3.3-nemotron-super-49b-v1",
     "ollama": "llama3.2",
     "openclaw": "openclaw",
     "openclaw-hosted": "openclaw",
@@ -104,6 +112,16 @@ SETUP = {
         "Set the address of the provider that hosts OpenClaw with: settings set "
         "openclaw_hosted_url https://your-provider/v1, then its key with: settings set "
         "openclaw_hosted_key YOUR_KEY. The model runs at that provider."
+    ),
+    "cohere": (
+        "Set a Cohere key with: settings set ai_key YOUR_KEY, then choose a model "
+        "with: settings set ai_model command-a-03-2025. Keys are made at "
+        "https://dashboard.cohere.com/api-keys, and the model runs at Cohere."
+    ),
+    "nvidia": (
+        "Set an NVIDIA key with: settings set ai_key YOUR_KEY, then choose a model "
+        "with: settings set ai_model nvidia/llama-3.3-nemotron-super-49b-v1. Keys are "
+        "made at https://build.nvidia.com, and the model runs at NVIDIA."
     ),
     "github": (
         "Set a GitHub token with: settings set ai_key YOUR_TOKEN, then choose a "
@@ -169,6 +187,10 @@ def base_url_of(config) -> str:
         return chosen or GEMINI_BASE
     if provider == "anthropic":
         return chosen or ANTHROPIC_BASE
+    if provider == "cohere":
+        return chosen or COHERE_BASE
+    if provider == "nvidia":
+        return chosen or NVIDIA_BASE
     if provider == "ollama":
         return chosen or OLLAMA_BASE
     return chosen

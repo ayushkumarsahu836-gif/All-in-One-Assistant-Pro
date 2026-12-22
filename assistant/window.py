@@ -55,7 +55,8 @@ if not AVAILABLE:
     except Exception:  # neither toolkit: the console still works
         AVAILABLE = False
 
-from . import __version__, ai, catalog, hearing, listening, proc, roles, speech, updates, winutil
+from . import (__version__, ai, catalog, dictation, hearing, listening, proc, roles,
+               speech, updates, winutil)
 from .config import Config
 from .commands import load_all
 
@@ -801,12 +802,13 @@ if AVAILABLE:
             self._dictating = True
             self.dictate_button.setEnabled(False)
             self.level_label.setText("Microphone level: listening for one command")
-            self.context.speaker.say("Listening. Say the command, then check it in the "
-                                     "command field and press Enter.")
-            config = self.context.config
+            # Nothing is spoken here: the voice is stopped and switched off for
+            # as long as the microphone is open, so it cannot talk over him.
+            self.show_words("Listening for one command. Nothing will be spoken until "
+                            "your words are in the command field.")
 
             def work() -> None:
-                self.dictated.emit(hearing.hear(config))
+                self.dictated.emit(dictation.listen_once(self.context))
 
             threading.Thread(target=work, daemon=True).start()
 

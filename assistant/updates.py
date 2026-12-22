@@ -257,7 +257,7 @@ def platform_of_asset(name: str) -> str:
     is never offered to a computer.
     """
     low = (name or "").lower()
-    if low.endswith("-setup.exe") or low.endswith(".msi"):
+    if low.endswith("-setup.exe") or low.endswith(".msi") or low.endswith("-win32.exe"):
         return "windows"
     if "-macos" in low:
         return "macos"
@@ -283,7 +283,8 @@ def can_install_here(name: str = "") -> bool:
 
 def file_for_this_machine(fetch: Optional[Callable[[str], Any]] = None,
                           name: str = "",
-                          machine: str = "") -> Tuple[str, str, str, int]:
+                          machine: str = "",
+                          bits: Optional[int] = None) -> Tuple[str, str, str, int]:
     """(tag, file name, download address, size) for this computer.
 
     The Windows copy gets the setup file, a Mac gets the macOS build and Linux
@@ -308,6 +309,20 @@ def file_for_this_machine(fetch: Optional[Callable[[str], Any]] = None,
             continue
         if str(asset.get("browser_download_url") or ""):
             wanted.append(asset)
+    if here == "windows":
+        # A 32-bit Windows machine must never be handed the 64-bit setup, and the
+        # slim setup is the one without the hearing engine, so neither is picked
+        # by accident: the plain setup for a 64-bit machine, the 32-bit program
+        # for a 32-bit one.
+        wide = 64 if bits is None else bits
+        if wide >= 64:
+            full = [a for a in wanted
+                    if str(a.get("name") or "").lower().endswith("-setup.exe")]
+            wanted = full or wanted
+        else:
+            small = [a for a in wanted
+                     if str(a.get("name") or "").lower().endswith("-win32.exe")]
+            wanted = small or wanted
     if here == "linux":
         # The plain build is the one a person can just run; the package is
         # there for anyone who wants to install it properly.

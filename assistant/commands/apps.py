@@ -39,6 +39,15 @@ def open_app(name: str):
     target, label = KNOWN_APPS[key]
     if winutil.looks_like_url(target):
         return winutil.open_target(target)
+    # A program is started by its own name. File Explorer in particular does
+    # not open through the document handler, which is why asking for it used to
+    # fail: explorer.exe is a program, not a document.
+    if target.lower().endswith(".exe") or target.lower() in ("winword", "excel",
+                                                            "powerpnt", "msedge"):
+        worked, message = winutil.start_process([target])
+        if worked:
+            return True, "Opening " + label + "."
+        return False, "Could not open " + label + ". " + message
     try:
         os.startfile(target)  # type: ignore[attr-defined]
         return True, "Opening " + label + "."
@@ -76,10 +85,19 @@ def cmd_apps(ctx, args):
     return ok("Programs you can open: " + ", ".join(names) + ". Use app followed by one of these names.")
 
 
+def _program_in(words: str) -> str:
+    """The program name inside what was typed, or "" when it is not a program."""
+    text = " ".join((words or "").lower().split())
+    for candidate in (text, text.replace("file ", ""), text.split()[-1] if text else ""):
+        if candidate in KNOWN_APPS:
+            return candidate
+    return ""
+
+
 @registry.command(
     "open",
-    "Opens a folder, a file or a web address in the usual program.",
-    "open <path or web address>",
+    "Opens a folder, a file, a web address or a program by name.",
+    "open <path, web address or program>",
     category="apps",
     aliases=("kholo",),
     example='open "C:\\Users\\Me\\Documents"',
@@ -87,7 +105,14 @@ def cmd_apps(ctx, args):
 def cmd_open(ctx, args):
     if not args:
         return fail("What should I open? Give a folder, a file or a web address.")
-    worked, message = winutil.open_target(" ".join(args))
+    asked = " ".join(args)
+    # "open file explorer", "open explorer" and "open files" all mean the
+    # program, not a folder called explorer, so they go the program's way.
+    program = _program_in(asked)
+    if program:
+        worked, message = open_app(program)
+        return ok(message) if worked else fail(message)
+    worked, message = winutil.open_target(asked)
     return ok(message) if worked else fail(message)
 
 

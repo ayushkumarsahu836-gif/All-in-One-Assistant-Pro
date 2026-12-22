@@ -29,3 +29,21 @@ def cmd_search(ctx, args):
     if not worked:
         return fail(message + " The search address is: " + url)
     return ok("Searching the web for " + query + ". " + message)
+
+@registry.command(
+    "weather",
+    "Says the weather now, here or in a city you name.",
+    "weather [city]",
+    category="web",
+    aliases=("mausam", "temperature"),
+    example="weather Bhubaneswar",
+)
+def cmd_weather(ctx, args):
+    from .. import weather
+
+    place = " ".join(args).strip()
+    try:
+        said = weather.describe(place)
+    except weather.WeatherError as exc:
+        return fail(str(exc) + " Nothing else happened.")
+    return ok(said)
