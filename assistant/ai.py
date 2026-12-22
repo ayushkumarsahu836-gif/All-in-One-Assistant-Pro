@@ -349,7 +349,10 @@ def ask_with_tools(question: str, config, runner, timeout: Optional[float] = Non
     question = (question or "").strip()
     if not question:
         raise AIError("there was no question to ask")
-    if provider_of(config) in ("ollama", "anthropic"):
+    if provider_of(config) in ("ollama", "anthropic", "openclaw", "openclaw-hosted"):
+        # These speak their own dialect or live at their own address, so the
+        # question goes through ask(). Treating OpenClaw like a plain
+        # OpenAI-compatible address sent the question to an empty address.
         return ask(question, config, timeout), []
     wait = float(timeout if timeout is not None else config.get("ai_timeout") or DEFAULT_TIMEOUT)
     role_line = ""
@@ -401,6 +404,18 @@ def ask_with_tools(question: str, config, runner, timeout: Optional[float] = Non
     raise AIError("the model kept asking to run commands and never gave an answer")
 
 
+def _openclaw_task(messages: List[Dict[str, str]]) -> str:
+    """The conversation as one task, for a gateway that takes a single prompt."""
+    lines = []
+    for item in messages:
+        role = str(item.get("role") or "")
+        content = str(item.get("content") or "").strip()
+        if not content or role not in ("user", "assistant"):
+            continue
+        lines.append(("You: " if role == "user" else "Assistant: ") + content)
+    return "\n".join(lines).strip()
+
+
 def chat(messages: List[Dict[str, str]], config, timeout: Optional[float] = None) -> str:
     """One turn of a conversation: the whole history goes, one reply comes back."""
     if not messages:
@@ -408,11 +423,23 @@ def chat(messages: List[Dict[str, str]], config, timeout: Optional[float] = None
     provider = provider_of(config)
     model = str(config.get("ai_model") or "").strip()
     key = str(config.get("ai_key") or "").strip()
+    wait = float(timeout if timeout is not None else config.get("ai_timeout") or DEFAULT_TIMEOUT)
+    if provider in ("openclaw", "openclaw-hosted"):
+        # OpenClaw has its own address and its own token, so it never goes to
+        # the plain chat address, which would be empty for this provider.
+        from . import openclo
+
+        task = _openclaw_task(messages)
+        try:
+            if provider == "openclaw":
+                return openclo.ask(task, config, wait)
+            return openclo.hosted_ask(task, config, wait)
+        except openclo.OpenClawError as exc:
+            raise AIError(str(exc)) from None
     if not model:
         raise AIError("no model is chosen yet")
     if provider != "ollama" and not key:
         raise AIError("no key is set for " + provider)
-    wait = float(timeout if timeout is not None else config.get("ai_timeout") or DEFAULT_TIMEOUT)
 
     if provider == "anthropic":
         return _anthropic_answer(messages, config, wait)

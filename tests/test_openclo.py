@@ -82,6 +82,57 @@ class GatewayTestCase(unittest.TestCase):
         FakeGateway.answer = "The calendar is clear tomorrow."
 
 
+class OpenClawIsItsOwnAddressTests(unittest.TestCase):
+    """OpenClaw has its own address and token, so it must never go to the
+    plain OpenAI-compatible address, which is empty for that provider."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.context, self.output, _scripted = make_context(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_ask_goes_through_the_gateway_and_not_a_plain_address(self):
+        from assistant import ai
+
+        self.context.config.set("ai_provider", "openclaw")
+        self.context.config.set("ai_base_url", "")
+        self.context.config.set("openclo_port", 18765)
+        with mock.patch.object(openclo, "ask", return_value="from the gateway") as gateway:
+            answer, actions = ai.ask_with_tools("what is the time", self.context.config,
+                                                lambda name, args: (True, ""))
+        self.assertEqual(answer, "from the gateway")
+        self.assertEqual(actions, [])
+        self.assertEqual(gateway.call_count, 1)
+
+    def test_chat_goes_through_the_gateway_and_keeps_the_conversation(self):
+        from assistant import ai
+
+        self.context.config.set("ai_provider", "openclaw")
+        self.context.config.set("ai_base_url", "")
+        self.context.config.set("openclo_port", 18765)
+        with mock.patch.object(openclo, "ask", return_value="from the gateway") as gateway:
+            answer = ai.chat([{"role": "user", "content": "first question"},
+                              {"role": "assistant", "content": "first answer"},
+                              {"role": "user", "content": "second question"}],
+                             self.context.config)
+        self.assertEqual(answer, "from the gateway")
+        sent = gateway.call_args[0][0]
+        self.assertIn("first question", sent)
+        self.assertIn("first answer", sent)
+        self.assertIn("second question", sent)
+
+    def test_a_hosted_gateway_goes_through_its_own_route(self):
+        from assistant import ai
+
+        self.context.config.set("ai_provider", "openclaw-hosted")
+        with mock.patch.object(openclo, "hosted_ask", return_value="hosted answer") as hosted:
+            answer = ai.chat([{"role": "user", "content": "hello"}], self.context.config)
+        self.assertEqual(answer, "hosted answer")
+        self.assertEqual(hosted.call_count, 1)
+
+
 class StatusTests(GatewayTestCase):
     def test_with_nothing_installed_it_says_so_and_points_at_the_docs(self):
         with tempfile.TemporaryDirectory() as tmp:
