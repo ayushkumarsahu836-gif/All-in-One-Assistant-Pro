@@ -38,7 +38,8 @@ class BridgeTests(unittest.TestCase):
     def setUp(self):
         self.bridge = _load_bridge()
         self.folder = tempfile.mkdtemp()
-        self.saved = {key: os.environ.get(key) for key in ("HOME", "XDG_CONFIG_HOME")}
+        self.saved = {key: os.environ.get(key)
+                      for key in ("HOME", "XDG_CONFIG_HOME", "ALLINONE_PLATFORM")}
         self.bridge.start(self.folder)
 
     def tearDown(self):
@@ -109,6 +110,55 @@ class BridgeTests(unittest.TestCase):
             for route in model["routes"]:
                 self.assertIn(route["route"], ("download", "api"))
                 self.assertTrue(route["name"], model["key"] + " has a route with no name")
+
+    def test_the_phone_is_never_treated_as_a_linux_desktop(self):
+        from assistant import updates
+
+        self.assertEqual(updates.this_platform(), "android")
+        self.assertFalse(updates.can_install_here(),
+                         "the phone cannot install an update by itself")
+
+    def test_the_update_check_offers_the_phone_file(self):
+        from assistant import updates
+
+        fake = {
+            "tag_name": "v99.0.0",
+            "html_url": "https://example.test/release",
+            "assets": [
+                {"name": "All-in-One-Assistant-Pro-99.0.0-x64-setup.exe",
+                 "browser_download_url": "https://example.test/setup.exe", "size": 141549488},
+                {"name": "All-in-One-Assistant-Pro-99.0.0-linux-x64",
+                 "browser_download_url": "https://example.test/linux", "size": 50000000},
+                {"name": "All-in-One-Assistant-Pro-99.0.0-macos-arm64",
+                 "browser_download_url": "https://example.test/mac", "size": 50000000},
+                {"name": "All-in-One-Assistant-Pro-99.0.0-android.apk",
+                 "browser_download_url": "https://example.test/aio.apk", "size": 46084606},
+            ],
+        }
+
+        def reader(url, timeout=0):
+            return fake
+
+        self.assertEqual(updates.file_for_this_machine(reader)[1],
+                         "All-in-One-Assistant-Pro-99.0.0-android.apk")
+        said = self.bridge._phone_update(reader)
+        self.assertIn("-android.apk", said)
+        self.assertIn("https://example.test/aio.apk", said)
+        self.assertNotIn("setup.exe", said)
+        self.assertNotIn("linux-x64", said)
+        self.assertIn("Android asks", said)
+
+    def test_a_release_with_no_phone_file_says_so(self):
+        fake = {"tag_name": "v99.0.0", "html_url": "https://example.test/release",
+                "assets": [{"name": "All-in-One-Assistant-Pro-99.0.0-x64-setup.exe",
+                            "browser_download_url": "https://example.test/setup.exe",
+                            "size": 1}]}
+
+        def reader(url, timeout=0):
+            return fake
+
+        said = self.bridge._phone_update(reader)
+        self.assertIn("no file for Android", said)
 
     def test_the_phone_says_what_it_cannot_do(self):
         limits = json.loads(self.bridge.limits())

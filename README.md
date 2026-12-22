@@ -49,6 +49,10 @@ has been proven about it.
 
 ## What changed recently
 
+- **6.6.6** hands each platform the update file it can actually run, and stops
+  the phone app being treated as a Linux desktop: `update` on Android names the
+  APK and where to get it, and says Android asks before it replaces the app.
+
 - **6.6.5** runs the app itself on Windows from the test suite, so the Windows
   build is exercised on a real Windows machine by the workflow that already runs.
 

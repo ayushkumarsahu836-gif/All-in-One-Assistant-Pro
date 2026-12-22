@@ -6,12 +6,12 @@ Regenerate this list with `python tools/make_manifest.py`.
 ## Top level
 
 - .gitignore (22 lines, 236 bytes): Files Git must never upload: caches, build output, and the settings the assistant writes.
-- CHANGELOG.md (1596 lines, 75086 bytes): What changed in each version.
+- CHANGELOG.md (1613 lines, 76002 bytes): What changed in each version.
 - CONTRIBUTING.md (99 lines, 3578 bytes): The rules for changes, and how to add a command.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
-- MANIFEST.md (164 lines, 10627 bytes): This file list.
+- MANIFEST.md (227 lines, 15448 bytes): This file list.
 - PRIVACY.md (78 lines, 3470 bytes)
-- README.md (2598 lines, 110377 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
+- README.md (2602 lines, 110614 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
 - ROADMAP.md (119 lines, 6963 bytes)
 - SECURITY.md (45 lines, 1911 bytes)
 - build_exe.bat (53 lines, 1300 bytes): Builds All-in-One-Assistant-Pro.exe with PyInstaller on Windows.
@@ -30,6 +30,19 @@ Regenerate this list with `python tools/make_manifest.py`.
 ## android/
 
 - android/.gitignore (6 lines, 140 bytes)
+- android/.gradle/8.11.1/checksums/checksums.lock (1 lines, 17 bytes)
+- android/.gradle/8.11.1/executionHistory/executionHistory.bin (520 lines, 1992804 bytes)
+- android/.gradle/8.11.1/executionHistory/executionHistory.lock (1 lines, 17 bytes)
+- android/.gradle/8.11.1/expanded/expanded.lock (1 lines, 17 bytes)
+- android/.gradle/8.11.1/fileChanges/last-build.bin (1 lines, 1 bytes)
+- android/.gradle/8.11.1/fileHashes/fileHashes.bin (205 lines, 156333 bytes)
+- android/.gradle/8.11.1/fileHashes/fileHashes.lock (1 lines, 17 bytes)
+- android/.gradle/8.11.1/fileHashes/resourceHashesCache.bin (2 lines, 18769 bytes)
+- android/.gradle/8.11.1/gc.properties (0 lines, 0 bytes)
+- android/.gradle/buildOutputCleanup/buildOutputCleanup.lock (1 lines, 17 bytes)
+- android/.gradle/buildOutputCleanup/cache.properties (2 lines, 52 bytes)
+- android/.gradle/buildOutputCleanup/outputFiles.bin (12 lines, 22853 bytes)
+- android/.gradle/vcs-1/gc.properties (0 lines, 0 bytes)
 - android/app/build.gradle.kts (105 lines, 3191 bytes)
 - android/app/src/main/AndroidManifest.xml (39 lines, 1443 bytes)
 - android/app/src/main/java/org/blindteck/allinone/AioApp.kt (14 lines, 364 bytes)
@@ -38,7 +51,54 @@ Regenerate this list with `python tools/make_manifest.py`.
 - android/app/src/main/java/org/blindteck/allinone/Talk.kt (32 lines, 835 bytes)
 - android/app/src/main/java/org/blindteck/allinone/ui/App.kt (499 lines, 20124 bytes)
 - android/app/src/main/java/org/blindteck/allinone/ui/Theme.kt (52 lines, 1871 bytes)
-- android/app/src/main/python/androidbridge.py (234 lines, 9564 bytes)
+- android/app/src/main/python/androidbridge.py (271 lines, 11418 bytes)
+- android/app/src/main/python/assistant/__init__.py (9 lines, 279 bytes)
+- android/app/src/main/python/assistant/ai.py (537 lines, 21730 bytes)
+- android/app/src/main/python/assistant/catalog.py (946 lines, 52530 bytes)
+- android/app/src/main/python/assistant/cli.py (396 lines, 14720 bytes)
+- android/app/src/main/python/assistant/commands/__init__.py (42 lines, 861 bytes)
+- android/app/src/main/python/assistant/commands/ai_cmd.py (819 lines, 36472 bytes)
+- android/app/src/main/python/assistant/commands/apps.py (110 lines, 3560 bytes)
+- android/app/src/main/python/assistant/commands/core.py (585 lines, 22663 bytes)
+- android/app/src/main/python/assistant/commands/doctor_cmd.py (168 lines, 6284 bytes)
+- android/app/src/main/python/assistant/commands/files_cmd.py (152 lines, 5472 bytes)
+- android/app/src/main/python/assistant/commands/install_cmd.py (239 lines, 9092 bytes)
+- android/app/src/main/python/assistant/commands/menu_cmd.py (481 lines, 19157 bytes)
+- android/app/src/main/python/assistant/commands/notes_cmd.py (68 lines, 2696 bytes)
+- android/app/src/main/python/assistant/commands/openclo_cmd.py (201 lines, 9990 bytes)
+- android/app/src/main/python/assistant/commands/report_cmd.py (106 lines, 3808 bytes)
+- android/app/src/main/python/assistant/commands/skills_cmd.py (145 lines, 5620 bytes)
+- android/app/src/main/python/assistant/commands/system.py (227 lines, 7265 bytes)
+- android/app/src/main/python/assistant/commands/text_cmd.py (53 lines, 1776 bytes)
+- android/app/src/main/python/assistant/commands/timers_cmd.py (121 lines, 3780 bytes)
+- android/app/src/main/python/assistant/commands/todo_cmd.py (58 lines, 2311 bytes)
+- android/app/src/main/python/assistant/commands/tools_cmd.py (401 lines, 13283 bytes)
+- android/app/src/main/python/assistant/commands/voiceaccess_cmd.py (271 lines, 8724 bytes)
+- android/app/src/main/python/assistant/commands/web.py (31 lines, 922 bytes)
+- android/app/src/main/python/assistant/config.py (163 lines, 5275 bytes)
+- android/app/src/main/python/assistant/context.py (56 lines, 1728 bytes)
+- android/app/src/main/python/assistant/documents.py (110 lines, 4869 bytes)
+- android/app/src/main/python/assistant/hearing.py (763 lines, 29632 bytes)
+- android/app/src/main/python/assistant/listening.py (108 lines, 4135 bytes)
+- android/app/src/main/python/assistant/modeltools.py (212 lines, 8381 bytes)
+- android/app/src/main/python/assistant/nlu.py (315 lines, 13713 bytes)
+- android/app/src/main/python/assistant/notes.py (76 lines, 2384 bytes)
+- android/app/src/main/python/assistant/openclo.py (437 lines, 17999 bytes)
+- android/app/src/main/python/assistant/proc.py (123 lines, 4388 bytes)
+- android/app/src/main/python/assistant/registry.py (150 lines, 4768 bytes)
+- android/app/src/main/python/assistant/result.py (33 lines, 943 bytes)
+- android/app/src/main/python/assistant/roles.py (126 lines, 4924 bytes)
+- android/app/src/main/python/assistant/safety.py (16 lines, 688 bytes)
+- android/app/src/main/python/assistant/shortcuts.py (225 lines, 7990 bytes)
+- android/app/src/main/python/assistant/skills.py (243 lines, 8817 bytes)
+- android/app/src/main/python/assistant/speech.py (1116 lines, 41591 bytes)
+- android/app/src/main/python/assistant/timers.py (195 lines, 6850 bytes)
+- android/app/src/main/python/assistant/uia.py (459 lines, 18260 bytes)
+- android/app/src/main/python/assistant/updates.py (340 lines, 12786 bytes)
+- android/app/src/main/python/assistant/voiceaccess.py (253 lines, 11136 bytes)
+- android/app/src/main/python/assistant/whatsnew.py (132 lines, 4652 bytes)
+- android/app/src/main/python/assistant/window.py (1233 lines, 58387 bytes)
+- android/app/src/main/python/assistant/winutil.py (171 lines, 6463 bytes)
 - android/app/src/main/res/drawable/ic_launcher_foreground.xml (15 lines, 620 bytes)
 - android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml (5 lines, 270 bytes)
 - android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml (5 lines, 270 bytes)
@@ -48,6 +108,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - android/app/src/main/res/values/themes.xml (8 lines, 360 bytes)
 - android/build.gradle.kts (7 lines, 339 bytes)
 - android/gradle.properties (4 lines, 136 bytes)
+- android/local.properties (1 lines, 31 bytes)
 - android/prepare.sh (16 lines, 783 bytes)
 - android/settings.gradle.kts (18 lines, 331 bytes)
 
@@ -95,10 +156,10 @@ Regenerate this list with `python tools/make_manifest.py`.
 - assistant/speech.py (1116 lines, 41591 bytes): The voice, its queue, and the fallbacks when no voice exists.
 - assistant/timers.py (195 lines, 6850 bytes): Countdown timers and the words used to describe a duration.
 - assistant/uia.py (459 lines, 18260 bytes)
-- assistant/updates.py (252 lines, 9167 bytes): Reading the project's releases and comparing versions.
+- assistant/updates.py (340 lines, 12786 bytes): Reading the project's releases and comparing versions.
 - assistant/voiceaccess.py (253 lines, 11136 bytes)
 - assistant/whatsnew.py (132 lines, 4652 bytes)
-- assistant/window.py (1212 lines, 57144 bytes)
+- assistant/window.py (1233 lines, 58387 bytes)
 - assistant/winutil.py (171 lines, 6463 bytes): Safe wrappers around Windows: PowerShell, opening files, starting programs, the local address.
 
 ## docs/
@@ -124,7 +185,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/__init__.py (1 lines, 49 bytes): Marks the tests folder as a package.
 - tests/helpers.py (79 lines, 2562 bytes): Shared test tools: a recording voice and scripted keyboard input.
 - tests/test_ai.py (1485 lines, 67572 bytes): Tests for the local AI layer, against a server of their own.
-- tests/test_android.py (200 lines, 8570 bytes)
+- tests/test_android.py (250 lines, 10816 bytes)
 - tests/test_cli.py (160 lines, 6218 bytes): Tests for the command loop and the one-command mode.
 - tests/test_commands.py (497 lines, 22662 bytes): Runs every command, and checks every safety gate.
 - tests/test_config.py (141 lines, 5506 bytes): Tests for settings and notes.
@@ -132,6 +193,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/test_doctor.py (128 lines, 5443 bytes): Tests for the self-check.
 - tests/test_hearing.py (197 lines, 8757 bytes)
 - tests/test_install.py (178 lines, 7657 bytes)
+- tests/test_macos_run.py (168 lines, 7176 bytes)
 - tests/test_menu.py (286 lines, 14320 bytes): Tests for the settings screen and the voice list.
 - tests/test_nlu.py (211 lines, 8962 bytes): Tests for the sentence layer.
 - tests/test_openclo.py (424 lines, 20511 bytes)
@@ -147,7 +209,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/test_timer_restore.py (160 lines, 6530 bytes): Tests for timers that survive a restart.
 - tests/test_timers.py (151 lines, 5678 bytes): Tests for timers and duration wording.
 - tests/test_tools.py (243 lines, 10283 bytes): Tests for the everyday tools and the to-do list.
-- tests/test_updates.py (292 lines, 12274 bytes): Tests for the update check, with no network.
+- tests/test_updates.py (366 lines, 16057 bytes): Tests for the update check, with no network.
 - tests/test_voice_engines.py (250 lines, 10043 bytes)
 - tests/test_voiceaccess.py (188 lines, 8569 bytes)
 - tests/test_window.py (565 lines, 26635 bytes)
@@ -162,4 +224,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_manifest.py (134 lines, 7682 bytes): Rebuilds this file.
 - tools/make_parity.py (91 lines, 3763 bytes)
 
-Total: 135 files, 30453 lines.
+Total: 197 files, 44944 lines.

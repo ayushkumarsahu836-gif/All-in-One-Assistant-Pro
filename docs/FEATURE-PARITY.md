@@ -4,7 +4,7 @@ Every option and feature in this app must exist in the app on every
 operating system: Windows, macOS, Linux and Android. Only the
 architecture, the structure and the code differ; what a person can do
 must not. This file is that list, generated from the Windows app at
-version 6.6.5 by `tools/make_parity.py`, so it is never a
+version 6.6.6 by `tools/make_parity.py`, so it is never a
 description of an older build.
 
 A platform app is at parity when every command below exists there with
@@ -263,7 +263,4 @@ words may be adapted to the platform; the outcomes may not.
   reachable with a screen reader and the keyboard alone.
 - Settings live in one place, are readable one by one, and every change is
   confirmed out loud.
-- Updates are checked in the app, and the file for this computer is what it
-  offers: the Windows copy downloads its setup file and installs it from the
-  window, and a Mac or a Linux copy opens the release page for the build for
-  that machine instead of downloading a setup it could never run.
+- Updates are checked in the app and installed from the app.

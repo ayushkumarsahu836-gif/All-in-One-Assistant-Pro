@@ -8,6 +8,7 @@ there is no network the answer is simply that the check could not be done.
 from __future__ import annotations
 
 import json
+import os
 import platform as platform_module
 import re
 import sys
@@ -37,10 +38,12 @@ PLATFORM_FILES = {
     "windows": "-x64-setup.exe",
     "macos": "-macos-arm64",
     "linux": "-linux-x64",
+    "android": "-android.apk",
 }
 
 #: What to call each platform when talking to the person using it.
-PLATFORM_NAMES = {"windows": "Windows", "macos": "Mac", "linux": "Linux"}
+PLATFORM_NAMES = {"windows": "Windows", "macos": "Mac", "linux": "Linux",
+                  "android": "Android"}
 
 KEEPS_SETTINGS = (
     "Installing the newer setup over the old one keeps your settings: they live "
@@ -216,13 +219,33 @@ def installer(fetch: Optional[Callable[[str], Any]] = None) -> Tuple[str, str, s
     raise NoInstaller("the newer release has no Windows setup file attached to it")
 
 
+def is_android() -> bool:
+    """True when this copy is the Android app.
+
+    The Python inside the phone app runs on Linux, so sys.platform alone says
+    "linux" there and would hand a phone a desktop Linux program to run. Three
+    signals are checked: the phone app names itself, a Python built for Android
+    answers the second, and the Android system folders answer the third.
+    """
+    chosen = os.environ.get("ALLINONE_PLATFORM", "").strip().lower()
+    if chosen:
+        return chosen == "android"
+    if hasattr(sys, "getandroidapilevel"):
+        return True
+    return bool(os.environ.get("ANDROID_DATA") or os.environ.get("ANDROID_ROOT"))
+
+
 def this_platform(name: str = "") -> str:
-    """windows, macos or linux, worked out from the machine we are on."""
+    """windows, macos, linux or android, worked out from the machine we are on."""
+    if not name and is_android():
+        return "android"
     name = name or sys.platform
     if name.startswith("win"):
         return "windows"
     if name == "darwin":
         return "macos"
+    if name in ("android", "linux-android", "linux_android"):
+        return "android"
     return "linux"
 
 
@@ -232,7 +255,9 @@ def can_install_here(name: str = "") -> bool:
     Only the Windows copy can: its download is a setup program that installs
     over the old one. On a Mac or on Linux the download is the program itself,
     and a running program cannot swap itself out from inside the window, so
-    the person is pointed at the file instead of being promised an install.
+    the person is pointed at the file instead of being promised an install. The
+    phone is the same: Android replaces an app by installing the newer APK, so
+    the app opens the file and Android asks before the app is replaced.
     """
     return this_platform(name) == "windows"
 

@@ -4,6 +4,23 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.6.6 - 2026-12-22
+
+### Fixed
+
+- Each platform is handed the update file it can actually run. The check used to
+  pick the Windows setup wherever it was run, so a Mac or a Linux copy was
+  offered a program its machine cannot open. It now picks the file for the
+  machine it is on: the setup on Windows, the macOS build on an Apple silicon
+  Mac, the Linux build on Linux, and the APK on a phone. A Mac with an Intel
+  chip is told plainly that only an Apple silicon build is published.
+- The Android app is not mistaken for Linux any more. The Python inside the
+  phone app runs on Linux, so the update check would have offered a phone a
+  desktop Linux program. The app now says which machine it is on, and `update`
+  on the phone names the APK, its size and where to get it, and says Android
+  asks before it replaces the app. The phone cannot install an update by itself,
+  and it no longer pretends it can.
+
 ## 6.6.5 - 2026-12-22
 
 ### Added

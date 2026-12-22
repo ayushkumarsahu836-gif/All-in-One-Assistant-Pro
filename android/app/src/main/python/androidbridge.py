@@ -55,6 +55,9 @@ def start(data_dir: str) -> str:
     # is the phone's answer to the home folder the desktop uses.
     os.environ["XDG_CONFIG_HOME"] = str(data)
     os.environ["HOME"] = str(data)
+    # The Python inside the app runs on Linux, so it has to be told it is the
+    # phone: without this an update check would offer a desktop Linux program.
+    os.environ["ALLINONE_PLATFORM"] = "android"
     _trap_browser()
 
     from assistant import __version__
@@ -73,6 +76,29 @@ def start(data_dir: str) -> str:
     })
 
 
+def _phone_update(reader=None) -> str:
+    """What an update means on a phone: the newer APK, which Android installs.
+
+    The desktop offers a setup program that installs itself. A phone cannot do
+    that, so this says which file is for the phone and where it is, instead of
+    naming a file the phone could not run.
+    """
+    from assistant import updates
+
+    kind, tag, link, message = updates.result(reader)
+    if kind != "newer":
+        return message
+    try:
+        _tag, name, url, size = updates.file_for_this_machine(reader)
+    except updates.NoInstaller as exc:
+        return (message + " This release has no file for Android attached to it: "
+                + str(exc) + ". The release page is " + updates.RELEASES_PAGE + ".")
+    megabytes = round(size / (1024 * 1024), 1) if size else 0
+    return (message + " The file for the phone is " + name + ", about " + str(megabytes)
+            + " megabytes: " + url + ". Open it on the phone to install it; Android asks "
+            "before it replaces this app, and your settings are kept.")
+
+
 def run(line: str) -> str:
     """Run one line exactly as typed and hand back what the console would show."""
     if not _state["started"] or _state["context"] is None:
@@ -82,6 +108,17 @@ def run(line: str) -> str:
 
     _state["out"] = []
     _state["opened"] = ""
+    words = str(line).split()
+    if len(words) == 1 and words[0].lower() in ("update", "upgrade", "newversion"):
+        # Answered here because the desktop's answer ends in a question, and a
+        # question the phone cannot ask is a dead end.
+        try:
+            said = _phone_update()
+        except Exception as exc:
+            said = ("I could not check for a new version: " + str(exc)
+                    + ". Nothing was downloaded.")
+        return json.dumps({"ok": True, "text": said, "spoken": said[:600],
+                           "opened": "", "exit": False})
     try:
         result = run_line(str(line), _state["context"])
     except SystemExit:
