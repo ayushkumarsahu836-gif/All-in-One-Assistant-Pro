@@ -79,7 +79,7 @@ def api_page(provider: str):
 EXAMPLES = {
     "github": "openai/gpt-4o-mini",
     "openrouter": "meta-llama/llama-3.1-70b-instruct",
-    "gemini": "gemini-2.0-flash",
+    "gemini": "gemini-flash-latest",
     "openai": "YOUR_MODEL",
     "anthropic": "claude-sonnet-4-5",
     "ollama": "llama3.2",
@@ -117,7 +117,8 @@ SETUP = {
     ),
     "gemini": (
         "Make a key at https://aistudio.google.com/apikey, then: settings set ai_key YOUR_KEY, "
-        "then a model such as: settings set ai_model gemini-2.0-flash."
+        "then a model such as: settings set ai_model gemini-flash-latest, which Google keeps on its "
+        "newest fast model, or one of the models the catalog lists."
     ),
     "openai": (
         "Set the address with: settings set ai_base_url https://your-address/v1, "

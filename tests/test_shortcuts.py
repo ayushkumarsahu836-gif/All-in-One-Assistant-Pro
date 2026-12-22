@@ -130,11 +130,11 @@ class ModelLineTests(ServerTestCase):
         with tempfile.TemporaryDirectory() as tmp:
             context, _output, _scripted = make_context(tmp)
             context.config.set("ai_provider", "gemini")
-            context.config.set("ai_model", "gemini-2.0-flash")
+            context.config.set("ai_model", "gemini-flash-latest")
             context.config.set("ai_base_url", "http://127.0.0.1:9/v1")
             result = dispatch("model", [], context)
         self.assertIn("documented", result.text)
-        self.assertIn("gemini-2.0-flash", result.text)
+        self.assertIn("gemini-flash-latest", result.text)
 
     def test_a_model_the_provider_does_not_list_is_unconfirmed(self):
         with tempfile.TemporaryDirectory() as tmp:

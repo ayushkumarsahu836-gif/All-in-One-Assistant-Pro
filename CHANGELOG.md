@@ -4,6 +4,16 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.5.5 - 2026-12-22
+
+### Fixed
+
+- The Gemini example the app offers is a model that still exists. Google has
+  retired gemini-2.0-flash and answers it with a 404, so the setup line, the
+  error hint and the menu now name gemini-flash-latest, which Google keeps
+  pointed at its newest fast model. The models the catalog lists are unchanged
+  and all still exist.
+
 ## 6.5.4 - 2026-12-22
 
 ### Fixed

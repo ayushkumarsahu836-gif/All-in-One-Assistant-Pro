@@ -33,6 +33,10 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **6.5.5** names a Gemini model that still exists: the setup line, the error
+  hint and the menu offered gemini-2.0-flash, which Google has retired and now
+  answers with a 404, and they offer gemini-flash-latest instead.
+
 - **6.5.4** reads a unit word after the number as the unit, so `timer 2 minutes
   tea` is a two minute timer labelled "tea"; makes one-shot `timers` and
   `canceltimer` see the timers that are saved; asks before running a phrase the

@@ -289,7 +289,7 @@ class NewProviderTests(ServerTestCase):
     def test_gemini_gets_the_key_the_same_way(self):
         with tempfile.TemporaryDirectory() as tmp:
             context, _output, _scripted = self.at(
-                tmp, "gemini", "AIza-secret", "gemini-2.0-flash")
+                tmp, "gemini", "AIza-secret", "gemini-flash-latest")
             answer = ai.ask("hello there", context.config)
         self.assertEqual(answer, FakeProvider.reply)
         self.assertEqual(FakeProvider.seen[-1]["auth"], "Bearer AIza-secret")
@@ -308,7 +308,7 @@ class NewProviderTests(ServerTestCase):
     def test_the_key_is_still_masked_in_the_status(self):
         with tempfile.TemporaryDirectory() as tmp:
             context, output, _scripted = self.at(
-                tmp, "gemini", "AIza-very-secret-value", "gemini-2.0-flash")
+                tmp, "gemini", "AIza-very-secret-value", "gemini-flash-latest")
             result = dispatch("aimodel", [], context)
         self.assertIn("gemini", result.text)
         self.assertIn("hidden", result.text)
