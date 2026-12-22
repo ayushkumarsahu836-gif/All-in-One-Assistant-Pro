@@ -4,6 +4,30 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.6.6 - 2026-12-22
+
+### Fixed
+
+- The update button hands each computer the file built for it. Before this, a
+  Mac or a Linux copy asked for the Windows setup, downloaded all 141 MB of it
+  and then refused to run it. The app now picks by the machine it is on: the
+  Windows setup, the macOS build or the Linux build, and a phone build is never
+  offered to a computer. An Intel Mac is told there is no file for it instead of
+  being handed an Apple silicon one.
+- On a Mac and on Linux the update button opens the release page for that
+  machine's build and downloads nothing, because a running copy cannot install
+  over itself there. Windows is unchanged: it downloads the setup and installs
+  from the window, exactly as before.
+
+### Added
+
+- The macOS suite builds the app and runs it on the Mac, and runs the published
+  macOS download itself when one exists for the version in the code, so "it
+  built" and "it ran" are no longer the same claim.
+- The update picker is covered by tests that use the real published file names:
+  each platform gets its own file, a phone build is never offered to a computer,
+  and a file that belongs to nothing is never chosen.
+
 ## 6.6.5 - 2026-12-22
 
 ### Added

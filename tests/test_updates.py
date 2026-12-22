@@ -364,3 +364,56 @@ class WhichFileTests(unittest.TestCase):
             self.assertIn(word, message)
             self.assertIn(updates.RELEASES_PAGE, message)
             self.assertNotIn("only be run on Windows", message)
+
+
+#: The names the project actually publishes, as they are on the release page.
+PUBLISHED_FILES = (
+    "All-in-One-Assistant-Pro-6.6.6-x64-setup.exe",
+    "All-in-One-Assistant-Pro-6.6.6-x64-setup-slim.exe",
+    "All-in-One-Assistant-Pro-6.6.6-macos-arm64",
+    "All-in-One-Assistant-Pro-6.6.6-linux-x64",
+    "all-in-one-assistant-pro_6.6.6_amd64.deb",
+    "All-in-One-Assistant-Pro-6.6.6-android.apk",
+)
+
+
+class AssetNamingTests(unittest.TestCase):
+    """No computer may ever be handed a file that belongs to another machine."""
+
+    def test_every_published_name_belongs_to_a_known_kind(self):
+        known = {"windows", "macos", "linux", "android", ""}
+        for name in PUBLISHED_FILES:
+            self.assertIn(updates.platform_of_asset(name), known, name)
+
+    def test_the_computer_files_are_named_for_their_own_machine(self):
+        self.assertEqual(updates.platform_of_asset(PUBLISHED_FILES[0]), "windows")
+        self.assertEqual(updates.platform_of_asset(PUBLISHED_FILES[2]), "macos")
+        self.assertEqual(updates.platform_of_asset(PUBLISHED_FILES[3]), "linux")
+        self.assertEqual(updates.platform_of_asset(PUBLISHED_FILES[4]), "linux")
+        self.assertEqual(updates.platform_of_asset(PUBLISHED_FILES[5]), "android")
+
+    def test_no_platform_is_handed_another_platforms_file(self):
+        for platform_name, machine in (("win32", ""), ("darwin", "arm64"), ("linux", "")):
+            chosen = updates.file_for_this_machine(full_release(), name=platform_name,
+                                                   machine=machine)[1]
+            self.assertEqual(updates.platform_of_asset(chosen),
+                             updates.this_platform(platform_name), chosen)
+
+    def test_a_phone_build_is_never_offered_to_a_computer(self):
+        for platform_name, machine in (("win32", ""), ("darwin", "arm64"), ("linux", "")):
+            chosen = updates.file_for_this_machine(full_release(), name=platform_name,
+                                                   machine=machine)[1]
+            self.assertFalse(chosen.endswith(".apk"), chosen)
+
+    def test_linux_is_offered_the_plain_build_before_the_package(self):
+        chosen = updates.file_for_this_machine(full_release(), name="linux")[1]
+        self.assertFalse(chosen.endswith(".deb"))
+        self.assertTrue(chosen.endswith("-linux-x64"))
+
+    def test_an_unknown_file_is_never_picked(self):
+        odd = lambda target, timeout=1.0: {
+            "tag_name": "v9.9.9",
+            "assets": [{"name": "notes.txt", "size": 3,
+                        "browser_download_url": "https://example.invalid/notes.txt"}]}
+        with self.assertRaises(updates.NoInstaller):
+            updates.file_for_this_machine(odd, name="linux")

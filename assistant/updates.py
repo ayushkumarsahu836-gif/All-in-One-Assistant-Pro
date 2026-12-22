@@ -226,6 +226,25 @@ def this_platform(name: str = "") -> str:
     return "linux"
 
 
+def platform_of_asset(name: str) -> str:
+    """Which machine a release file is for, or "" when it is for none of them.
+
+    Every download the updater can see goes through this, so a file can only be
+    handed to the machine it was built for. A phone build is named android and
+    is never offered to a computer.
+    """
+    low = (name or "").lower()
+    if low.endswith("-setup.exe") or low.endswith(".msi"):
+        return "windows"
+    if "-macos" in low:
+        return "macos"
+    if "-linux-" in low or low.endswith(".deb") or low.endswith(".appimage"):
+        return "linux"
+    if low.endswith(".apk"):
+        return "android"
+    return ""
+
+
 def can_install_here(name: str = "") -> bool:
     """True when the download for this machine can replace this copy itself.
 
@@ -245,25 +264,37 @@ def file_for_this_machine(fetch: Optional[Callable[[str], Any]] = None,
     The Windows copy gets the setup file, a Mac gets the macOS build and Linux
     gets the Linux build, so nobody is handed a file their machine cannot run.
     """
-    wanted = PLATFORM_FILES[this_platform(name)]
-    if this_platform(name) == "macos":
+    here = this_platform(name)
+    if here == "macos":
         chip = machine or platform_module.machine()
         if chip not in ("arm64", "aarch64"):
             raise NoInstaller(
                 "the newer release has no file for an Intel Mac, only for Apple silicon")
     data = release(fetch)
     tag = str(data.get("tag_name") or "")
+    wanted = []
     for asset in data.get("assets") or []:
         if not isinstance(asset, dict):
             continue
         asset_name = str(asset.get("name") or "")
-        if asset_name.endswith(wanted):
-            url = str(asset.get("browser_download_url") or "")
-            size = int(asset.get("size") or 0)
-            if url:
-                return tag, asset_name, url, size
-    raise NoInstaller("the newer release has no file for "
-                       + PLATFORM_NAMES[this_platform(name)] + " attached to it")
+        if platform_of_asset(asset_name) != here:
+            continue
+        if here == "macos" and "arm64" not in asset_name.lower():
+            continue
+        if str(asset.get("browser_download_url") or ""):
+            wanted.append(asset)
+    if here == "linux":
+        # The plain build is the one a person can just run; the package is
+        # there for anyone who wants to install it properly.
+        plain = [a for a in wanted if not str(a.get("name") or "").lower().endswith(".deb")]
+        wanted = plain or wanted
+    if not wanted:
+        raise NoInstaller("the newer release has no file for "
+                           + PLATFORM_NAMES[here] + " attached to it")
+    chosen = wanted[0]
+    return (tag, str(chosen.get("name") or ""),
+            str(chosen.get("browser_download_url") or ""),
+            int(chosen.get("size") or 0))
 
 
 def download(url: str, destination: str, expected_size: int = 0,
