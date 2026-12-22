@@ -128,8 +128,37 @@ def spoken_text(result: Result) -> str:
     return cut + ". The rest of the answer is on the screen."
 
 
+def strip_name(line: str, context: Context) -> str:
+    """Take the assistant's own name off the front, so "Jarvis, time" works.
+
+    He asked to be able to call it by the name he gives it. The name is only
+    removed when it is the first word and is followed by a comma, a space and
+    more words, so a command that happens to start with the same letters is
+    left alone.
+    """
+    text = (line or "").strip()
+    if not text:
+        return text
+    try:
+        from . import roles
+
+        name = roles.name_of(context.config).strip().lower()
+    except Exception:
+        return text
+    if not name:
+        return text
+    lowered = text.lower()
+    for lead in (name + ",", name + " ", name + ":", name + " -"):
+        if lowered.startswith(lead):
+            rest = text[len(lead):].strip()
+            if rest:
+                return rest
+    return text
+
+
 def run_line(line: str, context: Context) -> Result:
     """Run whatever the user typed on one line."""
+    line = strip_name(line, context)
     try:
         name, args, raw = parse_line(line)
     except ParseError as exc:

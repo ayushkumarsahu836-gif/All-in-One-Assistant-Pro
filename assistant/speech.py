@@ -882,6 +882,35 @@ VOICE_LANGUAGE_WORDS = {
 }
 
 
+#: Words that mark a voice as female or male, so a gender setting can pick one.
+GENDER_WORDS = {
+    "female": ("female", "woman", "samantha", "zira", "aria", "jenny", "kalpana",
+               "swara", "heera", "veena"),
+    "male": ("male", "man", "david", "mark", "ravi", "hemant", "guy", "ravi", "prabhat"),
+}
+
+#: The genders a person can choose. Empty means "no preference".
+GENDERS = ("", "female", "male", "neutral")
+
+
+def voice_for_gender(voices: Optional[List[str]], gender: str) -> str:
+    """A voice from that list that matches the gender, or "" when none does.
+
+    The list is whatever the engine offers; the answer is a name from it, so a
+    voice is never invented. Neutral, empty or an unknown word all mean "no
+    preference", which is the same as leaving the choice alone.
+    """
+    chosen = (gender or "").strip().lower()
+    if chosen not in GENDER_WORDS:
+        return ""
+    names = [str(name) for name in (voices or [])]
+    for name in names:
+        lowered = name.lower()
+        if any(word in lowered for word in GENDER_WORDS[chosen]):
+            return name
+    return ""
+
+
 def voice_for_language(language: str, voices: Optional[List[str]] = None) -> str:
     """The installed voice that speaks this language, or empty when none does."""
     words = VOICE_LANGUAGE_WORDS.get((language or "").strip().lower(), ())

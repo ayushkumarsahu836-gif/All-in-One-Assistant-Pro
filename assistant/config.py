@@ -13,6 +13,7 @@ APP_DIR_NAME = "AllInOneAssistantPro"
 #: Every setting, with the value used when the file is missing or broken.
 DEFAULTS: Dict[str, Any] = {
     "assistant_name": "",
+    "assistant_gender": "",
     "role": "",
     "listen_on_start": True,
     "microphone_enabled": True,
