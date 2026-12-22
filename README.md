@@ -49,6 +49,10 @@ has been proven about it.
 
 ## What changed recently
 
+- **6.6.2** fixes the Android build's race with the copy of `assistant/`, keeps
+  the desktop build green when the workflow file cannot be pushed, and carries
+  the parity list at its own version.
+
 - **6.6.1** keeps the build green while the Android workflow file cannot be
   pushed from here: the APK is attached to the release as an asset instead.
 

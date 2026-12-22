@@ -6,12 +6,12 @@ Regenerate this list with `python tools/make_manifest.py`.
 ## Top level
 
 - .gitignore (22 lines, 236 bytes): Files Git must never upload: caches, build output, and the settings the assistant writes.
-- CHANGELOG.md (1550 lines, 73025 bytes): What changed in each version.
+- CHANGELOG.md (1563 lines, 73602 bytes): What changed in each version.
 - CONTRIBUTING.md (99 lines, 3578 bytes): The rules for changes, and how to add a command.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
-- MANIFEST.md (164 lines, 10626 bytes): This file list.
+- MANIFEST.md (165 lines, 10687 bytes): This file list.
 - PRIVACY.md (78 lines, 3470 bytes)
-- README.md (2584 lines, 109704 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
+- README.md (2588 lines, 109902 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
 - ROADMAP.md (119 lines, 6963 bytes)
 - SECURITY.md (45 lines, 1911 bytes)
 - build_exe.bat (53 lines, 1300 bytes): Builds All-in-One-Assistant-Pro.exe with PyInstaller on Windows.
@@ -30,7 +30,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 ## android/
 
 - android/.gitignore (6 lines, 140 bytes)
-- android/app/build.gradle.kts (100 lines, 3023 bytes)
+- android/app/build.gradle.kts (105 lines, 3191 bytes)
 - android/app/src/main/AndroidManifest.xml (39 lines, 1443 bytes)
 - android/app/src/main/java/org/blindteck/allinone/AioApp.kt (14 lines, 364 bytes)
 - android/app/src/main/java/org/blindteck/allinone/Engine.kt (208 lines, 7511 bytes)
@@ -124,7 +124,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/__init__.py (1 lines, 49 bytes): Marks the tests folder as a package.
 - tests/helpers.py (79 lines, 2562 bytes): Shared test tools: a recording voice and scripted keyboard input.
 - tests/test_ai.py (1485 lines, 67572 bytes): Tests for the local AI layer, against a server of their own.
-- tests/test_android.py (196 lines, 8448 bytes)
+- tests/test_android.py (200 lines, 8570 bytes)
 - tests/test_cli.py (160 lines, 6218 bytes): Tests for the command loop and the one-command mode.
 - tests/test_commands.py (497 lines, 22662 bytes): Runs every command, and checks every safety gate.
 - tests/test_config.py (141 lines, 5506 bytes): Tests for settings and notes.
@@ -161,4 +161,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_manifest.py (134 lines, 7682 bytes): Rebuilds this file.
 - tools/make_parity.py (91 lines, 3763 bytes)
 
-Total: 134 files, 30273 lines.
+Total: 134 files, 30300 lines.

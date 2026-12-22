@@ -90,6 +90,11 @@ tasks.named("preBuild") {
     dependsOn(syncAssistant)
 }
 
+// Chaquopy's own tasks read that folder, so they must wait for the copy.
+tasks.matching { it.name.contains("Python") }.configureEach {
+    dependsOn(syncAssistant)
+}
+
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.compose.ui:ui")

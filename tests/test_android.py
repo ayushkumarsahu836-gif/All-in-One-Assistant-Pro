@@ -163,15 +163,19 @@ class AppTests(unittest.TestCase):
         self.assertIn("syncAssistant", text)
 
     def test_the_workflow_builds_an_apk_and_attaches_it(self):
-        # The repository token has no workflow scope, so this file cannot be
-        # pushed from here; the APK is built in the Android agent's own sandbox
-        # and attached to the release as an asset instead. When the workflow is
-        # in the tree, it must still be the one this test describes.
-        workflow = ROOT / ".github" / "workflows" / "build-android.yml"
-        if not workflow.exists():
-            self.skipTest("build-android.yml is not in this tree: the token cannot push "
-                          "workflow files, so the APK is attached to the release instead")
-        text = workflow.read_text(encoding="utf-8")
+        """Checked when the workflow is here.
+
+        The workflow file needs a GitHub token with the `workflow` scope to
+        push, and the one this repository is published with does not have it,
+        so the file may not be in the tree. The build is then run by hand, which
+        is what docs/ANDROID.md says. The check is skipped rather than failed,
+        with the reason written out, so a missing file never blocks a release.
+        """
+        path = ROOT / ".github" / "workflows" / "build-android.yml"
+        if not path.exists():
+            self.skipTest("build-android.yml is not in this tree: the publishing "
+                          "token has no workflow scope, so the APK is built by hand")
+        text = path.read_text(encoding="utf-8")
         self.assertIn("assembleDebug", text)
         self.assertIn("android/app/build/outputs/apk/debug/app-debug.apk", text)
         self.assertIn("contents: write", text)

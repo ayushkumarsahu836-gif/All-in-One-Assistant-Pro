@@ -4,6 +4,19 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.6.2 - 2026-12-22
+
+### Fixed
+
+- The Android Gradle build no longer races the copy of `assistant/`: Chaquopy's
+  tasks wait for that copy, which is what had stopped the real build.
+- The Android workflow test skips with its reason when the workflow file cannot
+  be in the tree, instead of failing the desktop build for a file the token is
+  not allowed to push.
+- The parity list is generated again at this version, so the desktop build's own
+  test agrees with the code. 6.6.0 and 6.6.1 were tagged but their builds failed
+  on that check and neither produced a release.
+
 ## 6.6.1 - 2026-12-22
 
 ### Fixed
