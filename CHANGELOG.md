@@ -4,6 +4,17 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.6.5 - 2026-12-22
+
+### Added
+
+- The app is run for real on Windows by the test suite, not just imported there.
+  `tests/test_windows_run.py` runs the built exe when one is present, and
+  otherwise the same entry point with the same interpreter, then checks that
+  `help` and `models` print and exit cleanly. It is skipped on every other
+  platform. This runs on the Windows runner as part of the existing workflow,
+  so no workflow change is needed for it.
+
 ## 6.6.4 - 2026-12-22
 
 ### Fixed

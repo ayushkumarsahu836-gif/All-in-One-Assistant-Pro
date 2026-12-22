@@ -49,6 +49,9 @@ has been proven about it.
 
 ## What changed recently
 
+- **6.6.5** runs the app itself on Windows from the test suite, so the Windows
+  build is exercised on a real Windows machine by the workflow that already runs.
+
 - **6.6.4** makes sure the number in the code is the number that gets built, so a
   release can no longer disagree with its own parity list.
 

@@ -6,12 +6,12 @@ Regenerate this list with `python tools/make_manifest.py`.
 ## Top level
 
 - .gitignore (22 lines, 236 bytes): Files Git must never upload: caches, build output, and the settings the assistant writes.
-- CHANGELOG.md (1585 lines, 74624 bytes): What changed in each version.
+- CHANGELOG.md (1596 lines, 75086 bytes): What changed in each version.
 - CONTRIBUTING.md (99 lines, 3578 bytes): The rules for changes, and how to add a command.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
 - MANIFEST.md (164 lines, 10627 bytes): This file list.
 - PRIVACY.md (78 lines, 3470 bytes)
-- README.md (2595 lines, 110215 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
+- README.md (2598 lines, 110377 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
 - ROADMAP.md (119 lines, 6963 bytes)
 - SECURITY.md (45 lines, 1911 bytes)
 - build_exe.bat (53 lines, 1300 bytes): Builds All-in-One-Assistant-Pro.exe with PyInstaller on Windows.
@@ -151,6 +151,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/test_voice_engines.py (250 lines, 10043 bytes)
 - tests/test_voiceaccess.py (188 lines, 8569 bytes)
 - tests/test_window.py (565 lines, 26635 bytes)
+- tests/test_windows_run.py (58 lines, 2204 bytes)
 - tests/test_workflow.py (154 lines, 6912 bytes)
 
 ## tools/
@@ -161,4 +162,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_manifest.py (134 lines, 7682 bytes): Rebuilds this file.
 - tools/make_parity.py (91 lines, 3763 bytes)
 
-Total: 134 files, 30381 lines.
+Total: 135 files, 30453 lines.
