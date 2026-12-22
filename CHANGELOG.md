@@ -4,6 +4,18 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.6.11 - 2026-12-23
+
+### Added
+
+- The listening loop takes turns by itself, the way the video he sent shows:
+  it says it is listening, listens without saying anything, answers when he
+  stops, and then invites the next turn with "Tell me, I am listening." and goes
+  back to listening - no button between turns, and it stays in the loop until he
+  says stop or goes quiet. The loop he already had is kept: a doubtful phrase is
+  read back and asked about before anything runs, an empty turn is not run, and
+  a microphone that never answers is closed.
+
 ## 6.6.10 - 2026-12-23
 
 ### Fixed

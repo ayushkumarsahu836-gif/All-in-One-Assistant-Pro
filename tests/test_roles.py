@@ -333,3 +333,37 @@ class ListenTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TurnTakingTests(unittest.TestCase):
+    """After an answer it invites the next turn, without a button."""
+
+    def run_turns(self, phrases):
+        from assistant import dictation
+        from assistant.hearing import Hearing
+
+        queue = list(phrases)
+
+        def capture(context, hear=None, mic=None, cue=None):
+            words = queue.pop(0) if queue else ""
+            return Hearing(text=words, engine="fake", confidence=0.95, level=50)
+
+        said = []
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            context.speaker.say = lambda text: said.append(text)
+            with mock.patch.object(dictation, "capture", side_effect=capture), \
+                 mock.patch("assistant.hearing.can_listen", return_value=True):
+                dispatch("listen", [], context)
+        return said
+
+    def test_it_invites_the_next_turn_after_answering(self):
+        spoken = self.run_turns(["time", "stop"])
+        self.assertTrue(any("Tell me, I am listening." in line for line in spoken),
+                        "it never invited the next turn: " + str(spoken))
+
+    def test_the_invitation_comes_after_the_answer(self):
+        spoken = self.run_turns(["time", "stop"])
+        invite_at = next(i for i, line in enumerate(spoken) if "Tell me" in line)
+        answer_at = max(i for i, line in enumerate(spoken[:invite_at]) if line.strip())
+        self.assertGreater(invite_at, answer_at)

@@ -49,6 +49,9 @@ has been proven about it.
 
 ## What changed recently
 
+- **6.6.11** lets the listening loop take turns by itself: it answers, invites the
+  next turn out loud, and listens again without a button between turns.
+
 - **6.6.10** makes the microphone one held sequence - hold, hear, convert, hold the
   words, then act - and adds one short sound so he knows his words were caught.
 

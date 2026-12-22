@@ -146,6 +146,10 @@ def cmd_listen(ctx, args):
         if result.text:
             ctx.emit(result.text)
         ctx.speaker.say(result.text or listening.describe_step("done"))
+        # Then it invites the next turn by itself, so he never presses anything
+        # between turns.
+        if not result.exit_requested:
+            ctx.speaker.say("Tell me, I am listening.")
         if result.exit_requested:
             break
     ctx.emit(listening.describe_step("closed"))
