@@ -4,6 +4,17 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.6.3 - 2026-12-22
+
+### Fixed
+
+- A local model that will not run now goes to the same model over the API even
+  when no provider is chosen under "If a local model fails". The route was
+  checked after that setting, so with the setting empty the app fell straight to
+  "the model could not answer" and never tried the route it had just worked out.
+  It now tries the route first, since it needs no setting at all, and when there
+  is no key for it the message names the route and says to type apikey.
+
 ## 6.6.2 - 2026-12-22
 
 ### Fixed

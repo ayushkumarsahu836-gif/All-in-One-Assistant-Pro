@@ -160,6 +160,49 @@ class LocalThenRemoteTests(unittest.TestCase):
         self.assertIn("the same model", result.text)
         self.assertIn("The answer from the provider.", result.text)
 
+    def test_the_same_model_over_the_api_needs_no_fallback_setting(self):
+        """The route to the same model must work with no provider chosen at all."""
+        calls = []
+
+        def fake_ask(question, config, timeout=None):
+            calls.append((ai.provider_of(config), config.get("ai_model")))
+            if ai.provider_of(config) == "ollama":
+                raise ai.AIError("nothing answered at http://localhost:11434")
+            return "The answer from the same model over the API."
+
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            context.config.set("ai_provider", "ollama")
+            context.config.set("ai_model", "lfm3:1.7b")
+            context.config.set("ai_key", "sk-or-secret")
+            context.config.set("ai_fallback_provider", "")
+            with mock.patch("assistant.commands.ai_cmd.ai.ask", side_effect=fake_ask):
+                result = dispatch("ask", ["what", "is", "a", "loop"], context)
+        self.assertEqual(calls, [("ollama", "lfm3:1.7b"),
+                                 ("openrouter", "liquid/lfm-3-1.7b:free")])
+        self.assertTrue(result.ok)
+        self.assertIn("the same model", result.text)
+        self.assertIn("The answer from the same model over the API.", result.text)
+
+    def test_with_no_key_the_same_model_route_is_named_and_nothing_is_sent(self):
+        calls = []
+
+        def fake_ask(question, config, timeout=None):
+            calls.append(ai.provider_of(config))
+            raise ai.AIError("nothing answered at http://localhost:11434")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            context.config.set("ai_provider", "ollama")
+            context.config.set("ai_model", "lfm3:1.7b")
+            context.config.set("ai_key", "")
+            context.config.set("ai_fallback_provider", "")
+            with mock.patch("assistant.commands.ai_cmd.ai.ask", side_effect=fake_ask):
+                result = dispatch("ask", ["hello"], context)
+        self.assertEqual(calls, ["ollama"])
+        self.assertIn("liquid/lfm-3-1.7b:free", result.text)
+        self.assertIn("apikey", result.text)
+
     def test_with_no_fallback_the_local_failure_is_still_reported(self):
         def fake_ask(question, config, timeout=None):
             raise ai.AIError("nothing answered at http://localhost:11434")

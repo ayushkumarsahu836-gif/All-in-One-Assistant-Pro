@@ -49,6 +49,10 @@ has been proven about it.
 
 ## What changed recently
 
+- **6.6.3** sends a local model that will not run to the same model over the API
+  even when no fallback provider is set, which is the setting most people never
+  touch.
+
 - **6.6.2** fixes the Android build's race with the copy of `assistant/`, keeps
   the desktop build green when the workflow file cannot be pushed, and carries
   the parity list at its own version.

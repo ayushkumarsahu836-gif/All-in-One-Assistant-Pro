@@ -42,22 +42,30 @@ def _through_a_provider(ctx, question: str):
     Returns (answer, note) or (None, why). The settings are put back exactly as
     they were, so a fallback never quietly changes what the person chose.
     """
-    fallback = str(ctx.config.get("ai_fallback_provider") or "").strip()
-    if not fallback or fallback == "ollama":
-        return None, "no fallback provider is set"
-    if not str(ctx.config.get("ai_key") or "").strip():
-        return None, "there is no key for " + fallback
     saved_provider = ai.provider_of(ctx.config)
     saved_model = str(ctx.config.get("ai_model") or "")
-    model = str(ctx.config.get("ai_fallback_model") or "").strip() or ai.EXAMPLES.get(fallback, "")
-    if not model:
-        return None, "no model is named for " + fallback
+    has_key = bool(str(ctx.config.get("ai_key") or "").strip())
     # The same model over the API comes first: it is the model he chose, not a
     # neighbour of it, so a local model that will not run is not a dead end.
+    # This is checked before the fallback provider, because a route to the same
+    # model needs no setting at all.
     same_provider, same_model = catalog.api_route_for(saved_model)
     same = False
-    if same_provider and str(ctx.config.get("ai_key") or "").strip():
+    if same_provider and has_key:
         fallback, model, same = same_provider, same_model, True
+    else:
+        fallback = str(ctx.config.get("ai_fallback_provider") or "").strip()
+        if not fallback or fallback == "ollama":
+            if same_provider:
+                return None, ("The same model is served over the API as " + same_provider
+                              + "'s " + same_model + ", but there is no key for it yet: type "
+                              "apikey for its page, and a question will go there instead.")
+            return None, "no fallback provider is set"
+        if not has_key:
+            return None, "there is no key for " + fallback
+        model = str(ctx.config.get("ai_fallback_model") or "").strip() or ai.EXAMPLES.get(fallback, "")
+        if not model:
+            return None, "no model is named for " + fallback
     try:
         ctx.config.set("ai_provider", fallback)
         ctx.config.set("ai_model", model)
@@ -102,12 +110,14 @@ def cmd_ask(ctx, args):
         else:
             answer, actions = ai.ask(question, ctx.config, _timeout(ctx)), []
     except ai.AIError as exc:
+        why = ""
         if ai.provider_of(ctx.config) == "ollama":
-            answer, note = _through_a_provider(ctx, question)
+            answer, why = _through_a_provider(ctx, question)
             if answer:
-                return ok(note + "\n\n" + answer)
+                return ok(why + "\n\n" + answer)
         local = _without_the_model(ctx, question)
         head = ("The model could not answer: " + str(exc) + ". "
+                + (why + " " if why else "")
                 + ai.setup_hint(ctx.config) + " Nothing was invented.")
         if local:
             return ok(head + "\n\nWhat I could do without it:\n" + local
