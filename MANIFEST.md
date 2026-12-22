@@ -6,12 +6,12 @@ Regenerate this list with `python tools/make_manifest.py`.
 ## Top level
 
 - .gitignore (22 lines, 236 bytes): Files Git must never upload: caches, build output, and the settings the assistant writes.
-- CHANGELOG.md (1509 lines, 70976 bytes): What changed in each version.
+- CHANGELOG.md (1540 lines, 72614 bytes): What changed in each version.
 - CONTRIBUTING.md (99 lines, 3578 bytes): The rules for changes, and how to add a command.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
-- MANIFEST.md (136 lines, 8945 bytes): This file list.
+- MANIFEST.md (178 lines, 11307 bytes): This file list.
 - PRIVACY.md (78 lines, 3470 bytes)
-- README.md (2560 lines, 108528 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
+- README.md (2581 lines, 109551 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
 - ROADMAP.md (119 lines, 6963 bytes)
 - SECURITY.md (45 lines, 1911 bytes)
 - build_exe.bat (53 lines, 1300 bytes): Builds All-in-One-Assistant-Pro.exe with PyInstaller on Windows.
@@ -25,11 +25,36 @@ Regenerate this list with `python tools/make_manifest.py`.
 - .github/ISSUE_TEMPLATE/bug_report.md (30 lines, 738 bytes)
 - .github/ISSUE_TEMPLATE/feature_request.md (18 lines, 458 bytes)
 - .github/pull_request_template.md (14 lines, 404 bytes)
+- .github/workflows/build-android.yml (88 lines, 2857 bytes)
 - .github/workflows/build-installer.yml (357 lines, 14307 bytes): Builds the exe and the installer on Windows, and attaches it to a release.
+
+## android/
+
+- android/.gitignore (6 lines, 140 bytes)
+- android/app/build.gradle.kts (100 lines, 3023 bytes)
+- android/app/src/main/AndroidManifest.xml (39 lines, 1443 bytes)
+- android/app/src/main/java/org/blindteck/allinone/AioApp.kt (14 lines, 364 bytes)
+- android/app/src/main/java/org/blindteck/allinone/Engine.kt (208 lines, 7511 bytes)
+- android/app/src/main/java/org/blindteck/allinone/MainActivity.kt (24 lines, 582 bytes)
+- android/app/src/main/java/org/blindteck/allinone/Talk.kt (32 lines, 835 bytes)
+- android/app/src/main/java/org/blindteck/allinone/ui/App.kt (499 lines, 20124 bytes)
+- android/app/src/main/java/org/blindteck/allinone/ui/Theme.kt (52 lines, 1871 bytes)
+- android/app/src/main/python/androidbridge.py (234 lines, 9564 bytes)
+- android/app/src/main/res/drawable/ic_launcher_foreground.xml (15 lines, 620 bytes)
+- android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml (5 lines, 270 bytes)
+- android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml (5 lines, 270 bytes)
+- android/app/src/main/res/values-night/themes.xml (7 lines, 272 bytes)
+- android/app/src/main/res/values/ic_launcher_background.xml (4 lines, 121 bytes)
+- android/app/src/main/res/values/strings.xml (27 lines, 1263 bytes)
+- android/app/src/main/res/values/themes.xml (8 lines, 360 bytes)
+- android/build.gradle.kts (7 lines, 339 bytes)
+- android/gradle.properties (4 lines, 136 bytes)
+- android/prepare.sh (16 lines, 783 bytes)
+- android/settings.gradle.kts (18 lines, 331 bytes)
 
 ## assistant/
 
-- assistant/__init__.py (9 lines, 280 bytes): The package, and the version number.
+- assistant/__init__.py (9 lines, 279 bytes): The package, and the version number.
 - assistant/ai.py (537 lines, 21730 bytes): Talking to a language model that runs on this computer.
 - assistant/catalog.py (946 lines, 52530 bytes)
 - assistant/cli.py (396 lines, 14720 bytes): The prompt, the command loop, the error handling and the one-command mode.
@@ -79,6 +104,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 
 ## docs/
 
+- docs/ANDROID.md (112 lines, 5505 bytes)
 - docs/API-SETUP.md (162 lines, 8074 bytes)
 - docs/COMMANDS.md (1003 lines, 25701 bytes): Every command with its usage line, generated from the code.
 - docs/FEATURE-PARITY.md (266 lines, 12792 bytes)
@@ -99,6 +125,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/__init__.py (1 lines, 49 bytes): Marks the tests folder as a package.
 - tests/helpers.py (79 lines, 2562 bytes): Shared test tools: a recording voice and scripted keyboard input.
 - tests/test_ai.py (1485 lines, 67572 bytes): Tests for the local AI layer, against a server of their own.
+- tests/test_android.py (188 lines, 7901 bytes)
 - tests/test_cli.py (160 lines, 6218 bytes): Tests for the command loop and the one-command mode.
 - tests/test_commands.py (497 lines, 22662 bytes): Runs every command, and checks every safety gate.
 - tests/test_config.py (141 lines, 5506 bytes): Tests for settings and notes.
@@ -135,4 +162,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_manifest.py (134 lines, 7682 bytes): Rebuilds this file.
 - tools/make_parity.py (91 lines, 3763 bytes)
 
-Total: 111 files, 28548 lines.
+Total: 135 files, 30354 lines.

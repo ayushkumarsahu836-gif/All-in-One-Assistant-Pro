@@ -1,0 +1,499 @@
+package org.blindteck.allinone.ui
+
+import android.content.Intent
+import android.net.Uri
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import org.blindteck.allinone.Engine
+import org.blindteck.allinone.Model
+import org.blindteck.allinone.Reply
+import org.blindteck.allinone.Talk
+import org.json.JSONObject
+
+private enum class Screen { Chat, Settings, Models, Help, Limits }
+
+/**
+ * The whole app. One screen at a time, each a plain column of words, so the
+ * reading order a screen reader follows is the order the eye would.
+ */
+@Composable
+fun AioRoot() {
+    val context = LocalContext.current
+    var screenName by rememberSaveable { mutableStateOf(Screen.Chat.name) }
+    val screen = Screen.valueOf(screenName)
+
+    var ready by remember { mutableStateOf(Engine.ready) }
+    var version by remember { mutableStateOf(Engine.version) }
+    var problem by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        Engine.start(context) { error ->
+            problem = error
+            ready = Engine.ready
+            version = Engine.version
+        }
+    }
+
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        when (screen) {
+            Screen.Chat -> ChatScreen(
+                ready = ready,
+                version = version,
+                problem = problem,
+                onSettings = { screenName = Screen.Settings.name },
+                onModels = { screenName = Screen.Models.name },
+                onHelp = { screenName = Screen.Help.name },
+            )
+            Screen.Settings -> SettingsScreen(
+                onBack = { screenName = Screen.Chat.name },
+                onModels = { screenName = Screen.Models.name },
+                onLimits = { screenName = Screen.Limits.name },
+            )
+            Screen.Models -> ModelsScreen(onBack = { screenName = Screen.Settings.name })
+            Screen.Help -> HelpScreen(onBack = { screenName = Screen.Chat.name })
+            Screen.Limits -> LimitsScreen(onBack = { screenName = Screen.Settings.name })
+        }
+    }
+}
+
+@Composable
+private fun Heading(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.semantics { heading() },
+    )
+}
+
+@Composable
+private fun ChatScreen(
+    ready: Boolean,
+    version: String,
+    problem: String?,
+    onSettings: () -> Unit,
+    onModels: () -> Unit,
+    onHelp: () -> Unit,
+) {
+    val context = LocalContext.current
+    var command by rememberSaveable { mutableStateOf("") }
+    var answer by rememberSaveable { mutableStateOf("") }
+    var transcript by rememberSaveable { mutableStateOf("") }
+    var working by remember { mutableStateOf(false) }
+    var readAloud by rememberSaveable { mutableStateOf(false) }
+    var status by rememberSaveable { mutableStateOf("") }
+
+    fun send(line: String) {
+        val text = line.trim()
+        if (text.isEmpty() || working) return
+        working = true
+        status = "Working."
+        Engine.run(text) { reply: Reply ->
+            working = false
+            answer = reply.text.ifBlank { reply.spoken }
+            transcript = (transcript + "You: " + text + "\n\nAssistant: " + answer + "\n\n").trim()
+            status = if (reply.ok) "" else "That did not work."
+            command = ""
+            if (readAloud) Talk.say(reply.spoken.ifBlank { reply.text })
+            if (reply.opened.isNotBlank()) {
+                try {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(reply.opened)))
+                } catch (t: Throwable) {
+                    status = "The page could not be opened: " + (t.message ?: "no browser answered")
+                }
+            }
+        }
+    }
+
+    val dictate = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val words = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        if (!words.isNullOrBlank()) {
+            command = words
+            status = "Heard: " + words
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Heading("All-in-One Assistant Pro")
+        Text(
+            text = if (version.isBlank()) "On the phone" else "Version " + version + ", on the phone",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        if (problem != null) {
+            Text(
+                text = "The assistant did not start: " + problem +
+                    ". Close the app and open it again. If it says the same thing, the " +
+                    "details are in the app's own storage and nothing was changed.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        if (!ready && problem == null) {
+            Text(text = "Starting the assistant.", style = MaterialTheme.typography.bodyLarge)
+        }
+
+        OutlinedTextField(
+            value = command,
+            onValueChange = { command = it },
+            label = { Text("Command") },
+            placeholder = { Text("Type a command, for example: time") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+            keyboardActions = KeyboardActions(onGo = { send(command) }),
+        )
+
+        Button(
+            onClick = { send(command) },
+            enabled = ready && !working,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+        ) { Text(if (working) "Working" else "Run") }
+
+        Button(
+            onClick = {
+                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(RecognizerIntent.EXTRA_PROMPT, "Say a command")
+                }
+                try {
+                    dictate.launch(intent)
+                } catch (t: Throwable) {
+                    status = "This phone has no speech recogniser set up, so typing is the way in."
+                }
+            },
+            enabled = ready,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+        ) { Text("Dictate") }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(value = readAloud, role = Role.Checkbox, onValueChange = { readAloud = it })
+                .heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(checked = readAloud, onCheckedChange = null)
+            Spacer(Modifier.width(8.dp))
+            Text("Read answers aloud", style = MaterialTheme.typography.bodyLarge)
+        }
+
+        Button(
+            onClick = { Talk.say(answer) },
+            enabled = answer.isNotBlank(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+        ) { Text("Speak answer") }
+
+        Text(text = "Answer", style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = answer.ifBlank { "Nothing yet. Type a command and press Run." },
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        )
+
+        if (status.isNotBlank()) {
+            Text(
+                text = status,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+
+        HorizontalDivider()
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedButton(onClick = onHelp, modifier = Modifier.heightIn(min = 48.dp)) { Text("Help") }
+            OutlinedButton(onClick = onModels, modifier = Modifier.heightIn(min = 48.dp)) { Text("Models") }
+            OutlinedButton(onClick = onSettings, modifier = Modifier.heightIn(min = 48.dp)) { Text("Settings") }
+        }
+
+        Button(
+            onClick = {
+                transcript = ""
+                answer = ""
+                status = "Cleared."
+            },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+        ) { Text("Clear") }
+
+        if (transcript.isNotBlank()) {
+            HorizontalDivider()
+            Text(text = "Conversation", style = MaterialTheme.typography.titleMedium)
+            Text(text = transcript, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+@Composable
+private fun SettingsScreen(onBack: () -> Unit, onModels: () -> Unit, onLimits: () -> Unit) {
+    var provider by rememberSaveable { mutableStateOf("") }
+    var model by rememberSaveable { mutableStateOf("") }
+    var baseUrl by rememberSaveable { mutableStateOf("") }
+    var key by rememberSaveable { mutableStateOf("") }
+    var keySet by rememberSaveable { mutableStateOf(false) }
+    var message by rememberSaveable { mutableStateOf("") }
+    var providers by remember { mutableStateOf(emptyList<Pair<String, String>>()) }
+
+    LaunchedEffect(Unit) {
+        Engine.settings { current ->
+            provider = current.provider
+            model = current.model
+            baseUrl = current.baseUrl
+            keySet = current.keySet
+        }
+        Engine.models { _, names -> providers = names }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Heading("Settings")
+        Text(
+            text = if (keySet) "A key is saved for the chosen provider." else "No key is saved yet.",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+
+        Text(text = "Where the model runs", style = MaterialTheme.typography.titleMedium)
+        providers.forEach { entry ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectable(
+                        selected = provider == entry.first,
+                        role = Role.RadioButton,
+                        onClick = { provider = entry.first },
+                    )
+                    .heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = provider == entry.first, onClick = null)
+                Spacer(Modifier.width(8.dp))
+                Text(text = entry.first + ": " + entry.second, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+
+        OutlinedTextField(
+            value = model,
+            onValueChange = { model = it },
+            label = { Text("Model name") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = baseUrl,
+            onValueChange = { baseUrl = it },
+            label = { Text("Address, only for a gateway of your own") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = key,
+            onValueChange = { key = it },
+            label = { Text("API key") },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Button(
+            onClick = {
+                val payload = JSONObject()
+                payload.put("provider", provider)
+                payload.put("model", model)
+                payload.put("base_url", baseUrl)
+                if (key.isNotBlank()) payload.put("key", key)
+                Engine.saveSettings(payload.toString()) { ok, said ->
+                    message = said
+                    if (ok) {
+                        keySet = keySet || key.isNotBlank()
+                        key = ""
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+        ) { Text("Save") }
+
+        if (message.isNotBlank()) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+
+        OutlinedButton(onClick = onModels, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text("Every model, and both routes")
+        }
+        OutlinedButton(onClick = onLimits, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text("What the phone cannot do")
+        }
+        Button(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Back") }
+    }
+}
+
+@Composable
+private fun ModelsScreen(onBack: () -> Unit) {
+    var models by remember { mutableStateOf(emptyList<Model>()) }
+    var message by rememberSaveable { mutableStateOf("") }
+    var loading by remember { mutableStateOf(true) }
+
+    LaunchedEffect(Unit) {
+        Engine.models { list, _ ->
+            models = list
+            loading = false
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Heading("Models")
+        Text(
+            text = "Every model the desktop app knows, with the same routes it offers: a " +
+                "download where that is possible, the provider's own name over an API, or both.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        if (message.isNotBlank()) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+        if (loading) {
+            Text("Reading the model list.", style = MaterialTheme.typography.bodyLarge)
+        }
+        LazyColumn(modifier = Modifier.weight(1f)) {
+            itemsIndexed(models) { _, item ->
+                Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                    Text(text = item.key, style = MaterialTheme.typography.titleMedium)
+                    Text(text = item.requirement, style = MaterialTheme.typography.bodyMedium)
+                    Text(text = item.routesLine, style = MaterialTheme.typography.bodyMedium)
+                    if (item.weights.isNotBlank()) {
+                        Text(text = item.weights, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (item.routes.any { it.route == "download" }) {
+                            OutlinedButton(
+                                onClick = {
+                                    Engine.run("use download " + item.key) { reply ->
+                                        message = reply.text
+                                    }
+                                },
+                                modifier = Modifier.heightIn(min = 48.dp),
+                            ) { Text("Use the download") }
+                        }
+                        if (item.routes.any { it.route == "api" }) {
+                            Button(
+                                onClick = {
+                                    Engine.run("use api " + item.key) { reply ->
+                                        message = reply.text
+                                    }
+                                },
+                                modifier = Modifier.heightIn(min = 48.dp),
+                            ) { Text("Use the API") }
+                        }
+                    }
+                    HorizontalDivider()
+                }
+            }
+        }
+        Button(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Back") }
+    }
+}
+
+@Composable
+private fun HelpScreen(onBack: () -> Unit) {
+    var text by remember { mutableStateOf("Reading the command list.") }
+    LaunchedEffect(Unit) {
+        Engine.run("help") { reply -> text = reply.text.ifBlank { reply.spoken } }
+    }
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Heading("Help")
+        Text(text = text, style = MaterialTheme.typography.bodyMedium)
+        Button(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Back") }
+    }
+}
+
+@Composable
+private fun LimitsScreen(onBack: () -> Unit) {
+    var lines by remember { mutableStateOf(emptyList<String>()) }
+    LaunchedEffect(Unit) {
+        Engine.limits { found -> lines = found }
+    }
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Heading("What the phone cannot do")
+        Text(
+            text = "Everything the desktop app can do, this app can do, with these exceptions, " +
+                "said plainly instead of hidden behind a control that does nothing:",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        lines.forEach { line ->
+            Text(text = line, style = MaterialTheme.typography.bodyMedium)
+        }
+        Button(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Back") }
+    }
+}

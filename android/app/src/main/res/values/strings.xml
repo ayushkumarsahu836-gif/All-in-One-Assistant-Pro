@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">All-in-One Assistant Pro</string>
+    <string name="command_label">Command</string>
+    <string name="command_hint">Type a command, for example: time</string>
+    <string name="run">Run</string>
+    <string name="dictate">Dictate</string>
+    <string name="speak">Speak answer</string>
+    <string name="read_aloud">Read answers aloud</string>
+    <string name="help">Help</string>
+    <string name="settings">Settings</string>
+    <string name="models">Models</string>
+    <string name="clear">Clear</string>
+    <string name="back">Back</string>
+    <string name="answer">Answer</string>
+    <string name="transcript">Conversation</string>
+    <string name="starting">Starting the assistant.</string>
+    <string name="not_on_phone">What the phone cannot do</string>
+    <string name="save">Save</string>
+    <string name="api_key">API key</string>
+    <string name="provider">Where the model runs</string>
+    <string name="model">Model name</string>
+    <string name="key_set">A key is saved</string>
+    <string name="key_missing">No key is saved yet</string>
+    <string name="use_download">Use the download</string>
+    <string name="use_api">Use the API</string>
+</resources>

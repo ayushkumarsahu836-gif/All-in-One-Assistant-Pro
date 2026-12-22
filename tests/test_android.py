@@ -1,0 +1,188 @@
+"""The phone app, checked where it can be checked without a phone.
+
+These tests run on the build machine, not on Android. They prove three things
+that would otherwise be guesses:
+
+* the Python the app carries answers the same commands the console does,
+* the model picker is built from the catalogue rather than a second list,
+* the app's screens are made of words, so a screen reader has something to say.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from xml.etree import ElementTree
+
+ROOT = Path(__file__).resolve().parent.parent
+ANDROID = ROOT / "android"
+BRIDGE_DIR = ANDROID / "app" / "src" / "main" / "python"
+
+
+def _load_bridge():
+    """Import the bridge the way the app does, from its own folder."""
+    if str(BRIDGE_DIR) not in sys.path:
+        sys.path.insert(0, str(BRIDGE_DIR))
+    import androidbridge
+
+    return androidbridge
+
+
+class BridgeTests(unittest.TestCase):
+    """The brain the app carries is the brain the desktop ships."""
+
+    def setUp(self):
+        self.bridge = _load_bridge()
+        self.folder = tempfile.mkdtemp()
+        self.saved = {key: os.environ.get(key) for key in ("HOME", "XDG_CONFIG_HOME")}
+        self.bridge.start(self.folder)
+
+    def tearDown(self):
+        for key, value in self.saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+        self.bridge._state["context"] = None
+        self.bridge._state["started"] = False
+
+    def run_line(self, line: str) -> dict:
+        return json.loads(self.bridge.run(line))
+
+    def test_the_same_commands_answer_on_the_phone(self):
+        for line in ("time", "today", "aimodel", "keys", "notes"):
+            answer = self.run_line(line)
+            self.assertTrue(answer["text"], line + " gave no words")
+            self.assertTrue(answer["ok"], line + " failed: " + answer["text"])
+
+    def test_the_full_command_list_is_there(self):
+        answer = self.run_line("help")
+        self.assertIn("aimodel", answer["text"])
+        self.assertIn("models", answer["text"])
+        self.assertGreater(len(answer["text"]), 1000)
+
+    def test_a_model_can_be_chosen_over_each_route(self):
+        both = self.run_line("use api gemma3:4b")
+        self.assertTrue(both["ok"], both["text"])
+        self.assertIn("openrouter", both["text"].lower())
+        download = self.run_line("use download gemma3:4b")
+        self.assertIn("ollama", download["text"].lower())
+
+    def test_a_route_that_does_not_exist_is_refused_in_words(self):
+        answer = self.run_line("use api gemini-4-carbon")
+        self.assertTrue(answer["text"])
+        self.assertIn("gemini", answer["text"].lower())
+
+    def test_a_question_the_phone_cannot_ask_says_so(self):
+        with self.assertRaises(self.bridge.NeedsAnAnswer) as caught:
+            self.bridge._cannot_ask("Delete the file?")
+        self.assertIn("nothing was changed", str(caught.exception))
+        self.assertIn("computer", str(caught.exception))
+
+    def test_the_key_never_comes_back_out(self):
+        saved = json.loads(self.bridge.save_settings(json.dumps({"key": "not-a-real-key"})))
+        self.assertTrue(saved["ok"])
+        shown = self.bridge.settings()
+        self.assertIn('"key_set": true', shown)
+        self.assertNotIn("not-a-real-key", shown)
+
+    def test_a_bad_provider_is_refused(self):
+        answer = json.loads(self.bridge.save_settings(json.dumps({"provider": "nonsense"})))
+        self.assertFalse(answer["ok"])
+        self.assertIn("not a provider", answer["message"])
+
+    def test_the_model_picker_comes_from_the_catalogue(self):
+        catalog = json.loads(self.bridge.catalog())
+        self.assertGreater(len(catalog["models"]), 20)
+        self.assertGreater(len(catalog["providers"]), 4)
+        keys = {model["key"] for model in catalog["models"]}
+        self.assertIn("gemma3:4b", keys)
+        self.assertIn("gemini-flash-latest", keys)
+        both = [model for model in catalog["models"] if len(model["routes"]) == 2]
+        self.assertTrue(both, "no model offers both a download and an API route")
+        for model in catalog["models"]:
+            self.assertTrue(model["routes_line"], model["key"] + " has no route line")
+            for route in model["routes"]:
+                self.assertIn(route["route"], ("download", "api"))
+                self.assertTrue(route["name"], model["key"] + " has a route with no name")
+
+    def test_the_phone_says_what_it_cannot_do(self):
+        limits = json.loads(self.bridge.limits())
+        self.assertTrue(limits)
+        joined = " ".join(limits).lower()
+        self.assertIn("windows", joined)
+        self.assertIn("ollama", joined)
+
+
+class AppTests(unittest.TestCase):
+    """The app itself: words on every control, nothing that needs eyes."""
+
+    def kotlin(self) -> str:
+        folder = ANDROID / "app" / "src" / "main" / "java"
+        return "\n".join(path.read_text(encoding="utf-8")
+                         for path in folder.rglob("*.kt"))
+
+    def test_every_control_has_words(self):
+        source = self.kotlin()
+        self.assertIn("Text(", source)
+        # An icon-only control says nothing to a screen reader, so there are none.
+        for banned in ("IconButton(", "Icon(", "Image("):
+            self.assertNotIn(banned, source, banned + " has no words for a screen reader")
+        self.assertNotIn("contentDescription = null", source)
+
+    def test_answers_are_announced(self):
+        source = self.kotlin()
+        self.assertIn("LiveRegionMode.Polite", source)
+        self.assertIn("liveRegion", source)
+
+    def test_headings_are_headings(self):
+        source = self.kotlin()
+        self.assertIn("heading()", source)
+
+    def test_controls_are_big_enough_to_touch(self):
+        source = self.kotlin()
+        sizes = [int(value) for value in re.findall(r"heightIn\(min = (\d+)\.dp\)", source)]
+        self.assertTrue(sizes)
+        self.assertGreaterEqual(min(sizes), 48, "a control is smaller than 48dp")
+
+    def test_the_manifest_asks_only_for_what_it_uses(self):
+        tree = ElementTree.parse(ANDROID / "app" / "src" / "main" / "AndroidManifest.xml")
+        namespace = "{http://schemas.android.com/apk/res/android}"
+        permissions = [node.get(namespace + "name") for node in tree.iter("uses-permission")]
+        self.assertIn("android.permission.INTERNET", permissions)
+        self.assertLessEqual(len(permissions), 1,
+                             "the app should need the network and nothing else")
+
+    def test_the_app_carries_the_desktop_version(self):
+        text = (ANDROID / "app" / "build.gradle.kts").read_text(encoding="utf-8")
+        self.assertIn("../assistant/__init__.py", text)
+        self.assertIn("syncAssistant", text)
+
+    def test_the_workflow_builds_an_apk_and_attaches_it(self):
+        text = (ROOT / ".github" / "workflows" / "build-android.yml").read_text(encoding="utf-8")
+        self.assertIn("assembleDebug", text)
+        self.assertIn("android/app/build/outputs/apk/debug/app-debug.apk", text)
+        self.assertIn("contents: write", text)
+        self.assertIn("softprops/action-gh-release", text)
+        self.assertIn("tests.test_android", text)
+
+    def test_the_desktop_workflow_is_untouched(self):
+        text = (ROOT / ".github" / "workflows" / "build-installer.yml").read_text(encoding="utf-8")
+        self.assertIn("windows-latest", text)
+        self.assertNotIn("android", text.lower())
+
+    def test_the_phone_is_documented(self):
+        page = ROOT / "docs" / "ANDROID.md"
+        self.assertTrue(page.exists(), "docs/ANDROID.md is missing")
+        text = page.read_text(encoding="utf-8")
+        self.assertIn("Play Protect", text)
+        self.assertIn("TalkBack", text)
+        self.assertIn("Jieshuo", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

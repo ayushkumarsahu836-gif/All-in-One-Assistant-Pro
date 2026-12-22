@@ -1,0 +1,234 @@
+"""The phone's way into the assistant.
+
+Android has its own screen and its own voice, so this module never opens the
+PySide6 window and never asks Windows to speak. Everything else is the same
+code: it builds the same context the console builds, runs the same line through
+the same parser, and hands back the same words. The phone and the desktop
+answer from one brain, so a fix made for one is a fix for both.
+
+Kotlin calls three things: start(), run() and catalog(). Everything crossing the
+bridge is JSON, because that is what both sides read without guessing.
+"""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+#: Everything the running app keeps, so a run of a command can be traced.
+_state = {"context": None, "out": [], "opened": "", "started": False}
+
+
+class NeedsAnAnswer(Exception):
+    """A command asked a question the phone has no way to ask yet."""
+
+
+def _collect(text) -> None:
+    """Catch what a command says beside its answer, the way the console shows it."""
+    _state["out"].append(str(text))
+
+
+def _cannot_ask(prompt: str = "") -> str:
+    raise NeedsAnAnswer(
+        "This one asks a question before it acts, and the phone app cannot ask it yet, "
+        "so nothing was changed. Run it on the computer instead.")
+
+
+def _trap_browser() -> None:
+    """Opening a page belongs to the phone, so keep the address and let Kotlin open it."""
+    import webbrowser
+
+    def _open(url, *args, **kwargs):
+        _state["opened"] = str(url)
+        return True
+
+    webbrowser.open = _open
+    webbrowser.open_new = _open
+    webbrowser.open_new_tab = _open
+
+
+def start(data_dir: str) -> str:
+    """Build the assistant inside the app's own folder and report what it is."""
+    data = Path(str(data_dir))
+    data.mkdir(parents=True, exist_ok=True)
+    # Everything the assistant writes lands in the app's private storage, which
+    # is the phone's answer to the home folder the desktop uses.
+    os.environ["XDG_CONFIG_HOME"] = str(data)
+    os.environ["HOME"] = str(data)
+    _trap_browser()
+
+    from assistant import __version__
+    from assistant.cli import build_context
+    from assistant.commands import load_all
+    from assistant.config import Config
+
+    load_all()
+    config = Config.load()
+    _state["context"] = build_context(config, out=_collect, input_func=_cannot_ask)
+    _state["started"] = True
+    return json.dumps({
+        "version": __version__,
+        "config": str(config.path),
+        "commands": len(__import__("assistant.registry", fromlist=["registry"]).registry.all()),
+    })
+
+
+def run(line: str) -> str:
+    """Run one line exactly as typed and hand back what the console would show."""
+    if not _state["started"] or _state["context"] is None:
+        return json.dumps({"ok": False, "text": "The assistant is still starting.",
+                           "spoken": "", "opened": "", "exit": False})
+    from assistant.cli import run_line, spoken_text
+
+    _state["out"] = []
+    _state["opened"] = ""
+    try:
+        result = run_line(str(line), _state["context"])
+    except SystemExit:
+        return json.dumps({"ok": True, "text": "Closed.", "spoken": "Closed.",
+                           "opened": "", "exit": True})
+    except NeedsAnAnswer as exc:
+        return json.dumps({"ok": False, "text": str(exc), "spoken": str(exc),
+                           "opened": "", "exit": False})
+    except Exception as exc:  # never let one command take the app down
+        text = "That did not work: " + str(exc) + ". Nothing else was changed."
+        return json.dumps({"ok": False, "text": text, "spoken": text,
+                           "opened": "", "exit": False})
+
+    said = [str(item) for item in _state["out"] if str(item).strip()]
+    text = result.text or ""
+    if said:
+        text = "\n".join(said + ([text] if text else []))
+    return json.dumps({
+        "ok": bool(result.ok),
+        "text": text,
+        "spoken": spoken_text(result) if result.spoken else "",
+        "opened": _state["opened"],
+        "exit": bool(result.exit_requested),
+    })
+
+
+def settings() -> str:
+    """What the settings screen shows, with the key itself never leaving the app."""
+    if _state["context"] is None:
+        return json.dumps({})
+    config = _state["context"].config
+    return json.dumps({
+        "provider": str(config.get("ai_provider") or ""),
+        "model": str(config.get("ai_model") or ""),
+        "base_url": str(config.get("ai_base_url") or ""),
+        "role": str(config.get("role") or ""),
+        "weight": str(config.get("model_weight") or "light"),
+        "key_set": bool(str(config.get("ai_key") or "")),
+        "speech_enabled": bool(config.get("speech_enabled")),
+    })
+
+
+def save_settings(payload: str) -> str:
+    """Save what the settings screen changed, and say what was saved."""
+    if _state["context"] is None:
+        return json.dumps({"ok": False, "message": "The assistant is still starting."})
+    from assistant import ai
+
+    data = json.loads(payload or "{}")
+    config = _state["context"].config
+    saved = []
+    if "provider" in data:
+        provider = str(data["provider"]).strip().lower()
+        if provider not in ai.PROVIDERS:
+            return json.dumps({"ok": False,
+                               "message": provider + " is not a provider this app knows."})
+        config.set("ai_provider", provider)
+        saved.append("provider")
+    for key, name in (("model", "ai_model"), ("base_url", "ai_base_url"),
+                      ("role", "role"), ("weight", "model_weight")):
+        if key in data:
+            config.set(name, str(data[key]).strip())
+            saved.append(name)
+    if "key" in data and str(data["key"]).strip():
+        config.set("ai_key", str(data["key"]).strip())
+        saved.append("ai_key")
+    try:
+        config.save()
+    except OSError as exc:
+        return json.dumps({"ok": False, "message": "The settings could not be saved: " + str(exc)})
+    return json.dumps({"ok": True, "message": "Saved.", "saved": saved})
+
+
+def limits() -> str:
+    """What the phone cannot do, in the app's own words, for the About screen."""
+    return json.dumps(NOT_ON_THE_PHONE)
+
+
+def catalog() -> str:
+    """Every model, every route, in the words the desktop uses for it.
+
+    The model picker is built from this, so the phone shows the same truth as
+    the `models` command instead of a list someone typed out a second time.
+    """
+    from assistant import ai
+    from assistant import catalog as book
+
+    models = []
+    for key in list(book.REQUIREMENTS):
+        routes = [{"route": route, "provider": provider, "name": name}
+                  for route, provider, name in book.routes_for(key)]
+        models.append({
+            "key": key,
+            "weight": book.weight_of(key),
+            "runs": book.how_it_runs(key),
+            "requirement": book.requirement_line(key),
+            "routes": routes,
+            "routes_line": book.routes_line(key),
+            "weights": book.weights_line(key),
+        })
+    for provider, lines in book.DOCUMENTED.items():
+        for name, description in lines:
+            models.append({
+                "key": name,
+                "weight": book.weight_of(name),
+                "runs": book.how_it_runs(name),
+                "requirement": description,
+                "routes": [{"route": route, "provider": served, "name": served_name}
+                           for route, served, served_name in book.routes_for(name)],
+                "routes_line": book.routes_line(name),
+                "weights": book.weights_line(name),
+                "documented_by": provider,
+            })
+    providers = []
+    for name in ai.PROVIDERS:
+        page, cost, runs = book.KEY_PAGES.get(name, ("", "", ""))
+        providers.append({
+            "id": name,
+            "description": ai.PROVIDERS[name],
+            "key_page": page,
+            "cost": cost,
+            "runs": book.WHERE.get(name, ""),
+            "where": runs,
+        })
+    voices = [{"engine": engine, "languages": languages, "state": state, "note": note}
+              for engine, languages, state, note in book.VOICE_MODELS]
+    return json.dumps({"models": models, "providers": providers, "voices": voices,
+                       "not_on_the_phone": NOT_ON_THE_PHONE})
+
+
+#: Said plainly, in the app, in the same words the desktop uses for the same
+#: gap. A control that cannot work is worse than a sentence that says why.
+NOT_ON_THE_PHONE = [
+    "Reading the screen and pressing other apps' buttons needs Windows' own "
+    "accessibility layer. Android does not let one app drive another that way, so "
+    "the commands that do it (click, type, and the screen reader helpers) are not "
+    "on the phone yet.",
+    "The local speech engines (Piper, Kokoro, Coqui, MeloTTS, StyleTTS2, Parler, "
+    "Bark) are Windows programs. On the phone the answer is read by Android's own "
+    "voice instead, and every one of those engines still appears in the voice list "
+    "marked as not available here.",
+    "Downloading a model to run on the phone needs Ollama, which does not run on "
+    "Android. Every model that can only be downloaded says so, and its API route "
+    "is offered in its place.",
+    "Opening a program by name (app, notepad, excel, calculator, browser) opens the "
+    "phone's own app instead where Android has an equivalent, and says so where it "
+    "does not.",
+    "Power actions (shut down, restart, sleep) are Windows actions. The phone says "
+    "they are not available rather than doing nothing.",
+]

@@ -1,0 +1,6 @@
+# The assistant package is copied in at build time from ../assistant.
+app/src/main/python/assistant/
+.gradle/
+build/
+local.properties
+*.iml

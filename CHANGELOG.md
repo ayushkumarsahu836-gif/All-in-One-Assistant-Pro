@@ -4,6 +4,37 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.6.0 - 2026-12-22
+
+### Added
+
+- All-in-One Assistant Pro runs on Android. The phone app is written in Kotlin
+  with Jetpack Compose, and it carries the same `assistant` package this
+  repository ships: the build copies `assistant/` into the app, so the phone has
+  the same catalogue, the same routes, the same fallback and the same honest
+  failure messages as the desktop, not a second copy of them. The APK is built
+  by `build-android.yml` on the same runner, and attached to the release for the
+  tag beside the Windows setups.
+- Five screens, all of them plain words: Chat, Settings, Models, Help, and What
+  the phone cannot do. The Models screen lists every model with what it needs and
+  a button for each route it has, so `use download` and `use api` are one press
+  each instead of a typed line.
+- Built for TalkBack and Jieshuo: every control has words on it, headings are
+  headings, the answer is a live region so it is read without moving focus, every
+  control is at least 48dp tall, and all text is in `sp`, so the phone's own font
+  size still wins. `tests/test_android.py` fails the build if a control ever
+  loses its words.
+- Dictation uses the phone's own speech recogniser, and answers can be read with
+  the phone's own voice. Both are off until asked for: a screen reader already
+  reads the answer, and two voices at once is worse than one.
+- `docs/ANDROID.md` says how to install it past Play Protect's warning, and what
+  the phone cannot do and why.
+
+### Fixed
+
+- Nothing in the desktop line changed: the Windows, Linux and macOS builds are
+  the same code as 6.5.12, with this release's number on them.
+
 ## 6.5.13 - 2026-12-22
 
 ### Added

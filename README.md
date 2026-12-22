@@ -31,7 +31,28 @@ It is written in Python, it is free, and it is meant to be changed by the people
 who use it. If it is useful to you, a star helps other people find it; if it is
 not, the issue tracker is a good place to say why.
 
+
+## On an Android phone
+
+The same assistant runs on Android as a real app, written in Kotlin with Jetpack
+Compose, carrying the same `assistant` package this repository ships. The APK is
+attached to each release, named `All-in-One-Assistant-Pro-<version>-android.apk`.
+
+It is built for TalkBack and Jieshuo: every control has words on it, headings are
+headings, and the answer is announced without moving focus. Install it by
+allowing installs from the app you open the file with, then pressing **Install
+anyway** when Play Protect says it does not recognise the app; that warning comes
+with every app that is not in the Play Store.
+
+`docs/ANDROID.md` covers the screens, what the phone cannot do and why, and what
+has been proven about it.
+
 ## What changed recently
+
+- **6.6.0** brings the assistant to Android as a real Kotlin and Compose app that
+  carries the same `assistant` package as the desktop, with every screen built
+  for TalkBack and Jieshuo, a model picker that offers both routes, and an honest
+  page for what the phone cannot do.
 
 - **6.5.13** adds `docs/FEATURE-PARITY.md`, the generated list of everything the
   app can do, which every other platform's app is measured against.
