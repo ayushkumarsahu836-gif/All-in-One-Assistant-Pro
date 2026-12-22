@@ -60,6 +60,22 @@ class BridgeTests(unittest.TestCase):
             self.assertTrue(answer["text"], line + " gave no words")
             self.assertTrue(answer["ok"], line + " failed: " + answer["text"])
 
+    def test_help_feedback_and_privacy_answer_on_the_phone(self):
+        for line, marker in (("help", "aimodel"),
+                             ("feedback", "github.com"),
+                             ("privacy", "Privacy")):
+            answer = self.run_line(line)
+            self.assertTrue(answer["ok"], line + " failed: " + answer["text"])
+            self.assertIn(marker, answer["text"], line + " did not answer as the desktop does")
+
+    def test_the_settings_screen_offers_help_feedback_and_privacy(self):
+        app = (ANDROID / "app" / "src" / "main" / "java" / "org" / "blindteck"
+               / "allinone" / "ui" / "App.kt").read_text(encoding="utf-8")
+        self.assertIn("Help and feedback", app)
+        self.assertIn("Privacy policy", app)
+        self.assertIn('command = "feedback"', app)
+        self.assertIn('command = "privacy"', app)
+
     def test_the_full_command_list_is_there(self):
         answer = self.run_line("help")
         self.assertIn("aimodel", answer["text"])

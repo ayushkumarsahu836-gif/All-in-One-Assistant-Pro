@@ -70,7 +70,7 @@ private val STOP_WORDS = setOf(
 private fun isStop(words: String): Boolean =
     STOP_WORDS.contains(words.trim().lowercase().trim('.', '!', ',', '?'))
 
-private enum class Screen { Chat, Settings, Models, Help, Limits }
+private enum class Screen { Chat, Settings, Models, Help, Feedback, Privacy, Limits }
 
 /**
  * The whole app. One screen at a time, each a plain column of words, so the
@@ -108,9 +108,25 @@ fun AioRoot() {
                 onBack = { screenName = Screen.Chat.name },
                 onModels = { screenName = Screen.Models.name },
                 onLimits = { screenName = Screen.Limits.name },
+                onFeedback = { screenName = Screen.Feedback.name },
+                onPrivacy = { screenName = Screen.Privacy.name },
             )
             Screen.Models -> ModelsScreen(onBack = { screenName = Screen.Settings.name })
-            Screen.Help -> HelpScreen(onBack = { screenName = Screen.Chat.name })
+            Screen.Help -> CommandScreen(
+                title = "Help",
+                command = "help",
+                onBack = { screenName = Screen.Chat.name },
+            )
+            Screen.Feedback -> CommandScreen(
+                title = "Help and feedback",
+                command = "feedback",
+                onBack = { screenName = Screen.Settings.name },
+            )
+            Screen.Privacy -> CommandScreen(
+                title = "Privacy policy",
+                command = "privacy",
+                onBack = { screenName = Screen.Settings.name },
+            )
             Screen.Limits -> LimitsScreen(onBack = { screenName = Screen.Settings.name })
         }
     }
@@ -422,7 +438,13 @@ private fun ChatScreen(
 }
 
 @Composable
-private fun SettingsScreen(onBack: () -> Unit, onModels: () -> Unit, onLimits: () -> Unit) {
+private fun SettingsScreen(
+    onBack: () -> Unit,
+    onModels: () -> Unit,
+    onLimits: () -> Unit,
+    onFeedback: () -> Unit,
+    onPrivacy: () -> Unit,
+) {
     var provider by rememberSaveable { mutableStateOf("") }
     var model by rememberSaveable { mutableStateOf("") }
     var baseUrl by rememberSaveable { mutableStateOf("") }
@@ -523,6 +545,12 @@ private fun SettingsScreen(onBack: () -> Unit, onModels: () -> Unit, onLimits: (
         OutlinedButton(onClick = onModels, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text("Every model, and both routes")
         }
+        OutlinedButton(onClick = onFeedback, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text("Help and feedback")
+        }
+        OutlinedButton(onClick = onPrivacy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text("Privacy policy")
+        }
         OutlinedButton(onClick = onLimits, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text("What the phone cannot do")
         }
@@ -599,17 +627,18 @@ private fun ModelsScreen(onBack: () -> Unit) {
     }
 }
 
+/** Any screen that is one command's answer, in full: help, feedback, privacy. */
 @Composable
-private fun HelpScreen(onBack: () -> Unit) {
-    var text by remember { mutableStateOf("Reading the command list.") }
-    LaunchedEffect(Unit) {
-        Engine.run("help") { reply -> text = reply.text.ifBlank { reply.spoken } }
+private fun CommandScreen(title: String, command: String, onBack: () -> Unit) {
+    var text by remember { mutableStateOf("Reading " + title.lowercase() + ".") }
+    LaunchedEffect(command) {
+        Engine.run(command) { reply -> text = reply.text.ifBlank { reply.spoken } }
     }
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Heading("Help")
+        Heading(title)
         Text(text = text, style = MaterialTheme.typography.bodyMedium)
         Button(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Back") }
     }
