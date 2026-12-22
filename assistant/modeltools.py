@@ -199,6 +199,11 @@ def runner_for(dispatch: Callable[..., Any], context) -> Callable[[str, Dict[str
     def run(name: str, arguments: Dict[str, Any]) -> Tuple[bool, str]:
         allowed, args, tool = command_for(name, arguments)
         if not allowed:
+            if (name or "").strip() in ALLOWED:
+                # The tool exists, so saying it does not would send the model
+                # looking for another one instead of filling in what it left out.
+                return False, ("The assistant did not run " + tool + ": the request "
+                               "was missing an argument it needs.")
             return False, "The assistant did not run " + (tool or "that") + ": it is not one of the commands a model may run."
         command = ALLOWED[tool][0]
         result = dispatch(command, args, context)

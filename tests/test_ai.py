@@ -358,6 +358,15 @@ class ModelToolTests(unittest.TestCase):
             self.assertFalse(refused)
             self.assertIn("not one of the commands", message)
 
+    def test_a_known_tool_with_a_missing_argument_is_not_called_unknown(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            runner = modeltools.runner_for(dispatch, context)
+            worked, message = runner("find_files", {"name": "main.py"})
+            self.assertFalse(worked)
+            self.assertIn("missing an argument", message)
+            self.assertNotIn("not one of the commands", message)
+
     def test_the_runner_can_add_a_note(self):
         with tempfile.TemporaryDirectory() as tmp:
             context, _output, _scripted = make_context(tmp)
