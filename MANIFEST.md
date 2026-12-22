@@ -6,12 +6,12 @@ Regenerate this list with `python tools/make_manifest.py`.
 ## Top level
 
 - .gitignore (22 lines, 236 bytes): Files Git must never upload: caches, build output, and the settings the assistant writes.
-- CHANGELOG.md (1596 lines, 75086 bytes): What changed in each version.
+- CHANGELOG.md (1627 lines, 76765 bytes): What changed in each version.
 - CONTRIBUTING.md (99 lines, 3578 bytes): The rules for changes, and how to add a command.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
-- MANIFEST.md (164 lines, 10627 bytes): This file list.
+- MANIFEST.md (227 lines, 15448 bytes): This file list.
 - PRIVACY.md (78 lines, 3470 bytes)
-- README.md (2598 lines, 110377 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
+- README.md (2604 lines, 110734 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
 - ROADMAP.md (119 lines, 6963 bytes)
 - SECURITY.md (45 lines, 1911 bytes)
 - build_exe.bat (53 lines, 1300 bytes): Builds All-in-One-Assistant-Pro.exe with PyInstaller on Windows.
@@ -38,7 +38,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - android/app/src/main/java/org/blindteck/allinone/Talk.kt (32 lines, 835 bytes)
 - android/app/src/main/java/org/blindteck/allinone/ui/App.kt (499 lines, 20124 bytes)
 - android/app/src/main/java/org/blindteck/allinone/ui/Theme.kt (52 lines, 1871 bytes)
-- android/app/src/main/python/androidbridge.py (234 lines, 9564 bytes)
+- android/app/src/main/python/androidbridge.py (271 lines, 11418 bytes)
 - android/app/src/main/res/drawable/ic_launcher_foreground.xml (15 lines, 620 bytes)
 - android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml (5 lines, 270 bytes)
 - android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml (5 lines, 270 bytes)
@@ -95,10 +95,10 @@ Regenerate this list with `python tools/make_manifest.py`.
 - assistant/speech.py (1116 lines, 41591 bytes): The voice, its queue, and the fallbacks when no voice exists.
 - assistant/timers.py (195 lines, 6850 bytes): Countdown timers and the words used to describe a duration.
 - assistant/uia.py (459 lines, 18260 bytes)
-- assistant/updates.py (252 lines, 9167 bytes): Reading the project's releases and comparing versions.
+- assistant/updates.py (371 lines, 13924 bytes): Reading the project's releases and comparing versions.
 - assistant/voiceaccess.py (253 lines, 11136 bytes)
 - assistant/whatsnew.py (132 lines, 4652 bytes)
-- assistant/window.py (1212 lines, 57144 bytes)
+- assistant/window.py (1233 lines, 58387 bytes)
 - assistant/winutil.py (171 lines, 6463 bytes): Safe wrappers around Windows: PowerShell, opening files, starting programs, the local address.
 
 ## docs/
@@ -124,7 +124,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/__init__.py (1 lines, 49 bytes): Marks the tests folder as a package.
 - tests/helpers.py (79 lines, 2562 bytes): Shared test tools: a recording voice and scripted keyboard input.
 - tests/test_ai.py (1485 lines, 67572 bytes): Tests for the local AI layer, against a server of their own.
-- tests/test_android.py (200 lines, 8570 bytes)
+- tests/test_android.py (250 lines, 10816 bytes)
 - tests/test_cli.py (160 lines, 6218 bytes): Tests for the command loop and the one-command mode.
 - tests/test_commands.py (497 lines, 22662 bytes): Runs every command, and checks every safety gate.
 - tests/test_config.py (141 lines, 5506 bytes): Tests for settings and notes.
@@ -132,6 +132,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/test_doctor.py (128 lines, 5443 bytes): Tests for the self-check.
 - tests/test_hearing.py (197 lines, 8757 bytes)
 - tests/test_install.py (178 lines, 7657 bytes)
+- tests/test_macos_run.py (168 lines, 7176 bytes)
 - tests/test_menu.py (286 lines, 14320 bytes): Tests for the settings screen and the voice list.
 - tests/test_nlu.py (211 lines, 8962 bytes): Tests for the sentence layer.
 - tests/test_openclo.py (424 lines, 20511 bytes)
@@ -147,7 +148,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/test_timer_restore.py (160 lines, 6530 bytes): Tests for timers that survive a restart.
 - tests/test_timers.py (151 lines, 5678 bytes): Tests for timers and duration wording.
 - tests/test_tools.py (243 lines, 10283 bytes): Tests for the everyday tools and the to-do list.
-- tests/test_updates.py (292 lines, 12274 bytes): Tests for the update check, with no network.
+- tests/test_updates.py (419 lines, 18784 bytes): Tests for the update check, with no network.
 - tests/test_voice_engines.py (250 lines, 10043 bytes)
 - tests/test_voiceaccess.py (188 lines, 8569 bytes)
 - tests/test_window.py (565 lines, 26635 bytes)
@@ -162,4 +163,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_manifest.py (134 lines, 7682 bytes): Rebuilds this file.
 - tools/make_parity.py (91 lines, 3763 bytes)
 
-Total: 135 files, 30453 lines.
+Total: 136 files, 31075 lines.

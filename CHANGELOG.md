@@ -8,12 +8,19 @@ Semantic Versioning.
 
 ### Fixed
 
-- The update button hands each computer the file built for it. Before this, a
-  Mac or a Linux copy asked for the Windows setup, downloaded all 141 MB of it
-  and then refused to run it. The app now picks by the machine it is on: the
-  Windows setup, the macOS build or the Linux build, and a phone build is never
-  offered to a computer. An Intel Mac is told there is no file for it instead of
-  being handed an Apple silicon one.
+- The update button hands each computer the file built for it. The check used to
+  pick the Windows setup wherever it was run, so a Mac or a Linux copy was
+  offered a program its machine cannot open, downloaded all 141 MB of it and
+  then refused to run it. It now picks the file for the machine it is on: the
+  setup on Windows, the macOS build on an Apple silicon Mac, the Linux build on
+  Linux, and the APK on a phone. A Mac with an Intel chip is told plainly that
+  only an Apple silicon build is published.
+- The Android app is not mistaken for Linux any more. The Python inside the
+  phone app runs on Linux, so the update check would have offered a phone a
+  desktop Linux program. The app now says which machine it is on, and `update`
+  on the phone names the APK, its size and where to get it, and says Android
+  asks before it replaces the app. The phone cannot install an update by itself,
+  and it no longer pretends it can.
 - On a Mac and on Linux the update button opens the release page for that
   machine's build and downloads nothing, because a running copy cannot install
   over itself there. Windows is unchanged: it downloads the setup and installs

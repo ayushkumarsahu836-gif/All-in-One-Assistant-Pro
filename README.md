@@ -49,10 +49,11 @@ has been proven about it.
 
 ## What changed recently
 
-- **6.6.6** gives the update button the file for the computer it runs on: the
-  Windows setup, the macOS build or the Linux build, never the wrong one. A Mac
-  or a Linux copy opens the release page instead of downloading a setup it
-  cannot run. Windows behaviour is unchanged.
+- **6.6.6** gives the update button the file for the machine it runs on: the
+  Windows setup, the macOS build, the Linux build or the phone's APK, never the
+  wrong one. A Mac or a Linux copy opens the release page instead of downloading
+  a setup it cannot run, and the phone app is no longer treated as a Linux
+  desktop. Windows behaviour is unchanged.
 
 - **6.6.5** runs the app itself on Windows from the test suite, so the Windows
   build is exercised on a real Windows machine by the workflow that already runs.
