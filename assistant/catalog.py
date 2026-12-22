@@ -83,9 +83,15 @@ DOCUMENTED = {
          "Meta's Muse Glimmer 1.5, a 30B dense multimodal model built for agentic work on one machine"),
     ],
     "gemini": [
-        ("gemini-4-carbon", "Google's strongest reasoning model, 1M token context"),
-        ("gemini-4-neon", "frontier-level and fast, 1M token context"),
-        ("gemini-helium", "smaller and faster, for high volume"),
+        ("gemini-3.5-flash-lite", "small and fast, and it answers on a free-tier key"),
+        ("gemini-flash-latest", "Google keeps this on its newest fast model, and it answers "
+                                "on a free-tier key"),
+        ("gemini-4-carbon", "Google's strongest reasoning model, 1M token context; a free-tier "
+                            "key is refused with a quota error"),
+        ("gemini-4-neon", "frontier-level and fast, 1M token context; a free-tier key is "
+                          "refused with a quota error"),
+        ("gemini-helium", "smaller and faster, for high volume; Google answered it with 503 "
+                          "high demand on a free-tier key"),
     ],
     "openai": [
         ("YOUR_MODEL", "whatever the gateway offers; ask whoever runs it"),
@@ -282,6 +288,7 @@ HOSTS = {
     "nemotron-3.5-bolt-e2b": "", "nemotron-3.5-bolt-e4b": "",
     "nemotron-3.5-lightning": "openrouter", "nemotron-3.5-super": "openrouter",
     "muse-glimmer": "openrouter",
+    "gemini-3.5-flash-lite": "gemini", "gemini-flash-latest": "gemini",
     "gemini-4-carbon": "gemini", "gemini-4-neon": "gemini", "gemini-helium": "gemini",
     "claude-sonnet-4-5": "anthropic", "claude-opus-4-1": "anthropic",
     "claude-haiku-4-5": "anthropic",
@@ -437,7 +444,12 @@ def how_it_runs(key: str) -> str:
     name = (key or "").strip().lower()
     if name in ROUTES:
         return ROUTES[name]
-    downloadable = name in DOWNLOADABLE
+    entry = REQUIREMENTS.get(name)
+    # A model the requirements table says runs on this machine is downloadable
+    # even when it is not on the short download list, so the Runs line never
+    # contradicts the line above it.
+    downloadable = name in DOWNLOADABLE or (
+        entry is not None and "local" in str(entry[3]))
     served = bool(host_of(name))
     if downloadable and served:
         return RUNS_BOTH
@@ -445,7 +457,6 @@ def how_it_runs(key: str) -> str:
         return RUNS_DOWNLOAD
     if served:
         return RUNS_API
-    entry = REQUIREMENTS.get(name)
     if entry and "local" in str(entry[3]):
         return RUNS_NEITHER
     return RUNS_API

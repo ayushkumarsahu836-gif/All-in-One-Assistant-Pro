@@ -99,8 +99,10 @@ this project yet.
 2. Find "Create API key", press Enter, and copy the key it shows.
 3. In the assistant: `settings set ai_provider gemini`, then
    `settings set ai_key` and paste, then
-   `settings set ai_model gemini-4-carbon` (or `gemini-4-neon`, or
-   `gemini-helium`).
+   `settings set ai_model gemini-3.5-flash-lite`, which answers on a free-tier
+   key, or `gemini-flash-latest`, which Google keeps on its newest fast model.
+   The bigger ones - `gemini-4-carbon`, `gemini-4-neon`, `gemini-helium` - are
+   listed too, and a free-tier key is refused for them.
 4. Check: `aimodel`, then `model`, then `ask hello`.
 
 ## Any other address that speaks the OpenAI way

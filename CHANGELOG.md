@@ -4,6 +4,22 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.5.6 - 2026-12-22
+
+### Fixed
+
+- The Gemini models the app lists are the ones that answer. `models` now names
+  `gemini-3.5-flash-lite` and `gemini-flash-latest`, which a free-tier key
+  answers, and says plainly that a free-tier key is refused for
+  `gemini-4-carbon`, `gemini-4-neon` and `gemini-helium`, which it is. Every
+  listed Gemini model is routed to Gemini.
+- A model the table says runs on this machine is no longer described two lines
+  later as reachable only through an API. Its Runs line now says both, which is
+  what is true of a model you can download and also reach at a provider.
+- The README says which models the eight safe commands are offered to: a model
+  reached over a link. A model running on this computer answers in words only,
+  which is what it has always done, now stated.
+
 ## 6.5.5 - 2026-12-22
 
 ### Fixed

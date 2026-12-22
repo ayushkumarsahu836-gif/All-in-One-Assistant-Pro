@@ -33,6 +33,10 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **6.5.6** lists the Gemini models that actually answer on a free-tier key,
+  says which ones a free-tier key is refused for, stops calling a downloadable
+  model API-only, and says which models the eight safe commands are offered to.
+
 - **6.5.5** names a Gemini model that still exists: the setup line, the error
   hint and the menu offered gemini-2.0-flash, which Google has retired and now
   answers with a 404, and they offer gemini-flash-latest instead.
@@ -675,8 +679,10 @@ Model names that were checked against the provider or the model's own page on
   active) and `google/gemma-4-31B-it` (31B). With Ollama: `gemma4:12b` and
   `gemma4:26b-a4b`. The published pages do not give a memory figure for each
   variant, so the memory need is marked unknown rather than guessed.
-- Gemini, by the model codes on Google's API models page: `gemini-4-carbon`,
-  `gemini-4-neon`, `gemini-helium`.
+- Gemini, by the model codes on Google's API models page: `gemini-3.5-flash-lite`
+  and `gemini-flash-latest`, which answer on a free-tier key, and
+  `gemini-4-carbon`, `gemini-4-neon`, `gemini-helium`, for which a free-tier key
+  is refused.
 - GitHub Models: no name was confirmed on 21 December 2026, so none is listed.
   When the provider answers, its own list appears in `models`; `model` says
   whether the chosen name is live.
@@ -2109,7 +2115,9 @@ Off until you turn it on, and each still asks for a typed word:
   needs a typed `yes`. Nothing is sent from your account without that.
 - A model may run only the eight safe commands named above, and the answer says
   what it ran. Nothing that deletes, changes a setting, spends money or shuts
-  down is on that list.
+  down is on that list. Those commands are offered to a model reached over a
+  link; a model running on this computer answers in words only, because the
+  small ones ask for a command badly.
 
 One boundary, stated once: this assistant does not change its own source code,
 does not download code and run it, and does not install anything by itself. It

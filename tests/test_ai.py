@@ -1198,7 +1198,21 @@ class LightOrHeavyTests(unittest.TestCase):
 
         for key in catalog.HEAVY:
             self.assertTrue(catalog.host_of(key), key + " is heavy and has no host")
-            self.assertEqual(catalog.how_it_runs(key), catalog.RUNS_API, key)
+            self.assertIn(catalog.how_it_runs(key), (catalog.RUNS_API, catalog.RUNS_BOTH), key)
+
+    def test_a_model_that_runs_here_is_never_called_api_only(self):
+        """The Runs line must agree with the line above it, which says where it runs."""
+        from assistant import catalog
+
+        for key, entry in catalog.REQUIREMENTS.items():
+            if "local" in str(entry[3]) and catalog.host_of(key):
+                self.assertEqual(catalog.how_it_runs(key), catalog.RUNS_BOTH, key)
+
+    def test_every_listed_gemini_model_is_routed_to_gemini(self):
+        from assistant import catalog
+
+        for name, _line in catalog.DOCUMENTED["gemini"]:
+            self.assertEqual(catalog.host_of(name), "gemini", name)
 
     def test_light_local_models_can_be_downloaded(self):
         from assistant import catalog
