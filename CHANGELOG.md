@@ -4,6 +4,17 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.6.4 - 2026-12-22
+
+### Fixed
+
+- The version in the code is the version that gets built. Editing it to the same
+  length in quick succession left git's stat cache believing the file had not
+  changed, so three tags in a row (6.5.13, 6.6.0, 6.6.1) went out with the old
+  number in the code while the parity list carried the new one, and their builds
+  failed on the check that compares them. The file is now staged with its content
+  forced, and the committed blob is read back and checked before any tag is made.
+
 ## 6.6.3 - 2026-12-22
 
 ### Fixed

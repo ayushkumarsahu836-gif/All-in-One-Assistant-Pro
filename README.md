@@ -49,6 +49,9 @@ has been proven about it.
 
 ## What changed recently
 
+- **6.6.4** makes sure the number in the code is the number that gets built, so a
+  release can no longer disagree with its own parity list.
+
 - **6.6.3** sends a local model that will not run to the same model over the API
   even when no fallback provider is set, which is the setting most people never
   touch.
