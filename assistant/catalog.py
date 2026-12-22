@@ -90,14 +90,14 @@ DOCUMENTED = {
     ],
     "gemini": [
         ("gemini-3.5-flash-lite", "small and fast, and it answers on a free-tier key"),
-        ("gemini-flash-latest", "Google keeps this on its newest fast model, and it answers "
-                                "on a free-tier key"),
+        ("gemini-flash-latest", "Google keeps this on its newest fast model; it answers on a "
+                                "free-tier key, and when Google is busy it answers 503 instead"),
         ("gemini-4-carbon", "Google's strongest reasoning model, 1M token context; a free-tier "
                             "key is refused with a quota error"),
         ("gemini-4-neon", "frontier-level and fast, 1M token context; a free-tier key is "
                           "refused with a quota error"),
-        ("gemini-helium", "smaller and faster, for high volume; Google answered it with 503 "
-                          "high demand on a free-tier key"),
+        ("gemini-helium", "smaller and faster, for high volume; it answered on a free-tier key "
+                          "in our own run, and Google answers 503 when it is busy"),
     ],
     "openai": [
         ("YOUR_MODEL", "whatever the gateway offers; ask whoever runs it"),

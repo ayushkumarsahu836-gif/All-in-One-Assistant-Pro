@@ -101,8 +101,11 @@ this project yet.
    `settings set ai_key` and paste, then
    `settings set ai_model gemini-3.5-flash-lite`, which answers on a free-tier
    key, or `gemini-flash-latest`, which Google keeps on its newest fast model.
-   The bigger ones - `gemini-4-carbon`, `gemini-4-neon`, `gemini-helium` - are
-   listed too, and a free-tier key is refused for them.
+   `gemini-helium` is listed too and answered on a free-tier key in our own run.
+   The two biggest - `gemini-4-carbon` and `gemini-4-neon` - are listed as well,
+   and a free-tier key is refused for them with a quota error. On a free tier
+   Google also answers 503 when it is busy, so a model that answers one minute
+   can refuse the next; the assistant says which came back.
 4. Check: `aimodel`, then `model`, then `ask hello`.
 
 ## Any other address that speaks the OpenAI way

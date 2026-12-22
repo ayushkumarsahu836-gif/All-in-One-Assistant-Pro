@@ -4,6 +4,18 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.5.10 - 2026-12-22
+
+### Fixed
+
+- The Gemini lines say what a free-tier key does now, not what it did once.
+  `gemini-helium` was described as refused with a 503; in this round it answered
+  in about 15 seconds on the same key, so it now says it answers and that Google
+  answers 503 when it is busy. `gemini-flash-latest` answers on a free-tier key
+  and now says the same about 503, because it returned one in this round. The
+  two biggest, `gemini-4-carbon` and `gemini-4-neon`, still say a free-tier key
+  is refused with a quota error, which is what both returned.
+
 ## 6.5.9 - 2026-12-22
 
 ### Added

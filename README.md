@@ -33,6 +33,9 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **6.5.10** says what a free-tier Gemini key does now, rather than what it did
+  once: the models that answer say so, and the ones refused for quota say that.
+
 - **6.5.9** says which OpenRouter models can also be downloaded and run here,
   and turns a model that will not run into a route to the same model over the
   API instead of a dead end.
@@ -691,9 +694,11 @@ Model names that were checked against the provider or the model's own page on
   `gemma4:26b-a4b`. The published pages do not give a memory figure for each
   variant, so the memory need is marked unknown rather than guessed.
 - Gemini, by the model codes on Google's API models page: `gemini-3.5-flash-lite`
-  and `gemini-flash-latest`, which answer on a free-tier key, and
-  `gemini-4-carbon`, `gemini-4-neon`, `gemini-helium`, for which a free-tier key
-  is refused.
+  and `gemini-flash-latest`, which answer on a free-tier key, `gemini-helium`,
+  which answered on a free-tier key in our own run, and `gemini-4-carbon` and
+  `gemini-4-neon`, for which a free-tier key is refused with a quota error. On a
+  free-tier key Google also answers 503 when it is busy, so a model that works
+  one minute can refuse the next; the app reports exactly what came back.
 - GitHub Models: no name was confirmed on 21 December 2026, so none is listed.
   When the provider answers, its own list appears in `models`; `model` says
   whether the chosen name is live.

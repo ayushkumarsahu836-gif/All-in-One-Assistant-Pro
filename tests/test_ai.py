@@ -1345,6 +1345,14 @@ class LightOrHeavyTests(unittest.TestCase):
         for name in free:
             self.assertTrue(name.endswith(":free"), name)
 
+    def test_a_gemini_model_that_answered_is_not_described_as_refused(self):
+        """Free-tier load decides: a model that answered must not be called refused."""
+        lines = dict(catalog.DOCUMENTED["gemini"])
+        self.assertNotIn("refused", lines["gemini-helium"])
+        self.assertIn("503", lines["gemini-helium"])
+        self.assertIn("refused", lines["gemini-4-carbon"])
+        self.assertIn("refused", lines["gemini-4-neon"])
+
     def test_every_listed_gemini_model_is_routed_to_gemini(self):
         from assistant import catalog
 
