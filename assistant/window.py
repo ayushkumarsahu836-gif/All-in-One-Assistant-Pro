@@ -809,7 +809,9 @@ if AVAILABLE:
                             "your words are in the command field.")
 
             def work() -> None:
-                self.dictated.emit(dictation.listen_once(self.context))
+                # Hold, hear, convert, hold the words: the microphone is closed
+                # again before the text goes anywhere near a command.
+                self.dictated.emit(dictation.capture(self.context, mic=self))
 
             threading.Thread(target=work, daemon=True).start()
 

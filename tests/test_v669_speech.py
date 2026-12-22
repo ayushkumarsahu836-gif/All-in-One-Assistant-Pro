@@ -190,3 +190,58 @@ class TwoAnnouncementsTests(unittest.TestCase):
             run_line("update", context)
         self.assertIn("ma'am", said[0])
         self.assertTrue(any("ma'am" in line for line in said))
+
+
+class TheMicrophoneSequenceTests(unittest.TestCase):
+    """Hold, hear, convert, hold the words, tell him it heard, then act."""
+
+    class Mic:
+        def __init__(self, log):
+            self.log = log
+
+        def stop_listening(self):
+            self.log.append("mic closed")
+
+    def run_capture(self, text, log):
+        from assistant import dictation
+        from assistant.hearing import Hearing
+
+        speaker = mock.Mock()
+        speaker.enabled = True
+        context = mock.Mock()
+        context.speaker = speaker
+        context.config = {}
+        cue_calls = []
+
+        def hear(config):
+            log.append("hearing with voice " + ("on" if speaker.enabled else "off"))
+            return Hearing(text=text, engine="fake")
+
+        result = dictation.capture(context, hear=hear, mic=self.Mic(log),
+                                   cue=lambda: log.append("cue"))
+        return result, speaker, cue_calls
+
+    def test_the_microphone_is_closed_before_and_after_and_the_voice_is_off(self):
+        log = []
+        self.run_capture("open notepad", log)
+        self.assertEqual(log[0], "mic closed", "the microphone was not held before hearing")
+        self.assertIn("hearing with voice off", log)
+        # Closed again before anything is done with the words, and the cue
+        # comes after the microphone is shut, never while it is open.
+        self.assertEqual(log[-2], "mic closed", "the microphone was left open afterwards")
+        self.assertEqual(log[-1], "cue")
+
+    def test_the_voice_comes_back_afterwards(self):
+        result, speaker, _ = self.run_capture("open notepad", [])
+        self.assertTrue(speaker.enabled)
+        self.assertEqual(result.text, "open notepad")
+
+    def test_it_tells_him_it_heard_with_one_short_cue(self):
+        log = []
+        self.run_capture("open notepad", log)
+        self.assertEqual(log.count("cue"), 1)
+
+    def test_no_cue_when_nothing_was_heard(self):
+        log = []
+        self.run_capture("   ", log)
+        self.assertEqual(log.count("cue"), 0, "it should stay quiet when it heard nothing")

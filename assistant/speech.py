@@ -893,6 +893,32 @@ GENDER_WORDS = {
 GENDERS = ("", "female", "male", "neutral")
 
 
+def chime() -> None:
+    """One short sound that says the words were caught. Never a voice.
+
+    It is a sound rather than a sentence because it happens right after the
+    microphone closes: a sentence there would be the app talking again the
+    moment he stops, which is the thing he asked it never to do.
+    """
+    try:
+        import sys
+
+        if sys.platform.startswith("win"):
+            import winsound
+
+            winsound.Beep(880, 120)
+            return
+    except Exception:
+        pass
+    try:
+        import sys
+
+        sys.stdout.write("\a")
+        sys.stdout.flush()
+    except Exception:
+        pass
+
+
 def voice_for_gender(voices: Optional[List[str]], gender: str) -> str:
     """A voice from that list that matches the gender, or "" when none does.
 

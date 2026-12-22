@@ -49,6 +49,9 @@ has been proven about it.
 
 ## What changed recently
 
+- **6.6.10** makes the microphone one held sequence - hold, hear, convert, hold the
+  words, then act - and adds one short sound so he knows his words were caught.
+
 - **6.6.9** makes it silent while it listens, updates itself from inside the app,
   greets him by the clock, calls him sir or ma'am, reads a few headlines on request,
   introduces itself, and lists three small local models.

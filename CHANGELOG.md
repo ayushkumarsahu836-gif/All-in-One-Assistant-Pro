@@ -4,6 +4,24 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.6.10 - 2026-12-23
+
+### Fixed
+
+- The microphone path is one sequence now: hold, hear, convert, hold the words,
+  then act. Before this, the voice was silenced but nothing held the microphone,
+  so it could still be open while the app worked and it picked up the room
+  again. Now any listening loop is closed before the phrase is captured and
+  closed again as soon as it is, the voice stays off for the whole time, and the
+  app works from the text rather than from a live microphone.
+- It tells him it heard. One short sound after the microphone closes, and only
+  when there were words - nothing at all when there were none, so the cue means
+  something. It is a sound rather than a sentence on purpose: a sentence there
+  would be the app talking the moment he stops.
+- The same path is used whether the words come from the downloaded hearing
+  engine or from a speech-to-text address, because both come back through one
+  call, so the local and the API route behave the same way.
+
 ## 6.6.9 - 2026-12-22
 
 ### Fixed

@@ -103,7 +103,7 @@ def cmd_listen(ctx, args):
         # said over him; it comes back the moment the words are in.
         from .. import dictation
 
-        attempt = dictation.listen_once(ctx)
+        attempt = dictation.capture(ctx)
         heard = attempt.text.strip() if attempt.ok else ""
         if attempt.error and not heard:
             ctx.emit(attempt.error)
