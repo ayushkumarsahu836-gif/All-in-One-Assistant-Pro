@@ -4,6 +4,36 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.5.9 - 2026-12-22
+
+### Added
+
+- Which OpenRouter models can also be downloaded and run on this computer.
+  OpenRouter says for each model whether its weights are published and where,
+  so `models` now answers that per model instead of leaving it to guesswork:
+  `liquid/lfm-3-1.7b:free` (about 1.7 GB, so a laptop runs it),
+  `google/gemma-4-26b-a4b-it:free`, `google/gemma-4-31b-it:free`,
+  `nvidia/nemotron-3.5-lightning:free` and `meta/muse-glimmer-1.5` publish their
+  weights and have a name here that Ollama can fetch; `z-ai/glm-5.3:free`
+  publishes its weights but Ollama offers only a cloud version of it;
+  `openrouter/free` is a router and has no weights of its own.
+- A model that will not run is no longer a dead end. When a downloaded model
+  fails, the app says it cannot run here and names the same model over the API,
+  with the provider's own name for it. With a key set it switches to that route
+  and says so; without one it says where the key comes from and nothing is sent.
+- `models` names the API route for every model that runs here, or says plainly
+  that no provider serves that one today.
+
+### Fixed
+
+- The API routes are the ones the providers really serve. Checked against
+  OpenRouter's own list on 22 December 2026: several older names are gone, so a
+  model with no route now says so rather than naming a model that would come
+  back 404. `gemma-4-26b` and `gemma-4-31b` were listed as served by Gemini;
+  they are open weights served by OpenRouter, and now say that.
+- `assistant/commands/ai_cmd.py` carried a second copy of the local-fallback
+  function, unreachable under the first. Removed.
+
 ## 6.5.8 - 2026-12-22
 
 ### Added

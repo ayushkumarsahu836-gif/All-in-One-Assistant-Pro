@@ -31,37 +31,6 @@ def _chat_store(ctx) -> ai.ChatStore:
     return ai.ChatStore(Path(ctx.config.path).parent / "chat.json")
 
 
-    """Try the same question through a provider, when a local model will not run.
-
-    Returns (answer, note) or (None, why). The settings are put back exactly as
-    they were, so a fallback never quietly changes what the person chose.
-    """
-    fallback = str(ctx.config.get("ai_fallback_provider") or "").strip()
-    if not fallback or fallback == "ollama":
-        return None, "no fallback provider is set"
-    if not str(ctx.config.get("ai_key") or "").strip():
-        return None, "there is no key for " + fallback
-    saved_provider = ai.provider_of(ctx.config)
-    saved_model = str(ctx.config.get("ai_model") or "")
-    model = str(ctx.config.get("ai_fallback_model") or "").strip() or ai.EXAMPLES.get(fallback, "")
-    if not model:
-        return None, "no model is named for " + fallback
-    try:
-        ctx.config.set("ai_provider", fallback)
-        ctx.config.set("ai_model", model)
-        answer = ai.ask(question, ctx.config, _timeout(ctx))
-    except ai.AIError as exc:
-        return None, "the provider " + fallback + " could not answer either: " + str(exc)
-    finally:
-        try:
-            ctx.config.set("ai_provider", saved_provider)
-            ctx.config.set("ai_model", saved_model)
-        except Exception:
-            pass
-    return answer, ("The local model did not run, so this answer came through "
-                    + fallback + " (" + model + ") instead.")
-
-
 def _through_a_provider(ctx, question: str):
     """Try the same question through a provider, when a local model will not run.
 
@@ -78,6 +47,12 @@ def _through_a_provider(ctx, question: str):
     model = str(ctx.config.get("ai_fallback_model") or "").strip() or ai.EXAMPLES.get(fallback, "")
     if not model:
         return None, "no model is named for " + fallback
+    # The same model over the API comes first: it is the model he chose, not a
+    # neighbour of it, so a local model that will not run is not a dead end.
+    same_provider, same_model = catalog.api_route_for(saved_model)
+    same = False
+    if same_provider and str(ctx.config.get("ai_key") or "").strip():
+        fallback, model, same = same_provider, same_model, True
     try:
         ctx.config.set("ai_provider", fallback)
         ctx.config.set("ai_model", model)
@@ -90,8 +65,12 @@ def _through_a_provider(ctx, question: str):
             ctx.config.set("ai_model", saved_model)
         except Exception:
             pass
-    return answer, ("The local model did not run, so this answer came through "
-                    + fallback + " (" + model + ") instead.")
+    if same:
+        return answer, ("Answered through " + fallback + " (" + model + "): the same model, "
+                        "over the API, because it will not run on this computer.")
+    return answer, ("Answered through " + fallback + " (" + model + "): the local model did "
+                    "not run, so the question went to the provider chosen under \"If a local "
+                    "model fails\".")
 
 
 @registry.command(
@@ -121,8 +100,7 @@ def cmd_ask(ctx, args):
         if ai.provider_of(ctx.config) == "ollama":
             answer, note = _through_a_provider(ctx, question)
             if answer:
-                return ok("Answered through " + str(ctx.config.get("ai_fallback_provider"))
-                          + ". " + note + "\n\n" + answer)
+                return ok(note + "\n\n" + answer)
         local = _without_the_model(ctx, question)
         head = ("The model could not answer: " + str(exc) + ". "
                 + ai.setup_hint(ctx.config) + " Nothing was invented.")
@@ -611,6 +589,46 @@ def cmd_pull(ctx, args):
     return ok(_download_and_choose(ctx, name))
 
 
+def _same_model_over_the_api(ctx, name: str) -> str:
+    """Name the API route for a model that will not run here, and use it when a key is there."""
+    provider, model = catalog.api_route_for(name)
+    if not provider:
+        return ("No provider here serves the same model today, so there is no API route for "
+                "this one: choose another model with use, or a provider under \"If a local "
+                "model fails\" in the settings.")
+    head = "The same model is served over the API as " + provider + "'s " + model + "."
+    if not str(ctx.config.get("ai_key") or "").strip():
+        try:
+            ctx.config.set("ai_fallback_provider", provider)
+            ctx.config.set("ai_fallback_model", model)
+            ctx.config.save()
+        except (OSError, ValueError):
+            pass
+        return (head + " There is no key for " + provider + " yet, so nothing was sent: type "
+                "apikey for its page, and a question will go there instead.")
+    saved = (ai.provider_of(ctx.config), str(ctx.config.get("ai_model") or ""))
+    try:
+        ctx.config.set("ai_provider", provider)
+        ctx.config.set("ai_model", model)
+        ai.ask("Say ready.", ctx.config, _timeout(ctx))
+    except ai.AIError as exc:
+        try:
+            ctx.config.set("ai_provider", saved[0])
+            ctx.config.set("ai_model", saved[1])
+        except (KeyError, ValueError):
+            pass
+        return (head + " It was tried there and did not answer either (" + str(exc)
+                + "), so nothing was changed.")
+    try:
+        ctx.config.set("ai_fallback_provider", provider)
+        ctx.config.set("ai_fallback_model", model)
+        ctx.config.save()
+    except (OSError, ValueError):
+        pass
+    return (head + " It answered there, so the chosen model is now that one: questions go to "
+            + provider + " instead of this computer.")
+
+
 def _download_and_choose(ctx, name: str) -> str:
     """Download a model, choose it, and say whether it answers. Shared by pull and download."""
     was = (ai.provider_of(ctx.config), str(ctx.config.get("ai_model") or ""))
@@ -640,6 +658,9 @@ def _download_and_choose(ctx, name: str) -> str:
     except ai.AIError as exc:
         fallback = str(ctx.config.get("ai_fallback_provider") or "").strip()
         words += " It was installed, but it did not answer here (" + str(exc) + "). "
+        route = _same_model_over_the_api(ctx, name)
+        if route:
+            return words + route
         if fallback:
             words += ("A question will go to " + fallback + " instead, because that is what "
                       "\"If a local model fails\" in the settings names.")
@@ -681,8 +702,9 @@ def cmd_download(ctx, args):
     if not ctx.confirm(
         "This downloads the model " + name + " onto this computer, sets it up, and tries it. "
         "A model is one to eight gigabytes on disk and needs several gigabytes of memory, so a "
-        "small laptop may not manage it. If it will not run, a question goes to the provider "
-        "chosen under \"If a local model fails\" in the settings."
+        "small laptop may not manage it. If it will not run, a question goes to the same model "
+        "over the API where one exists, or to the provider chosen under \"If a local model "
+        "fails\" in the settings."
     ):
         return ok("Cancelled. Nothing was downloaded.")
     return ok(_download_and_choose(ctx, name))

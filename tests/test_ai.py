@@ -1197,6 +1197,113 @@ class HowItRunsTests(unittest.TestCase):
                             for entry in catalog.VOICE_MODELS))
 
 
+class SameModelOverTheApiTests(unittest.TestCase):
+    """Which OpenRouter models can also run here, and the route back when one cannot."""
+
+    def test_every_openrouter_model_says_something_about_its_weights(self):
+        for name, _line in catalog.DOCUMENTED["openrouter"]:
+            self.assertTrue(catalog.weights_line(name), name)
+
+    def test_a_free_model_that_also_runs_here_is_called_both(self):
+        self.assertEqual(catalog.how_it_runs("liquid/lfm-3-1.7b:free"), catalog.RUNS_BOTH)
+        tag = catalog.local_copy("liquid/lfm-3-1.7b:free")
+        self.assertEqual(tag, "lfm3:1.7b")
+        self.assertIn(tag, catalog.DOWNLOADABLE)
+        self.assertIn("download lfm3:1.7b", catalog.weights_line("liquid/lfm-3-1.7b:free"))
+
+    def test_a_model_with_no_local_copy_is_called_api_only(self):
+        self.assertEqual(catalog.how_it_runs("z-ai/glm-5.3:free"), catalog.RUNS_API)
+        self.assertEqual(catalog.local_copy("z-ai/glm-5.3:free"), "")
+        self.assertIn("API only", catalog.weights_line("z-ai/glm-5.3:free"))
+
+    def test_the_router_has_no_weights_of_its_own(self):
+        self.assertIn("router", catalog.weights_line("openrouter/free"))
+
+    def test_weights_are_only_claimed_for_models_the_app_lists(self):
+        listed = [name for name, _line in catalog.DOCUMENTED["openrouter"]]
+        for name in catalog.OPEN_WEIGHTS:
+            self.assertIn(name, listed, name)
+
+    def test_every_api_route_names_a_model_the_provider_serves(self):
+        for key, (provider, model) in catalog.LOCAL_API.items():
+            self.assertIn("/", model, key)
+            self.assertEqual(catalog.host_of(key) or provider, provider, key)
+
+    def test_a_local_model_names_the_same_model_over_the_api(self):
+        self.assertEqual(catalog.api_route_for("lfm3:1.7b"),
+                         ("openrouter", "liquid/lfm-3-1.7b:free"))
+        self.assertIn("liquid/lfm-3-1.7b:free", catalog.route_line("lfm3:1.7b"))
+
+    def test_a_model_with_no_route_says_so_instead_of_naming_one(self):
+        self.assertEqual(catalog.api_route_for("qwen2.5:7b"), ("", ""))
+        self.assertIn("No provider here serves this one today",
+                      catalog.route_line("qwen2.5:7b"))
+
+    def test_an_openrouter_model_routes_to_itself(self):
+        self.assertEqual(catalog.api_route_for("z-ai/glm-5.3:free"),
+                         ("openrouter", "z-ai/glm-5.3:free"))
+
+    def test_a_download_that_will_not_run_switches_to_the_same_model_over_the_api(self):
+        calls = []
+
+        def fake_ask(question, config, timeout=None):
+            calls.append((ai.provider_of(config), config.get("ai_model")))
+            if ai.provider_of(config) == "ollama":
+                raise ai.AIError("llama-server process has terminated")
+            return "Ready."
+
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp, answers=["yes"])
+            context.config.set("ai_provider", "ollama")
+            context.config.set("ai_key", "sk-or-secret")
+            with mock.patch("assistant.commands.ai_cmd.ai.ask", side_effect=fake_ask), \
+                    mock.patch("assistant.commands.ai_cmd.ai.pull", return_value="success"):
+                result = dispatch("download", ["lfm3:1.7b"], context)
+            self.assertEqual(context.config.get("ai_provider"), "openrouter")
+            self.assertEqual(context.config.get("ai_model"), "liquid/lfm-3-1.7b:free")
+            self.assertEqual(context.config.get("ai_fallback_model"),
+                             "liquid/lfm-3-1.7b:free")
+        self.assertTrue(result.ok, result.text)
+        self.assertEqual([entry[0] for entry in calls], ["ollama", "openrouter"])
+        self.assertIn("liquid/lfm-3-1.7b:free", result.text)
+
+    def test_without_a_key_the_route_is_named_and_nothing_is_sent(self):
+        calls = []
+
+        def fake_ask(question, config, timeout=None):
+            calls.append(ai.provider_of(config))
+            raise ai.AIError("llama-server process has terminated")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp, answers=["yes"])
+            context.config.set("ai_provider", "ollama")
+            context.config.set("ai_key", "")
+            with mock.patch("assistant.commands.ai_cmd.ai.ask", side_effect=fake_ask), \
+                    mock.patch("assistant.commands.ai_cmd.ai.pull", return_value="success"):
+                result = dispatch("download", ["lfm3:1.7b"], context)
+            self.assertEqual(context.config.get("ai_fallback_provider"), "openrouter")
+            self.assertEqual(context.config.get("ai_model"), "lfm3:1.7b")
+        self.assertTrue(result.ok, result.text)
+        self.assertEqual(calls, ["ollama"])
+        self.assertIn("liquid/lfm-3-1.7b:free", result.text)
+        self.assertIn("apikey", result.text)
+
+    def test_a_model_with_no_route_offers_the_settings_instead(self):
+        def fake_ask(question, config, timeout=None):
+            raise ai.AIError("llama-server process has terminated")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp, answers=["yes"])
+            context.config.set("ai_provider", "ollama")
+            context.config.set("ai_key", "sk-or-secret")
+            with mock.patch("assistant.commands.ai_cmd.ai.ask", side_effect=fake_ask), \
+                    mock.patch("assistant.commands.ai_cmd.ai.pull", return_value="success"):
+                result = dispatch("download", ["qwen2.5:7b"], context)
+            self.assertEqual(context.config.get("ai_model"), "qwen2.5:7b")
+        self.assertTrue(result.ok, result.text)
+        self.assertIn("No provider here serves the same model today", result.text)
+
+
 class LightOrHeavyTests(unittest.TestCase):
     """Every model has a way to run, and a light or heavy choice."""
 

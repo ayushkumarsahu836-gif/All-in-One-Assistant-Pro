@@ -135,6 +135,31 @@ class LocalThenRemoteTests(unittest.TestCase):
         self.assertIn("Answered through github", result.text)
         self.assertIn("The answer from the provider.", result.text)
 
+    def test_a_local_model_that_will_not_run_goes_to_the_same_model_over_the_api(self):
+        calls = []
+
+        def fake_ask(question, config, timeout=None):
+            calls.append((ai.provider_of(config), config.get("ai_model")))
+            if ai.provider_of(config) == "ollama":
+                raise ai.AIError("nothing answered at http://localhost:11434")
+            return "The answer from the provider."
+
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            context.config.set("ai_provider", "ollama")
+            context.config.set("ai_model", "llama3.1:8b")
+            context.config.set("ai_key", "sk-or-secret")
+            context.config.set("ai_fallback_provider", "github")
+            with mock.patch("assistant.commands.ai_cmd.ai.ask", side_effect=fake_ask):
+                result = dispatch("ask", ["what", "is", "a", "loop"], context)
+            self.assertEqual(ai.provider_of(context.config), "ollama")
+            self.assertEqual(context.config.get("ai_model"), "llama3.1:8b")
+        self.assertEqual(calls, [("ollama", "llama3.1:8b"),
+                                 ("openrouter", "meta-llama/llama-3.1-8b-instruct")])
+        self.assertTrue(result.ok)
+        self.assertIn("the same model", result.text)
+        self.assertIn("The answer from the provider.", result.text)
+
     def test_with_no_fallback_the_local_failure_is_still_reported(self):
         def fake_ask(question, config, timeout=None):
             raise ai.AIError("nothing answered at http://localhost:11434")

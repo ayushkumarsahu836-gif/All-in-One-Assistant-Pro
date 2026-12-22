@@ -33,6 +33,10 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **6.5.9** says which OpenRouter models can also be downloaded and run here,
+  and turns a model that will not run into a route to the same model over the
+  API instead of a dead end.
+
 - **6.5.8** puts OpenRouter in the catalog with the models it really has,
   including six that cost nothing, and replaces a Gemma model OpenRouter has
   dropped with one it has and gives away.
@@ -2014,10 +2018,20 @@ this computer, or a provider over the internet. Everything a local model can do
 here also works through a provider, so a small machine is not a wall.
 
 A model can be installed on this computer if he chooses, and both paths are
-there for every model: if the model that is installed will not run, the question
-goes to the provider chosen under **If a local model fails**, and the answer
-says which way it came. With that setting empty nothing is sent anywhere and he
-is told plainly that the local model did not answer.
+there for every model. If the model that is installed will not run, the app
+first offers the **same model over the API**, naming the provider's own name for
+it, and switches to that route when a key is set; failing that the question goes
+to the provider chosen under **If a local model fails**. The answer says which
+way it came. With neither route available nothing is sent anywhere and he is
+told plainly that the local model did not answer.
+
+`models` also says, for each model, whether its weights are published, so it can
+be downloaded as well as asked over an API. Of OpenRouter's free models,
+`liquid/lfm-3-1.7b:free` is small enough for a laptop (about 1.7 GB),
+`google/gemma-4-26b-a4b-it:free`, `google/gemma-4-31b-it:free`,
+`nvidia/nemotron-3.5-lightning:free` and `meta/muse-glimmer-1.5` run on a big
+machine, `z-ai/glm-5.3:free` publishes its weights but Ollama has only a cloud
+version, and `openrouter/free` is a router with no weights of its own.
 
 Every model asked about today is in this list: Llama, Gemma, Nemotron, Muse
 Glimmer, Claude, Gemini, and anything Ollama serves locally. `models` prints
@@ -2227,8 +2241,9 @@ That is the part only you can write.
 The window has a **Download a model** button, Ctrl+D, a menu item, and the
 command `download`, and the console has F11. Choose a model from the list, and
 it is downloaded, made the chosen model, and then tried with a short question.
-The answer says whether it worked. If it did not, and a provider is set under
-If a local model fails, questions go there instead.
+The answer says whether it worked. If it did not, the app names the same model
+over the API and switches to it when a key is set; otherwise questions go to the
+provider set under If a local model fails.
 
 Ollama has to be installed and running for a model to be downloaded and used on
 this computer. If it is not, the assistant says so, gives the download page,

@@ -173,6 +173,11 @@ REQUIREMENTS = {
                               "local", ""),
     "nemotron-3.5-lightning": ("tens of GB", "about 60 GB", "a workstation GPU",
                                "remote", "a provider that serves NVIDIA's open weights"),
+    "lfm3:1.7b": ("about 2 GB", "about 1.7 GB", "no GPU or NPU needed", "local or remote",
+                  "OpenRouter, free"),
+    "glm-5.3": ("about 60 GB", "about 60 GB", "several GPUs", "remote", "OpenRouter, free"),
+    "gemma4:31b": ("about 24 GB", "about 20 GB", "a GPU helps a lot", "remote or local",
+                   "OpenRouter, free"),
     "nemotron-3.5-super": ("a server's worth", "about 240 GB", "several server GPUs",
                            "remote", "a provider that serves NVIDIA's open weights"),
     "muse-glimmer": ("about 32 GB", "about 20 GB", "one RTX 4090, or a Mac with 32 GB",
@@ -246,6 +251,8 @@ SMALL_LOCAL = (
      "ollama pull gemma4:12b"),
     ("qwen2.5:0.5b", "Qwen 2.5 0.5B, about 400 MB - the smallest one here",
      "ollama pull qwen2.5:0.5b"),
+    ("lfm3:1.7b", "Liquid AI LFM3 1.7B, about 1.7 GB - free on OpenRouter, and small enough "
+     "to run here", "ollama pull lfm3:1.7b"),
     ("qwen2.5:3b", "Qwen 2.5 3B, about 2 GB",
      "ollama pull qwen2.5:3b"),
     ("gemma2:2b", "Gemma 2 2B, about 1.6 GB",
@@ -284,7 +291,7 @@ HOSTS = {
     "gemma2:2b": "", "gemma2:9b": "openrouter", "gemma2:27b": "openrouter",
     "gemma3:4b": "", "gemma3:12b": "openrouter", "gemma3:27b": "openrouter",
     "gemma-4-e2b": "", "gemma-4-e4b": "", "gemma4:12b": "", "gemma4:26b-a4b": "openrouter",
-    "gemma-4-26b": "gemini", "gemma-4-31b": "gemini",
+    "gemma-4-26b": "openrouter", "gemma-4-31b": "openrouter",
     "qwen2.5:0.5b": "", "qwen2.5:3b": "", "qwen2.5:7b": "openrouter",
     "qwen2.5:14b": "openrouter", "qwen2.5:32b": "openrouter", "qwen2.5:72b": "openrouter",
     "mistral:7b": "openrouter", "mixtral:8x7b": "openrouter", "mistral-nemo:12b": "openrouter",
@@ -293,6 +300,8 @@ HOSTS = {
     "phi3.5:3.8b": "", "phi4:14b": "openrouter",
     "nemotron-3.5-bolt-e2b": "", "nemotron-3.5-bolt-e4b": "",
     "nemotron-3.5-lightning": "openrouter", "nemotron-3.5-super": "openrouter",
+    "lfm3:1.7b": "openrouter", "glm-5.3": "openrouter",
+    "gemma4:31b": "openrouter", "muse-glimmer-1.5": "openrouter",
     "muse-glimmer": "openrouter",
     "gemini-3.5-flash-lite": "gemini", "gemini-flash-latest": "gemini",
     "meta/muse-glimmer-1.5": "openrouter",
@@ -309,17 +318,117 @@ HOSTS = {
     "your_model": "openai",
 }
 
+#: Which of OpenRouter's models publish their weights, so the same model can
+#: also be downloaded and run here. Read from OpenRouter's own list on 22 Dec
+#: 2026 (is_open_weight and hugging_face_id), then from Ollama's library for a
+#: tag that is a real local file rather than a cloud one.
+#: model id -> (the weights on Hugging Face, the Ollama name, what it needs)
+OPEN_WEIGHTS = {
+    "liquid/lfm-3-1.7b:free": ("LiquidAI/LFM3-1.7B", "lfm3:1.7b",
+                               "about 2 GB of memory"),
+    "google/gemma-4-26b-a4b-it:free": ("google/gemma-4-26B-A4B-it", "gemma4:26b-a4b",
+                                       "about 16 GB of memory"),
+    "google/gemma-4-31b-it:free": ("google/gemma-4-31B-it", "gemma4:31b",
+                                   "about 20 GB of memory"),
+    "nvidia/nemotron-3.5-lightning:free": (
+        "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16", "nemotron-3.5-lightning",
+        "about 25 GB of memory"),
+    "meta/muse-glimmer-1.5": ("meta-models/Muse-Glimmer-1.5-30B", "muse-glimmer-1.5",
+                              "about 20 GB of memory"),
+    "z-ai/glm-5.3:free": ("zai-org/GLM-5.3", "",
+                          "about 60 GB, and Ollama offers only its cloud version"),
+    "openrouter/free": ("", "", ""),
+}
+
+#: The exact model each provider serves for a model that runs on this computer,
+#: checked against the provider's own live list on 22 Dec 2026. A name that has
+#: gone is not repeated here: a model with no line has no API route today, and
+#: the app says that instead of naming a model that would come back 404.
+#: local model -> (provider, the provider's own name for it)
+LOCAL_API = {
+    "lfm3:1.7b": ("openrouter", "liquid/lfm-3-1.7b:free"),
+    "gemma4:26b-a4b": ("openrouter", "google/gemma-4-26b-a4b-it:free"),
+    "gemma4:31b": ("openrouter", "google/gemma-4-31b-it:free"),
+    "gemma-4-26b": ("openrouter", "google/gemma-4-26b-a4b-it"),
+    "gemma-4-31b": ("openrouter", "google/gemma-4-31b-it"),
+    "nemotron-3.5-lightning": ("openrouter", "nvidia/nemotron-3.5-lightning:free"),
+    "nemotron-3.5-super": ("openrouter", "nvidia/nemotron-3.5-super-vl"),
+    "muse-glimmer": ("openrouter", "meta/muse-glimmer-1.5"),
+    "muse-glimmer-1.5": ("openrouter", "meta/muse-glimmer-1.5"),
+    "llama3.2:3b": ("openrouter", "meta-llama/llama-3.2-3b-instruct"),
+    "llama3.1:8b": ("openrouter", "meta-llama/llama-3.1-8b-instruct"),
+    "llama3.1:70b": ("openrouter", "meta-llama/llama-3.1-70b-instruct"),
+    "llama3.3:70b": ("openrouter", "meta-llama/llama-3.3-70b-instruct"),
+    "gemma2:27b": ("openrouter", "google/gemma-2-27b-it"),
+    "gemma3:4b": ("openrouter", "google/gemma-3-4b-it"),
+    "gemma3:12b": ("openrouter", "google/gemma-3-12b-it"),
+    "gemma3:27b": ("openrouter", "google/gemma-3-27b-it"),
+    "qwen2.5:72b": ("openrouter", "qwen/qwen-2.5-72b-instruct"),
+    "glm-5.3": ("openrouter", "z-ai/glm-5.3:free"),
+    "mistral-nemo:12b": ("openrouter", "mistralai/mistral-nemo"),
+    "phi4:14b": ("openrouter", "microsoft/phi-4"),
+}
+
 #: Heavy means it wants a machine nobody has on a desk: the API route is the
 #: way to use it, and the table says so rather than pretending.
 HEAVY = ("llama3.1:70b", "llama3.3:70b", "gemma2:27b", "gemma3:27b", "gemma-4-26b",
-         "gemma-4-31b", "gemma4:26b-a4b", "qwen2.5:32b", "qwen2.5:72b", "mixtral:8x7b",
-         "deepseek-r1:32b", "deepseek-v3", "nemotron-3.5-lightning", "nemotron-3.5-super",
-         "muse-glimmer")
+         "gemma-4-31b", "gemma4:26b-a4b", "gemma4:31b", "qwen2.5:32b", "qwen2.5:72b",
+         "mixtral:8x7b", "deepseek-r1:32b", "deepseek-v3", "nemotron-3.5-lightning",
+         "nemotron-3.5-super", "muse-glimmer", "muse-glimmer-1.5", "glm-5.3")
 
 
 def host_of(key: str) -> str:
     """The provider that serves this model, or empty when none does."""
     return HOSTS.get((key or "").strip().lower(), "")
+
+
+def api_route_for(key: str) -> Tuple[str, str]:
+    """The provider and its own name for this model, or ("", "") when none serves it.
+
+    An OpenRouter model is already the provider's own name, so it routes to
+    itself. Anything else uses the table checked against the providers' live
+    lists, so a name that has gone is never offered.
+    """
+    name = (key or "").strip().lower()
+    if not name:
+        return "", ""
+    if "/" in name and host_of(name) == "openrouter":
+        return "openrouter", name
+    return LOCAL_API.get(name, ("", ""))
+
+
+def local_copy(key: str) -> str:
+    """The Ollama name that runs this OpenRouter model here, or empty."""
+    entry = OPEN_WEIGHTS.get((key or "").strip().lower())
+    return entry[1] if entry else ""
+
+
+def weights_line(key: str) -> str:
+    """Whether an OpenRouter model's weights are published, and how to run it here."""
+    entry = OPEN_WEIGHTS.get((key or "").strip().lower())
+    if entry is None:
+        return ""
+    hugging, tag, needs = entry
+    if not hugging:
+        return ("Weights: none of its own, because it is a router that hands the question to "
+                "another free model, so it runs over the API only.")
+    words = "Weights: published as " + hugging + " on Hugging Face"
+    if tag:
+        return (words + ", so it can also be downloaded and run here: download " + tag
+                + ", which needs " + needs + ".")
+    return (words + ", but Ollama has no local copy of this one, so here it runs over the "
+            "API only.")
+
+
+def route_line(key: str) -> str:
+    """Where the same model can be reached over an API, or that nothing serves it."""
+    provider, model = api_route_for(key)
+    if not provider:
+        return ("No provider here serves this one today, so there is no API route for it.")
+    if provider == "openrouter" and "/" in (key or ""):
+        return "The same model over the API: OpenRouter, as " + model + "."
+    return ("The same model over the API: " + provider + ", as " + model
+            + " - type apikey for its page.")
 
 
 def weight_of(key: str) -> str:
@@ -456,6 +565,8 @@ def how_it_runs(key: str) -> str:
     name = (key or "").strip().lower()
     if name in ROUTES:
         return ROUTES[name]
+    if name in OPEN_WEIGHTS:
+        return RUNS_BOTH if OPEN_WEIGHTS[name][1] else RUNS_API
     entry = REQUIREMENTS.get(name)
     # A model the requirements table says runs on this machine is downloadable
     # even when it is not on the short download list, so the Runs line never
@@ -697,6 +808,9 @@ def report(config, timeout: float = ai.MODELS_TIMEOUT) -> str:
         lines.append("  " + name + " - " + purpose)
         lines.append("      " + requirement_line(name))
         lines.append("      Runs: " + how_it_runs(name))
+        extra = weights_line(name)
+        if extra:
+            lines.append("      " + extra)
     if source == "documented":
         note = NO_CONFIRMED_NAMES.get(provider, "")
         if note:
@@ -716,6 +830,7 @@ def report(config, timeout: float = ai.MODELS_TIMEOUT) -> str:
         host = host_of(key)
         lines.append("      Weight: " + weight_of(key) + (". Host: " + host if host else
                                                           ". Host: none, so it runs here only"))
+        lines.append("      " + route_line(key))
     lines.append("")
     lines.append("Speech models, for reading answers out loud. These run on this computer.")
     for name, ready, note, reason in speech_rows(
