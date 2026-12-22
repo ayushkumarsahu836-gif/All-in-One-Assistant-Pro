@@ -22,6 +22,25 @@ class CommandCountTests(unittest.TestCase):
         self.assertIn(str(count) + " commands", readme())
 
 
+class FeatureParityTests(unittest.TestCase):
+    """The platform list must stay true: every command, at this version."""
+
+    def test_every_shipped_command_is_in_the_parity_list(self):
+        text = (ROOT / "docs" / "FEATURE-PARITY.md").read_text(encoding="utf-8")
+        for command in SHIPPED_COMMANDS:
+            self.assertIn("`" + command.usage + "`", text, command.name)
+
+    def test_the_parity_list_names_this_version(self):
+        text = (ROOT / "docs" / "FEATURE-PARITY.md").read_text(encoding="utf-8")
+        self.assertIn("version " + __version__, text)
+
+    def test_the_parity_list_states_the_two_routes_and_the_fallback(self):
+        text = (ROOT / "docs" / "FEATURE-PARITY.md").read_text(encoding="utf-8")
+        self.assertIn("use download", text)
+        self.assertIn("use api", text)
+        self.assertIn("not a dead end", text)
+
+
 class ShortcutTableTests(unittest.TestCase):
     def test_every_key_is_in_the_table_with_its_typed_command(self):
         text = readme()

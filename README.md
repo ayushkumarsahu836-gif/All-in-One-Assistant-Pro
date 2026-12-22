@@ -33,6 +33,9 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **6.5.13** adds `docs/FEATURE-PARITY.md`, the generated list of everything the
+  app can do, which every other platform's app is measured against.
+
 - **6.5.12** offers both routes for every model that has both, names the
   provider's own model for the API route, and lets `use download` or `use api`
   pick the route on purpose.

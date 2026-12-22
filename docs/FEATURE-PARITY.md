@@ -1,0 +1,266 @@
+# Feature parity list
+
+Every option and feature in this app must exist in the app on every
+operating system: Windows, macOS, Linux and Android. Only the
+architecture, the structure and the code differ; what a person can do
+must not. This file is that list, generated from the Windows app at
+version 6.5.13 by `tools/make_parity.py`, so it is never a
+description of an older build.
+
+A platform app is at parity when every command below exists there with
+the same meaning, and every capability below behaves the same way. The
+words may be adapted to the platform; the outcomes may not.
+
+## Commands (84)
+
+### ai
+
+- `aimodel` - Shows which provider and model the assistant would use, and whether the key is set.
+  Aliases: aistatus, provider.
+- `ask <question>` - Asks the model you chose, and speaks the answer.
+  Aliases: question, poocho.
+  Example: `ask what is a good way to practise typing`.
+- `chat <message> | chat clear` - Talks with the model, remembering the conversation: chat how do I ...
+  Aliases: talk, baat.
+  Example: `chat how do I practise typing`.
+- `code <what the code should do>` - Asks the model for code, shows it, and offers to save it to a file. It is never run.
+  Aliases: writecode, generate.
+  Example: `code a Python function that reverses a string`.
+- `download [model name]` - Downloads a model, sets it up by itself, and says whether it answers.
+  Aliases: downloadmodel, getmodel.
+  Example: `download llama3.2:1b`.
+- `keys` - Lists, for each provider, the page a key comes from, what it costs, and whether the model runs remotely or here.
+  Aliases: keypages, wherekeys.
+- `model` - Says which provider and model would answer, and whether that name was confirmed live or only read in the docs.
+  Aliases: whichmodel, currentmodel.
+- `models` - Lists what each model is for: the generation models from the provider, and the speech models on this machine.
+  Aliases: aimodels, llms.
+- `openclo [connect | ask <task> | channels | send <channel> <who> <text>]` - Checks OpenClaw, connects it, hands it a task, lists its channels, or sends a message.
+  Aliases: openclaw, claw.
+  Example: `openclo ask what is on my calendar tomorrow`.
+- `pull <model name>` - Downloads a model onto this computer. Only for the local provider, and it asks first.
+  Aliases: pullmodel.
+  Example: `pull llama3.2`.
+- `setup [again | ollama]` - Chooses where the model runs and sets it up: a small one here, or a provider with a key.
+  Aliases: firstrun, getstarted.
+  Example: `setup`.
+- `use [light | heavy | download | api] [model name]` - Chooses a light model or a heavy one, and sends it where it can actually run.
+  Aliases: weight, pick.
+  Example: `use api gemma3:4b`.
+### apps
+
+- `app <name>` - Opens a program by name, for example app notepad.
+  Aliases: openapp, start.
+  Example: `app word`.
+- `apps` - Lists the programs this assistant can open.
+  Aliases: programs.
+- `browser` - Opens the web browser.
+- `calculator` - Opens Calculator.
+- `excel` - Opens Microsoft Excel.
+- `install <path to the installer>` - Runs an installer file you name, after showing exactly what it will run and asking each time.
+  Aliases: installer.
+  Example: `install C:\Users\you\Downloads\thing-setup.exe`.
+- `notepad` - Opens Notepad.
+- `open <path or web address>` - Opens a folder, a file or a web address in the usual program.
+  Aliases: kholo.
+  Example: `open "C:\Users\Me\Documents"`.
+- `powerpoint` - Opens Microsoft PowerPoint.
+- `taskmanager` - Opens Task Manager.
+- `word` - Opens Microsoft Word.
+### files
+
+- `delete <path to one file>` - Moves one file to the Recycle Bin. Off by default.
+  Aliases: remove.
+  Example: `delete "C:\Users\Me\Downloads\old.txt"`.
+- `files [folder]` - Lists what is in a folder, or in your home folder.
+  Aliases: dir, ls.
+  Example: `files Downloads`.
+- `find <part of the name> [folder]` - Finds files by part of their name.
+  Aliases: khojo.
+  Example: `find invoice Documents`.
+- `folder <name>` - Opens a folder you name, or says which folders are there.
+  Aliases: opendir.
+  Example: `folder downloads`.
+### help
+
+- `doctor` - Checks what works on this machine, and what to install.
+  Aliases: checkup, selftest.
+  Example: `doctor`.
+- `exit` - Closes the assistant.
+  Aliases: quit, bye, band.
+- `feedback` - How to report a problem or ask for something, with the address and the link.
+  Aliases: contact.
+- `help [command | all]` - Lists every command, or explains one command.
+  Aliases: commands, ?.
+  Example: `help battery`.
+- `licence` - Shows the licence this program is released under, and where the full text is.
+  Aliases: license.
+- `phrases` - Lists the sentences you can say instead of commands.
+  Aliases: sentences, whatcanisay.
+- `privacy` - Shows the privacy policy: what stays on this computer and what is sent away.
+  Aliases: privacypolicy.
+- `repeat` - Says the last answer again.
+  Aliases: again, saythatagain.
+- `report` - Builds a short report about a problem, ready to paste into a GitHub issue.
+  Aliases: problem, bug, bugreport.
+  Example: `report`.
+- `shortcuts` - Lists the keyboard shortcuts that work in the prompt, and reads them aloud.
+  Aliases: hotkeys.
+- `version` - Shows the version, the voice in use and where the settings live.
+  Aliases: about.
+### notes
+
+- `note add <text> | note list | note show <n> | note delete <n> | note clear` - Adds a note, lists notes, shows or deletes one: note add milk
+  Aliases: notes, yaad.
+  Example: `note add call the trainer on Monday`.
+- `todo add <task> | todo list | todo done <n> | todo clear` - Adds to your to-do list, lists it, or marks one done: todo add call the trainer
+  Aliases: task, tasks, kaam.
+  Example: `todo add pay the electricity bill`.
+### power
+
+- `lock` - Locks the screen. Off by default.
+  Aliases: lockpc.
+- `restart` - Restarts the computer, after a typed confirmation. Off by default.
+  Aliases: reboot.
+- `shutdown` - Shuts the computer down, after a typed confirmation. Off by default.
+  Aliases: poweroff.
+### settings
+
+- `apikey` - Opens the page where the chosen provider makes API keys, and says how to set one.
+  Aliases: keypage, getkey.
+- `menu` - Opens the settings screen: numbered choices, spoken prompts, keyboard only.
+  Aliases: setup, configure.
+  Example: `menu`.
+- `preview [language or voice]` - Speaks a short sample in a voice, so it can be heard before it is chosen.
+  Aliases: sample, hear.
+  Example: `preview hindi`.
+- `role [student | developer | writer | researcher | general]` - Shows or changes what the assistant assumes you do, which changes how answers are written.
+  Aliases: aboutme.
+  Example: `role developer`.
+- `settings [set <name> <value>]` - Shows the settings, or changes one: settings set allow_file_delete yes
+  Aliases: config.
+  Example: `settings set speech_rate 2`.
+- `speak [on | off]` - Turns the voice on or off, or shows whether it is on.
+  Aliases: voice.
+- `stop` - Stops the voice at once, and leaves the words on the screen.
+  Aliases: shutup, silence.
+- `update [notes]` - Checks for a newer version, shows what changed, and installs nothing.
+  Aliases: upgrade, updatecheck.
+  Example: `update`.
+- `voices` - Lists the voices this machine offers, and which voice engines are ready.
+  Aliases: voicelist.
+### skills
+
+- `propose <what you want it to do>` - Asks the model to write a new skill, and shows it without running it.
+  Aliases: newskill, writeskill.
+  Example: `propose a command that tells me the day of the week in Hindi`.
+- `skills [install <name> | remove <name>]` - Lists the skills on this computer, and any waiting to be installed.
+  Aliases: extensions, addons.
+  Example: `skills`.
+### system
+
+- `battery` - Reads out the battery level.
+  Aliases: charge.
+- `brightness <up | down> [steps]` - Turns the screen brightness up or down.
+  Example: `brightness down`.
+- `clear` - Clears the screen and says so, so the next answer starts at the top.
+  Aliases: cls, clearscreen.
+- `disk` - Shows how much space is free on the drive that holds your files.
+  Aliases: storage, space.
+- `ip` - Shows this computer's address on the local network.
+  Aliases: ipaddress.
+- `network` - Says whether this computer is on a network, its address, and the Wi-Fi name.
+  Aliases: wifi, net.
+- `processes` - Lists the programs using the most memory right now.
+  Aliases: procs, running.
+- `sleep` - Puts the computer to sleep.
+  Aliases: hibernate.
+- `time` - Reads out the date and the time.
+  Aliases: date, samay.
+- `today` - Reads out today's date and day of the week.
+  Aliases: weekday, aaj.
+- `volume [up | down | mute]` - Turns the sound up, down or off, a few steps at a time.
+  Aliases: sound, awaaz.
+- `wifi <on | off>` - Turns the wireless adapter on or off.
+  Aliases: wireless.
+  Example: `wifi off`.
+### timers
+
+- `canceltimer <number>` - Cancels one timer by its number.
+  Aliases: stoptimer.
+- `timer <minutes | 90s | 1h30m> [label]` - Starts a countdown that speaks when it ends. Minutes by default.
+  Aliases: countdown.
+  Example: `timer 10 tea`.
+- `timers` - Lists the timers that are still running.
+### tools
+
+- `calc <expression>` - Works out a sum: calc 12 * 8 + 3
+  Aliases: maths, calculate, sum.
+  Example: `calc (12 + 8) * 3`.
+- `count <text>` - Counts the words, characters and lines in what you type.
+  Aliases: words, countwords.
+  Example: `count this sentence has six words`.
+### voice
+
+- `bolo <text>` - Speaks the words you type, so you can test the voice.
+  Aliases: say, speaktext.
+  Example: `bolo this is a test`.
+- `click <number or name>` - Clicks a control by its number from numbers, or by its name.
+  Aliases: tap, choose.
+  Example: `click 4`.
+- `closewindow <window name>` - Closes the window with that name, after a yes.
+  Aliases: closeapp.
+  Example: `closewindow notepad`.
+- `hearing [install | status]` - Says whether the hearing engine is installed, or installs its model.
+  Aliases: installhearing.
+  Example: `hearing install`.
+- `listen` - Listens for spoken commands until you stop it. Nothing listens unless you type this.
+  Aliases: listening, microphone.
+- `mic` - Says whether spoken commands can work here, and how to start them.
+  Aliases: voiceinput.
+- `numbers [hide]` - Numbers everything on screen, so anything can be chosen by saying its number.
+  Aliases: shownumbers, shownumbershere.
+  Example: `numbers`.
+- `press <keys>` - Presses keys in the window that has focus, for example press control s.
+  Aliases: hotkey.
+  Example: `press control s`.
+- `scroll <up | down> [times]` - Scrolls the window that has focus, up or down.
+  Example: `scroll down 3`.
+- `switchto <window name>` - Brings the window with that name to the front.
+  Aliases: switch, activate, focus.
+  Example: `switchto notepad`.
+- `type <text>` - Types text into the window that has focus. Off by default.
+  Aliases: typeinto.
+- `voiceaccess` - Lists the Voice Access words this assistant understands.
+  Aliases: vacommands.
+### web
+
+- `search <words>` - Searches the web in your browser.
+  Aliases: google, dhundo.
+  Example: `search weather in Bhubaneswar`.
+
+## Capabilities
+
+- **answer a question**: writes an answer to what he asked; changes nothing It only reads or adds, and says what it did.
+- **hold a conversation**: keeps the last turns in chat.json so it can follow on It only reads or adds, and says what it did.
+- **call a read command**: reads the time, the battery, the disk or finds a file, and the answer says so It only reads or adds, and says what it did.
+- **call an add command**: saves a note or starts a timer he asked for; adds only It only reads or adds, and says what it did.
+- **open a program or folder**: opens one of the known programs, or a folder by name It acts, so it needs permission.
+- **write a skill file**: propose writes a candidate into the staging folder; it runs only after his yes It acts, so it needs permission.
+- **hand work to OpenClaw**: sends the words he typed to a separately installed OpenClaw gateway It acts, so it needs permission.
+
+## Behaviour every platform must match
+
+- A model is reached two ways where both exist: downloaded and run on the
+  device, or asked over an API. `models` states both, or says which one is
+  missing, and `use download` / `use api` pick the route on purpose.
+- A downloaded model that will not run is not a dead end: the app says it
+  cannot run here, names the same model over the API, and moves there when
+  a key is set.
+- Every listed model is either wired and tried, or described plainly as
+  what it is; a model is never called working because it is listed.
+- Answers are spoken, in the person's language, and every screen is
+  reachable with a screen reader and the keyboard alone.
+- Settings live in one place, are readable one by one, and every change is
+  confirmed out loud.
+- Updates are checked in the app and installed from the app.

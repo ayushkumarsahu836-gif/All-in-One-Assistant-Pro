@@ -6,12 +6,12 @@ Regenerate this list with `python tools/make_manifest.py`.
 ## Top level
 
 - .gitignore (22 lines, 236 bytes): Files Git must never upload: caches, build output, and the settings the assistant writes.
-- CHANGELOG.md (1499 lines, 70582 bytes): What changed in each version.
+- CHANGELOG.md (1509 lines, 70976 bytes): What changed in each version.
 - CONTRIBUTING.md (99 lines, 3578 bytes): The rules for changes, and how to add a command.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
-- MANIFEST.md (136 lines, 8943 bytes): This file list.
+- MANIFEST.md (136 lines, 8945 bytes): This file list.
 - PRIVACY.md (78 lines, 3470 bytes)
-- README.md (2557 lines, 108378 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
+- README.md (2560 lines, 108528 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
 - ROADMAP.md (119 lines, 6963 bytes)
 - SECURITY.md (45 lines, 1911 bytes)
 - build_exe.bat (53 lines, 1300 bytes): Builds All-in-One-Assistant-Pro.exe with PyInstaller on Windows.
@@ -81,6 +81,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 
 - docs/API-SETUP.md (162 lines, 8074 bytes)
 - docs/COMMANDS.md (1003 lines, 25701 bytes): Every command with its usage line, generated from the code.
+- docs/FEATURE-PARITY.md (266 lines, 12792 bytes)
 - docs/INSTALLER.md (117 lines, 5167 bytes): How the Windows installer is built, and the one manual step.
 - docs/PUSH-TO-GITHUB.md (96 lines, 3553 bytes): How to publish the project on GitHub, with the keyboard.
 - docs/README.md (35 lines, 1590 bytes)
@@ -101,7 +102,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/test_cli.py (160 lines, 6218 bytes): Tests for the command loop and the one-command mode.
 - tests/test_commands.py (497 lines, 22662 bytes): Runs every command, and checks every safety gate.
 - tests/test_config.py (141 lines, 5506 bytes): Tests for settings and notes.
-- tests/test_docs.py (137 lines, 5910 bytes)
+- tests/test_docs.py (156 lines, 6770 bytes)
 - tests/test_doctor.py (128 lines, 5443 bytes): Tests for the self-check.
 - tests/test_hearing.py (197 lines, 8757 bytes)
 - tests/test_install.py (178 lines, 7657 bytes)
@@ -132,5 +133,6 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_command_list.py (39 lines, 1179 bytes): Rebuilds the command list in README.md and docs/COMMANDS.md from the code.
 - tools/make_documents.py (47 lines, 1277 bytes)
 - tools/make_manifest.py (134 lines, 7682 bytes): Rebuilds this file.
+- tools/make_parity.py (91 lines, 3763 bytes)
 
-Total: 109 files, 28159 lines.
+Total: 111 files, 28548 lines.

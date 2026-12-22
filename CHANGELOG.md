@@ -4,6 +4,16 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.5.13 - 2026-12-22
+
+### Added
+
+- `docs/FEATURE-PARITY.md`: the list of everything the Windows app can do, as
+  the reference every other platform's app is built against. It is generated
+  from the command registry and the capability table by
+  `tools/make_parity.py`, and a test fails if a shipped command or the current
+  version is missing from it, so it cannot describe an older build.
+
 ## 6.5.12 - 2026-12-22
 
 ### Added
