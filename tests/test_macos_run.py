@@ -79,9 +79,17 @@ class MacRunTests(unittest.TestCase):
         env["QT_QPA_PLATFORM"] = "offscreen"
         env["HOME"] = self.tmp
         env.pop("DISPLAY", None)
-        return subprocess.run([str(self.binary), *args], cwd=str(ROOT),
+        done = subprocess.run([str(self.binary), *args], cwd=str(ROOT),
                               capture_output=True, text=True, timeout=600,
                               env=env)
+        # Print what the Mac itself said, so the run log carries the proof and
+        # not just a green tick.
+        print(f"\n$ {NAME} {' '.join(args)}  (on {sys.platform}, "
+              f"exit {done.returncode})")
+        print(done.stdout.rstrip() or "(no output)")
+        if done.stderr.strip():
+            print("stderr:", done.stderr.rstrip())
+        return done
 
     def test_1_the_build_produced_a_binary(self):
         self.assertEqual(self.build.returncode, 0, self.build.stderr[-2000:])
