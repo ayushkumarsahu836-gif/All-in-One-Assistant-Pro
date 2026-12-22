@@ -158,3 +158,34 @@ class SelfUpdateTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TwoAnnouncementsTests(unittest.TestCase):
+    """A task speaks twice: once as it starts, once when it is done."""
+
+    def spoken_for(self, line):
+        with tempfile.TemporaryDirectory() as tmp:
+            context = make_context(tmp)[0]
+            said = []
+            context.speaker.say = lambda text: said.append(text)
+            run_line(line, context)
+        return said
+
+    def test_work_says_it_is_starting_and_then_that_it_is_done(self):
+        said = self.spoken_for("update")
+        self.assertEqual(said[0], "OK sir, I am doing this work.")
+        self.assertIn("Task completed, sir.", said)
+
+    def test_a_quick_answer_says_neither(self):
+        said = self.spoken_for("time")
+        self.assertEqual(said, [], "a quick answer does not need two extra sentences")
+
+    def test_the_title_follows_the_gender_setting_in_both_lines(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context = make_context(tmp)[0]
+            context.config.set("assistant_gender", "female")
+            said = []
+            context.speaker.say = lambda text: said.append(text)
+            run_line("update", context)
+        self.assertIn("ma'am", said[0])
+        self.assertTrue(any("ma'am" in line for line in said))

@@ -48,6 +48,11 @@ def acknowledge(config, doing: str) -> str:
     return "OK " + title_for(config) + ", " + doing + "."
 
 
+def started(config) -> str:
+    """The line said just before a task starts, in his words."""
+    return "OK " + title_for(config) + ", I am doing this work."
+
+
 def completed(config) -> str:
     """The line after something that took a moment."""
     return "Task completed, " + title_for(config) + "."

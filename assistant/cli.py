@@ -156,9 +156,25 @@ def strip_name(line: str, context: Context) -> str:
     return text
 
 
+#: How long a command has to take before it earns a completion line. Anything
+#: quicker is answered by its own words, and a second sentence would be chatter.
+SLOW_SECONDS = 1.5
+
+#: The commands that do a piece of work rather than answer a question. Each one
+#: says a short line before it starts and another when it is done. Nothing is
+#: spoken while the microphone is open, so neither line can talk over him.
+TASK_COMMANDS = frozenset({
+    "download", "pull", "install", "skills", "update", "openclo", "voiceaccess",
+    "hearing", "menu", "setup", "app", "open",
+})
+
+
 def run_line(line: str, context: Context) -> Result:
     """Run whatever the user typed on one line."""
+    import time
+
     line = strip_name(line, context)
+    started_at = time.monotonic()
     try:
         name, args, raw = parse_line(line)
     except ParseError as exc:
@@ -166,12 +182,30 @@ def run_line(line: str, context: Context) -> Result:
     if not name:
         return Result(text="", speak="")
     name, args = resolve(name, list(args), raw, context)
+    if name in TASK_COMMANDS and name not in ("app", "open"):
+        # Those two say their own, more useful line, such as "OK sir, opening
+        # Notepad.", just before they act.
+        try:
+            from . import style
+
+            context.speaker.say(style.started(context.config))
+        except Exception:
+            pass
     result = dispatch(name, args, context)
     # Remember the answer, so `repeat` can say it again. An answer that is
     # itself a repeat must not replace what it repeated.
     if result.text and not result.exit_requested and not result.echo:
         context.last_answer = result
     context.last_line = raw
+    # The second half of the pair: a short line once the work is finished.
+    try:
+        from . import style
+
+        if (name in TASK_COMMANDS or (time.monotonic() - started_at) >= SLOW_SECONDS) \
+                and result.ok and not result.exit_requested:
+            context.speaker.say(style.completed(context.config))
+    except Exception:
+        pass
     return result
 
 
