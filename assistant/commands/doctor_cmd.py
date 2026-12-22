@@ -13,7 +13,7 @@ import tempfile
 from pathlib import Path
 from typing import List, Tuple
 
-from .. import modeltools, updates, winutil
+from .. import hearing, modeltools, updates, winutil
 from ..registry import registry
 from ..result import ok
 
@@ -51,6 +51,14 @@ def _voice_row(ctx) -> Tuple[str, str, str]:
         )
     state = "on" if ctx.speaker.enabled else "off"
     return "Voice", OK, backend.name + ", " + state
+
+
+def _hearing_row(ctx) -> Tuple[str, str, str]:
+    """Whether anything can hear, in the same words `hearing` and `listen` use."""
+    ready, _why = hearing.local_ready()
+    api, _api_why = hearing.api_ready(ctx.config)
+    state = OK if (ready or api) else WARN
+    return "Hearing", state, hearing.describe(ctx.config)
 
 
 def _package_rows() -> List[Tuple[str, str, str]]:
@@ -98,7 +106,8 @@ def _update_row(ctx) -> Tuple[str, str, str]:
 
 def checks(ctx) -> List[Tuple[str, str, str]]:
     """Every check, in the order it is worth reading."""
-    rows = [_python_row(), ("System", OK, platform.platform()), _voice_row(ctx), _voice_package_row()]
+    rows = [_python_row(), ("System", OK, platform.platform()), _voice_row(ctx),
+            _hearing_row(ctx), _voice_package_row()]
     rows.extend(_package_rows())
     rows.append(_folder_row(ctx))
     rows.append(_update_row(ctx))

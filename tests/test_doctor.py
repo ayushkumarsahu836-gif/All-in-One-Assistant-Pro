@@ -33,6 +33,37 @@ class DoctorTests(unittest.TestCase):
             result = doctor_text(tmp)
         self.assertIn("recording", result.text)
 
+    def test_the_hearing_line_says_what_hearing_says(self):
+        from assistant import hearing
+
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            with mock.patch.object(hearing, "describe",
+                                   return_value="Hearing is a test line."):
+                result = dispatch("doctor", [], context)
+        self.assertIn("Hearing", result.text)
+        self.assertIn("Hearing is a test line.", result.text)
+
+    def test_hearing_that_can_work_is_reported_as_working(self):
+        from assistant import hearing
+
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            with mock.patch.object(hearing, "local_ready", return_value=(True, "")):
+                result = dispatch("doctor", [], context)
+        self.assertIn("OK       Hearing", result.text)
+
+    def test_no_way_to_hear_is_a_warning(self):
+        from assistant import hearing
+
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            with mock.patch.object(hearing, "local_ready", return_value=(False, "no engine")), \
+                    mock.patch.object(hearing, "api_ready", return_value=(False, "no address")):
+                result = dispatch("doctor", [], context)
+        self.assertIn("WARNING  Hearing", result.text)
+        self.assertIn("no engine", result.text)
+
     def test_no_voice_is_a_warning_not_a_failure(self):
         with tempfile.TemporaryDirectory() as tmp:
             context, _output, _scripted = make_context(tmp)
