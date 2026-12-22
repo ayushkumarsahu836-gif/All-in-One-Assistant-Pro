@@ -4,6 +4,38 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.5.4 - 2026-12-22
+
+### Fixed
+
+- `timer 2 minutes tea` sets a two minute timer labelled "tea". A unit word
+  straight after the number - minute, minutes, min, mins, hour, hours, second,
+  seconds - is read as the unit instead of as the start of the label. Every
+  form that worked before still works: `timer 10 tea`, `timer 90s tea` and
+  `timer 1h30m tea` are unchanged.
+- `timers` and `canceltimer` on the command line answer about the timers that
+  are really running. A one-shot run now picks the timer file up before it
+  reads it, so a timer that was running when the program closed is listed
+  there, and can be cancelled there.
+- A phrase the hearing engine was not sure about is read back and asked about
+  before anything runs in the console `listen` loop, the same way the window
+  already does it. Nothing doubtful is obeyed on either path.
+- `doctor` has a Hearing line, in the same words `hearing` and `listen` use, so
+  the self-check says whether anything can hear on this machine.
+- When a model asks for one of its own tools and leaves out an argument that
+  tool needs, the answer says so. Before, it said the tool was not one a model
+  may run, which is not true and sent the model looking for another one.
+- `ask`, `chat` and `code` with OpenClaw reach OpenClaw again. Those questions
+  were sent to an empty OpenAI-compatible address instead of the gateway on
+  127.0.0.1, so choosing OpenClaw and asking something could not be answered at
+  all. The local gateway and the provider-hosted route both go to their own
+  address with their own token now.
+
+### Changed
+
+- The testing page no longer writes down a test count, so that line cannot go
+  stale as tests are added.
+
 ## 6.5.3 - 2026-12-21
 
 ### Changed

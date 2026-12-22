@@ -33,6 +33,14 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **6.5.4** reads a unit word after the number as the unit, so `timer 2 minutes
+  tea` is a two minute timer labelled "tea"; makes one-shot `timers` and
+  `canceltimer` see the timers that are saved; asks before running a phrase the
+  hearing engine was unsure about in the console `listen` loop; gives `doctor`
+  a Hearing line; says when a model's tool call left out an argument it needs,
+  instead of calling the tool unknown; and sends OpenClaw's own questions to
+  OpenClaw's gateway again instead of an empty address.
+
 - **6.5.3** makes the slim setup small enough to send as one file by leaving
   out the parts of the window toolkit the program never uses.
 
