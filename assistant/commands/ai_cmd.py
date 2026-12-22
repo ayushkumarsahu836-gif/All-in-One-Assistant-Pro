@@ -745,12 +745,14 @@ def cmd_use(ctx, args):
                           if catalog.how_it_runs(name) in (catalog.RUNS_DOWNLOAD,
                                                             catalog.RUNS_BOTH)]
         else:
-            candidates = [name for name in candidates if catalog.host_of(name)]
+            # Only a model whose provider really serves it today, so a heavy model
+            # is never sent to a name that would come back 404.
+            candidates = [name for name in candidates if catalog.api_route_for(name)[0]]
         if not candidates:
             return fail("No " + which + " model can be used right now.")
         key = candidates[0]
     runs = catalog.how_it_runs(key)
-    host = catalog.host_of(key)
+    route_provider, route_model = catalog.api_route_for(key)
     said = ["Chosen: " + key + ". " + catalog.requirement_line(key),
             "Runs: " + runs + "."]
     if runs == catalog.RUNS_NEITHER:
@@ -758,19 +760,24 @@ def cmd_use(ctx, args):
         return fail(key + " has neither a download here nor a provider that serves it, so it "
                     "cannot be used yet. Type models to see the ones that can.")
     if which == "light" and runs in (catalog.RUNS_DOWNLOAD, catalog.RUNS_BOTH):
-        provider = "ollama"
-    elif host:
-        provider = host
+        provider, model = "ollama", key
+    elif route_provider:
+        provider, model = route_provider, route_model
+    elif catalog.host_of(key):
+        ctx.emit("\n".join(said))
+        return fail("No provider here serves " + key + " today, so there is no name to send "
+                    "it to. Type models to see the ones that are served.")
     else:
-        provider = "ollama"
+        provider, model = "ollama", key
     try:
         ctx.config.set("model_weight", which)
         ctx.config.set("ai_provider", provider)
-        ctx.config.set("ai_model", key)
+        ctx.config.set("ai_model", model)
         ctx.config.save()
     except (OSError, ValueError) as exc:
         return fail("The choice could not be saved: " + str(exc))
-    said.append("Provider: " + provider + ".")
+    said.append("Provider: " + provider + (" - ask for it there as " + model
+                                            if model != key else "") + ".")
     if provider == "ollama":
         said.append("It has to be downloaded first: type download " + key + ".")
     else:

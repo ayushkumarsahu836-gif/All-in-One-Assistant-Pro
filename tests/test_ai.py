@@ -1387,6 +1387,26 @@ class LightOrHeavyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             context, output, _scripted = make_context(tmp)
             dispatch("use", ["qwen2.5:72b"], context)
-            self.assertEqual(context.config.get("ai_model"), "qwen2.5:72b")
+            # The provider's own name for it: OpenRouter would answer 404 to qwen2.5:72b.
+            self.assertEqual(context.config.get("ai_model"), "qwen/qwen-2.5-72b-instruct")
             self.assertEqual(context.config.get("ai_provider"), "openrouter")
             self.assertEqual(context.config.get("model_weight"), "heavy")
+
+    def test_a_heavy_model_is_sent_under_the_providers_own_name(self):
+        from assistant import catalog
+
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp)
+            dispatch("use", ["heavy"], context)
+        chosen = context.config.get("ai_model")
+        self.assertEqual(context.config.get("ai_provider"), "openrouter")
+        self.assertIn("/", chosen, chosen)
+        self.assertEqual(catalog.api_route_for(chosen), ("openrouter", chosen))
+        self.assertIn("ask for it there as " + chosen, "\n".join(output))
+
+    def test_a_heavy_model_with_no_live_route_is_refused_plainly(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, output, _scripted = make_context(tmp)
+            result = dispatch("use", ["qwen2.5:32b"], context)
+        self.assertFalse(result.ok)
+        self.assertIn("No provider here serves qwen2.5:32b today", result.text)

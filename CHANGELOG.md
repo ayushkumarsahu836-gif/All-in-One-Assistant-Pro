@@ -4,6 +4,18 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.5.11 - 2026-12-22
+
+### Fixed
+
+- `use` sends a remote model under the provider's own name for it. It used to
+  set the local name, so `use heavy` chose Nemotron 3.5 Lightning and then asked
+  OpenRouter for `nemotron-3.5-lightning`, a name OpenRouter does not have, and
+  every question would have come back 404. It now asks for
+  `nvidia/nemotron-3.5-lightning:free` and says so on screen. A model no
+  provider serves today is refused with a plain sentence instead of being sent
+  to a name that is gone.
+
 ## 6.5.10 - 2026-12-22
 
 ### Fixed

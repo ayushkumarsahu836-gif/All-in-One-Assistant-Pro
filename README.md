@@ -33,6 +33,9 @@ not, the issue tracker is a good place to say why.
 
 ## What changed recently
 
+- **6.5.11** sends a remote model under the provider's own name for it, so
+  `use heavy` no longer picks a model the provider would answer 404 to.
+
 - **6.5.10** says what a free-tier Gemini key does now, rather than what it did
   once: the models that answer say so, and the ones refused for quota say that.
 
