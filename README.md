@@ -49,6 +49,17 @@ has been proven about it.
 
 ## What changed recently
 
+- **6.6.14** makes the assistant wait for him to finish. A phrase now ends when he
+  stops talking: the recorder learns the level of the room first, so a fan or a hum
+  is not speech, and it ends a whole second after the voice stops instead of at a
+  timer. A dictation can run to thirty seconds, and a breath in the middle of a
+  sentence no longer cuts it. Plain English reaches more commands ("how much
+  battery do i have left", "what is the weather like today", "increase the volume",
+  "help me", "take a note that ..."), a please on the end is no longer part of an
+  app name, and there is less to listen to: his words are shown rather than read
+  back, the invitation is the one word "Listening.", and a silent microphone is
+  left open instead of being announced and closed.
+
 - **6.6.13** gives one Mac file for both kinds of Mac: the Mac build is a
   universal program, Apple silicon and Intel inside it, built with the last
   toolkit that still runs on macOS 11, so an older Mac and a new one download the
