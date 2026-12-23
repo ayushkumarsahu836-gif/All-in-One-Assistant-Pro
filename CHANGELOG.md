@@ -4,6 +4,27 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.6.13 - 2026-12-23
+
+### Changed
+
+- One Mac file runs on both kinds of Mac. The Mac build is now a universal
+  program, Apple silicon and Intel inside the same file, and it is built with the
+  last toolkit that still runs on macOS 11, so an older Mac and a new one get the
+  same download instead of nothing.
+- The builds use Python 3.11 and PySide6 6.5.3, the pair that produces that Mac
+  file, on every platform.
+
+### Fixed
+
+- The window's File, Settings and Help menus could disappear on a Mac. The
+  toolkit deletes a menu whose only reference is a local variable, so the three
+  menus are now kept on the window itself, which behaves the same everywhere.
+- On a Mac, Check for updates offered only the Apple silicon build and told an
+  Intel Mac that there was no file for it. Both kinds of Mac are now offered the
+  universal file, and a release without one still offers the Intel build to an
+  Intel Mac.
+
 ## 6.6.12 - 2026-12-23
 
 ### Fixed

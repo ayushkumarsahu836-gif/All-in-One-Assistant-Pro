@@ -298,6 +298,7 @@ def full_release(tag="v9.9.9"):
         ("All-in-One-Assistant-Pro-9.9.9-x64-setup.exe", 141553064),
         ("All-in-One-Assistant-Pro-9.9.9-x64-setup-slim.exe", 51701837),
         ("All-in-One-Assistant-Pro-9.9.9-macos-arm64", 28811360),
+        ("All-in-One-Assistant-Pro-9.9.9-macos-universal", 57622720),
         ("All-in-One-Assistant-Pro-9.9.9-linux-x64", 125379288),
         ("all-in-one-assistant-pro_9.9.9_amd64.deb", 121340548),
         ("All-in-One-Assistant-Pro-9.9.9-android.apk", 46084606),
@@ -322,8 +323,17 @@ class WhichFileTests(unittest.TestCase):
     def test_a_mac_gets_the_mac_build_and_never_the_exe(self):
         tag, name, url, size = updates.file_for_this_machine(
             full_release(), name="darwin", machine="arm64")
-        self.assertEqual(name, "All-in-One-Assistant-Pro-9.9.9-macos-arm64")
+        self.assertEqual(name, "All-in-One-Assistant-Pro-9.9.9-macos-universal")
         self.assertFalse(name.endswith(".exe"))
+
+    def test_one_universal_file_is_offered_to_both_kinds_of_mac(self):
+        # The universal build runs on Apple silicon and on Intel alike, so both
+        # are handed the same file rather than the older split builds.
+        for chip in ("arm64", "x86_64"):
+            tag, name, url, size = updates.file_for_this_machine(
+                full_release(), name="darwin", machine=chip)
+            self.assertEqual(name, "All-in-One-Assistant-Pro-9.9.9-macos-universal", chip)
+            self.assertIn("macos", name)
 
     def test_linux_gets_the_linux_build_and_never_the_exe(self):
         tag, name, url, size = updates.file_for_this_machine(full_release(), name="linux")
@@ -337,9 +347,27 @@ class WhichFileTests(unittest.TestCase):
         self.assertNotIn("slim", name)
 
     def test_an_intel_mac_is_told_there_is_no_file_for_it(self):
+        # A release built only for Apple silicon still says so plainly to an
+        # Intel Mac instead of handing it a file that will not run.
+        arm_only = lambda target, timeout=1.0: {
+            "tag_name": "v9.9.9",
+            "assets": [{"name": "All-in-One-Assistant-Pro-9.9.9-macos-arm64", "size": 1,
+                        "browser_download_url": "https://example.invalid/mac"}]}
         with self.assertRaises(updates.NoInstaller) as caught:
-            updates.file_for_this_machine(full_release(), name="darwin", machine="x86_64")
+            updates.file_for_this_machine(arm_only, name="darwin", machine="x86_64")
         self.assertIn("Intel Mac", str(caught.exception))
+
+    def test_an_intel_mac_gets_the_split_x64_build_when_there_is_no_universal(self):
+        split = lambda target, timeout=1.0: {
+            "tag_name": "v9.9.9",
+            "assets": [{"name": "All-in-One-Assistant-Pro-9.9.9-macos-arm64", "size": 1,
+                        "browser_download_url": "https://example.invalid/arm"},
+                       {"name": "All-in-One-Assistant-Pro-9.9.9-macos-x64", "size": 2,
+                        "browser_download_url": "https://example.invalid/intel"}]}
+        tag, name, url, size = updates.file_for_this_machine(
+            split, name="darwin", machine="x86_64")
+        self.assertEqual(name, "All-in-One-Assistant-Pro-9.9.9-macos-x64")
+        self.assertEqual(size, 2)
 
     def test_a_release_without_this_platform_says_which_one(self):
         only_windows = lambda target, timeout=1.0: {

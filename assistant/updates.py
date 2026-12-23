@@ -292,11 +292,10 @@ def file_for_this_machine(fetch: Optional[Callable[[str], Any]] = None,
     gets the Linux build, so nobody is handed a file their machine cannot run.
     """
     here = this_platform(name)
+    intel_mac = False
     if here == "macos":
         chip = machine or platform_module.machine()
-        if chip not in ("arm64", "aarch64"):
-            raise NoInstaller(
-                "the newer release has no file for an Intel Mac, only for Apple silicon")
+        intel_mac = chip not in ("arm64", "aarch64")
     data = release(fetch)
     tag = str(data.get("tag_name") or "")
     wanted = []
@@ -306,8 +305,19 @@ def file_for_this_machine(fetch: Optional[Callable[[str], Any]] = None,
         asset_name = str(asset.get("name") or "")
         if platform_of_asset(asset_name) != here:
             continue
-        if here == "macos" and "arm64" not in asset_name.lower():
-            continue
+        if here == "macos":
+            # One universal file runs on both kinds of Mac, so it is offered to
+            # both. A release with separate files only offers the one this Mac
+            # can run: arm64 for Apple silicon, x64 for Intel.
+            low = asset_name.lower()
+            if "-macos-universal" in low:
+                pass
+            elif intel_mac and "-macos-x64" in low:
+                pass
+            elif not intel_mac and "-macos-arm64" in low:
+                pass
+            else:
+                continue
         if str(asset.get("browser_download_url") or ""):
             wanted.append(asset)
     if here == "windows":
@@ -324,12 +334,21 @@ def file_for_this_machine(fetch: Optional[Callable[[str], Any]] = None,
             small = [a for a in wanted
                      if str(a.get("name") or "").lower().endswith("-win32.exe")]
             wanted = small or wanted
+    if here == "macos":
+        # The universal file first when there is one: it is the only file that
+        # runs on an Intel Mac and an Apple silicon Mac alike.
+        whole = [a for a in wanted
+                 if "-macos-universal" in str(a.get("name") or "").lower()]
+        wanted = whole or wanted
     if here == "linux":
         # The plain build is the one a person can just run; the package is
         # there for anyone who wants to install it properly.
         plain = [a for a in wanted if not str(a.get("name") or "").lower().endswith(".deb")]
         wanted = plain or wanted
     if not wanted:
+        if here == "macos" and intel_mac:
+            raise NoInstaller(
+                "the newer release has no file for an Intel Mac, only for Apple silicon")
         raise NoInstaller("the newer release has no file for "
                            + PLATFORM_NAMES[here] + " attached to it")
     chosen = wanted[0]
