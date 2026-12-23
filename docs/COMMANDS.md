@@ -227,7 +227,7 @@ Generated from the code with `python tools/make_command_list.py`.
   Asks the model to write a new skill, and shows it without running it.
   Also: `newskill`, `writeskill`
 
-- `skills [install <name> | remove <name>]`
+- `skills [install <name> | remove <name> | fetch <address> | show <name> | run <name> | forget <name>]`
   Lists the skills on this computer, and any waiting to be installed.
   Also: `extensions`, `addons`
 

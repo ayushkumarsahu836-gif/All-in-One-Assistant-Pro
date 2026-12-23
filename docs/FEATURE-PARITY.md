@@ -157,9 +157,9 @@ words may be adapted to the platform; the outcomes may not.
 - `propose <what you want it to do>` - Asks the model to write a new skill, and shows it without running it.
   Aliases: newskill, writeskill.
   Example: `propose a command that tells me the day of the week in Hindi`.
-- `skills [install <name> | remove <name>]` - Lists the skills on this computer, and any waiting to be installed.
+- `skills [install <name> | remove <name> | fetch <address> | show <name> | run <name> | forget <name>]` - Lists the skills on this computer, and any waiting to be installed.
   Aliases: extensions, addons.
-  Example: `skills`.
+  Example: `skills fetch https://example.invalid/morning-brief.json`.
 ### system
 
 - `battery` - Reads out the battery level.

@@ -6,6 +6,19 @@ Semantic Versioning.
 
 ## Unreleased
 
+### Added
+
+- Skills can come from the internet now, as data and never as code. `skills fetch
+  <address>` reads a small JSON file that names itself, says what it is for and
+  lists the lines to run in order; every line must be a command this app already
+  has, and a command that needs your own words and a yes may not be a step. The
+  file is shown as a plan first - name, where it came from, and each step with
+  the command's own words - and it is saved only on a yes. A file that carries
+  anything to run (a script, a function, a module) is refused and says why: this
+  app does not run code that arrives in a file. `skills show`, `skills run` and
+  `skills forget` see, run and drop one. A step that fails stops the skill, so a
+  later step never runs in the wrong state.
+
 ### Notes for the next release
 
 - The Linux ARM64 program and the `.deb` are built on Ubuntu 24.04, the only

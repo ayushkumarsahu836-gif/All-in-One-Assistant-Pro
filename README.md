@@ -47,6 +47,32 @@ with every app that is not in the Play Store.
 `docs/ANDROID.md` covers the screens, what the phone cannot do and why, and what
 has been proven about it.
 
+## Skills that come from the internet
+
+A skill is a list of this app's own commands, saved as a small JSON file. Nothing
+in it is code, so a skill can only do what the app can already do:
+
+```json
+{
+  "name": "morning-brief",
+  "summary": "Reads the headlines, the weather and the time",
+  "steps": ["news", "weather", "time"]
+}
+```
+
+`skills fetch <address>` reads one from a web address or a file and shows it as a
+plan first: its name, where it came from, and every step with the command's own
+words. It is saved only when the answer is yes. `skills show <name>` shows it
+again, `skills run <name>` runs the steps in order, and `skills forget <name>`
+drops it. A step that fails stops the skill, so the rest never runs in the wrong
+state. A file carrying anything to run - a script, a function, a module - is
+refused, and the reason is said plainly.
+
+The safety gate that decides what a step may do, and the idea of recording a task
+as a bounded list of steps, are modelled on the open-source
+[Freefall](https://github.com/walidboulanouar/freefall) project (MIT), which is
+credited here for that design. None of its code is used.
+
 ## What changed recently
 
 - **6.6.14** makes the assistant wait for him to finish. A phrase now ends when he
@@ -1263,7 +1289,7 @@ always printed.
   Asks the model to write a new skill, and shows it without running it.
   Also: `newskill`, `writeskill`
 
-- `skills [install <name> | remove <name>]`
+- `skills [install <name> | remove <name> | fetch <address> | show <name> | run <name> | forget <name>]`
   Lists the skills on this computer, and any waiting to be installed.
   Also: `extensions`, `addons`
 
