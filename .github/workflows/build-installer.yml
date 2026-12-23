@@ -238,7 +238,10 @@ jobs:
       matrix:
         include:
           - arch: x64
-            runner: ubuntu-latest
+            # 22.04 on purpose: a program built on a newer Linux asks for a
+            # newer C library than Debian 12 or Ubuntu 22.04 have, and then it
+            # will not start on the machines people actually run.
+            runner: ubuntu-22.04
             artifact: linux-x64
           - arch: arm64
             runner: ubuntu-24.04-arm
