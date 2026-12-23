@@ -13,9 +13,7 @@ Windows exposes them to NVDA and JAWS the way it exposes any other application.
 from __future__ import annotations
 
 import os
-import pathlib
 import sys
-import tempfile
 import threading
 from typing import List, Optional
 

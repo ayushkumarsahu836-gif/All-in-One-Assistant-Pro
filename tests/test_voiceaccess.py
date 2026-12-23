@@ -1,6 +1,7 @@
 """Tests for the Voice Access words: what each phrase becomes, and what is refused."""
 import tempfile
 import unittest
+from unittest import mock
 
 from assistant import uia, voiceaccess, winutil
 from assistant.cli import resolve
@@ -103,9 +104,9 @@ class PhraseTests(unittest.TestCase):
     def test_a_language_with_no_voice_is_said_to_be_missing(self):
         from assistant import speech
 
-        with __import__("unittest").mock.patch.object(speech, "list_voices",
+        with mock.patch.object(speech, "list_voices",
                                                       return_value=["Microsoft David"]), \
-                __import__("unittest").mock.patch.object(speech, "voice_for_language",
+                mock.patch.object(speech, "voice_for_language",
                                                          return_value=""):
             said = speech.voice_gap("hindi")
         self.assertIn("No voice that speaks hindi", said)

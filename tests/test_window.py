@@ -402,19 +402,22 @@ class OpeningCleanlyTests(unittest.TestCase):
                                    return_value=window.QMessageBox.Yes), \
                  mock.patch.object(window.QTimer, "singleShot"), \
                  mock.patch.object(window.updates, "can_install_here", return_value=True), \
-                 mock.patch.object(window.updates, "installer",
-                                   return_value=("v9.9.9", "setup.exe", "https://example/setup.exe", 10)), \
-                 mock.patch.object(window.updates, "download",
-                                   return_value="/tmp/setup.exe") as download, \
-                 mock.patch.object(window.updates, "install",
+                 mock.patch.object(window.updates, "file_for_this_machine",
+                                   return_value=("v9.9.9", "setup.exe",
+                                                 "https://example/setup.exe", 10)) as chooser, \
+                 mock.patch.object(window.updates, "apply_update",
                                    return_value="Installing now.") as install:
                 win.check_for_updates()
                 if win._update_thread is not None:
                     win._update_thread.join(5)
                 app.processEvents()
-            download.assert_called_once()
+            # The download itself is the update module's own work and is tested
+            # there; this test is about the window asking, then fetching the file
+            # for this machine and applying it.
+            chooser.assert_called_once()
             install.assert_called_once()
-            self.assertTrue(str(install.call_args[0][0]).endswith("setup.exe"))
+            self.assertEqual(install.call_args[0][0], "https://example/setup.exe")
+            self.assertEqual(install.call_args[0][1], "setup.exe")
 
 
 @needs_window
