@@ -459,7 +459,7 @@ Not "any Windows". The real minimums:
 | --- | --- | --- |
 | Windows | Windows 10 version 1809 or newer, or Windows 11; x64 or x86 | the setup wizard on x64 with the window; a single .exe on x64 and x86, both with the window (Qt6 on x64, Qt5 on x86, which is the only Qt with a 32-bit package) |
 | Linux | a 64-bit distribution from about 2020 onwards (glibc 2.28 or newer), x64 or arm64 | a single file, and a .deb |
-| macOS | macOS 11 or newer, Apple silicon | a single file |
+| macOS | macOS 14 (Sonoma) or newer, Apple silicon or Intel | one file that runs on both kinds of Mac, built with the universal2 Python; the floor is set by the window toolkit's own macOS requirement, not by us |
 
 Nothing needs Python installed, and nothing needs a package. Older than that and
 the honest answer is: it may work, but it has not been built or run there, and
