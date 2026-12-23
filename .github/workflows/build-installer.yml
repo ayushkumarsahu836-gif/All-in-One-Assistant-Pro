@@ -356,6 +356,21 @@ jobs:
           path: dist/All-in-One-Assistant-Pro
           if-no-files-found: error
 
+      - name: Build one universal2 program for both kinds of Mac
+        run: >
+          python -m PyInstaller --noconfirm --clean --onefile
+          --collect-submodules assistant
+          --target-arch universal2
+          --name "All-in-One-Assistant-Pro-${{ steps.version.outputs.version }}-macos-universal"
+          --distpath dist main.py
+
+      - name: Keep the universal2 build with this run
+        uses: actions/upload-artifact@v4
+        with:
+          name: All-in-One-Assistant-Pro-${{ steps.version.outputs.version }}-macos-universal
+          path: dist/All-in-One-Assistant-Pro-*-macos-universal
+          if-no-files-found: error
+
       - name: Build the Intel program as well
         run: |
           curl -fsSL -o /tmp/python-universal2.pkg https://www.python.org/ftp/python/3.12.8/python-3.12.8-macos11.pkg
