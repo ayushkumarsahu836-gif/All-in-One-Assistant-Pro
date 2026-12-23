@@ -182,16 +182,22 @@ def run_line(line: str, context: Context) -> Result:
     if not name:
         return Result(text="", speak="")
     name, args = resolve(name, list(args), raw, context)
-    if name in TASK_COMMANDS and name not in ("app", "open"):
-        # Those two say their own, more useful line, such as "OK sir, opening
-        # Notepad.", just before they act.
+    # Every task says what it is about to do, in its own words: "OK sir,
+    # opening Notepad." A command with no name of its own keeps the plain line.
+    action = ""
+    if name in TASK_COMMANDS:
         try:
             from . import style
 
-            context.speaker.say(style.started(context.config))
+            action = style.action_for(name, " ".join(args))
+            context.speaker.say(style.doing(context.config, action))
         except Exception:
-            pass
+            action = ""
     result = dispatch(name, args, context)
+    if action and result.ok and name in ("app", "open"):
+        # Those two have just said "opening Notepad" and will say "Notepad is
+        # open", so their own "Opening Notepad." would be the same thing twice.
+        result.speak = ""
     # Remember the answer, so `repeat` can say it again. An answer that is
     # itself a repeat must not replace what it repeated.
     if result.text and not result.exit_requested and not result.echo:
@@ -203,7 +209,8 @@ def run_line(line: str, context: Context) -> Result:
 
         if (name in TASK_COMMANDS or (time.monotonic() - started_at) >= SLOW_SECONDS) \
                 and result.ok and not result.exit_requested:
-            context.speaker.say(style.completed(context.config))
+            done = style.finished_for(name, " ".join(args)) if name in TASK_COMMANDS else ""
+            context.speaker.say(style.completed(context.config, done))
     except Exception:
         pass
     return result

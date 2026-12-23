@@ -174,8 +174,8 @@ class TwoAnnouncementsTests(unittest.TestCase):
 
     def test_work_says_it_is_starting_and_then_that_it_is_done(self):
         said = self.spoken_for("update")
-        self.assertEqual(said[0], "OK sir, I am doing this work.")
-        self.assertIn("It is done, sir.", said)
+        self.assertEqual(said[0], "OK sir, checking for updates.")
+        self.assertIn("The update check is done, sir.", said)
 
     def test_a_quick_answer_says_neither(self):
         said = self.spoken_for("time")

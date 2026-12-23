@@ -55,8 +55,66 @@ def acknowledge(config, doing: str) -> str:
     return "OK " + title_for(config) + ", " + doing + "."
 
 
+#: The words that name each piece of work, as it starts and once it is done.
+#: {name} is filled from what he typed, or from the program's own label. A
+#: command with no words here keeps the plain pair rather than inventing a
+#: phrase, because a wrong name is worse than a general one.
+WORK = {
+    "download": ("downloading the file", "The file is downloaded"),
+    "pull": ("pulling the project", "The project is up to date"),
+    "install": ("installing it", "It is installed"),
+    "update": ("checking for updates", "The update check is done"),
+    "openclo": ("connecting to OpenClaw", "OpenClaw is connected"),
+    "voiceaccess": ("setting up Voice Access", "Voice Access is set up"),
+    "hearing": ("setting up hearing", "Hearing is set up"),
+    "menu": ("opening the menu", "The menu is open"),
+    "setup": ("setting things up", "It is set up"),
+    "skills": ("looking at the skills", "The skills are listed"),
+    "app": ("opening {name}", "{name} is open"),
+    "open": ("opening {name}", "{name} is open"),
+}
+
+
+def _named(name: str, words: str) -> str:
+    """What to call the thing being worked on: the program's label, else his words."""
+    from .commands.apps import KNOWN_APPS
+
+    typed = (words or "").strip()
+    label = KNOWN_APPS.get(typed.lower(), ("", ""))[1]
+    if label:
+        return label
+    return typed or "it"
+
+
+def action_for(name: str, words: str = "") -> str:
+    """The words that name the work as it starts: "opening Notepad"."""
+    pair = WORK.get((name or "").strip().lower())
+    if not pair:
+        return ""
+    return pair[0].replace("{name}", _named(name, words))
+
+
+def finished_for(name: str, words: str = "") -> str:
+    """The words that name the work once it is done: "Notepad is open"."""
+    pair = WORK.get((name or "").strip().lower())
+    if not pair:
+        return ""
+    return pair[1].replace("{name}", _named(name, words))
+
+
+def doing(config, action: str) -> str:
+    """The line before work starts, naming it: "OK sir, opening Notepad.".
+
+    A command with no name of its own falls back to the plain line, so the
+    pair is always there even when the words are not.
+    """
+    if not action:
+        return started(config)
+    return "OK " + title_for(config) + ", " + action + "."
+
+
 def started(config) -> str:
-    """The line said just before a task starts, in his words."""
+    """The line said just before a task starts when it has no name of its own."""
     return "OK " + title_for(config) + ", I am doing this work."
 
 
