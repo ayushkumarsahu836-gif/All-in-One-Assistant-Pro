@@ -24,8 +24,11 @@ class WorkflowTests(unittest.TestCase):
         # ubuntu-22.04 rather than ubuntu-latest on purpose: a program built on a
         # newer Ubuntu asks for a newer C library than Debian 12 or Ubuntu 22.04
         # have, and then it does not start on the machines people run.
-        for runner in ("windows-latest", "ubuntu-22.04", "ubuntu-24.04-arm", "macos-latest"):
+        for runner in ("windows-latest", "ubuntu-22.04", "ubuntu-24.04-arm"):
             self.assertIn(runner, self.text)
+        # The Mac job names its image, either the latest label or an explicit one.
+        self.assertTrue("runner: macos-latest" in self.text or "runner: macos-15" in self.text,
+                        "the macOS job must name a runner")
 
     def test_the_linux_x64_program_is_built_where_older_machines_can_run_it(self):
         self.assertIn("runner: ubuntu-22.04", self.text)
