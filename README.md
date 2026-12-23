@@ -364,7 +364,7 @@ Read this part before you trust the assistant with anything.
 
 ### Tested, and passing
 
-814 automated tests, run with Python 3.10.12 on Linux:
+897 automated tests, run with Python 3.10.12 on Linux:
 
 - the command registry: adding, aliases, duplicate protection, suggestions
 - the line parser, including Windows paths with backslashes and quoted words
@@ -443,9 +443,10 @@ run on Windows:
   over to a real provider here
 - the **How to get the API** button opening a browser. The address it asks for
   is tested; whether a browser opens on Windows is not
-- the voice models marked not wired yet: Bark, StyleTTS2, MeloTTS and
-  Parler-TTS are implemented in this code, but they have never been run here,
-  because their files are large and none of them is installed on this machine
+- the four voice models that are implemented but have never been run here:
+  Bark, StyleTTS2, MeloTTS and Parler-TTS. The code for each one is in this
+  program, and none of them has spoken on this machine, because their files are
+  large and none of them is installed here
 
 If one of these does not work, open an issue. Say the command you typed and
 the words you got back. That is enough to start.
@@ -1892,7 +1893,7 @@ both pass it. If you build by hand, pass it too:
 
     python -m unittest discover -s tests -t . -v
 
-301 tests. They need no Windows, no internet and no extra packages. The AI
+897 tests. They need no Windows, no internet and no extra packages. The AI
 tests start a small server of their own on this machine. One test is
 skipped when send2trash is already installed, because it checks the message
 shown when that package is missing.

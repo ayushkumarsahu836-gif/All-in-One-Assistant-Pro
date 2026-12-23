@@ -21,8 +21,15 @@ class WorkflowTests(unittest.TestCase):
         self.assertTrue(WORKFLOW.exists())
 
     def test_every_platform_and_architecture_is_asked_for(self):
-        for runner in ("windows-latest", "ubuntu-latest", "ubuntu-24.04-arm", "macos-latest"):
+        # ubuntu-22.04 rather than ubuntu-latest on purpose: a program built on a
+        # newer Ubuntu asks for a newer C library than Debian 12 or Ubuntu 22.04
+        # have, and then it does not start on the machines people run.
+        for runner in ("windows-latest", "ubuntu-22.04", "ubuntu-24.04-arm", "macos-latest"):
             self.assertIn(runner, self.text)
+
+    def test_the_linux_x64_program_is_built_where_older_machines_can_run_it(self):
+        self.assertIn("runner: ubuntu-22.04", self.text)
+        self.assertNotIn("runner: ubuntu-latest", self.text)
 
     def test_only_generally_available_runner_labels_are_used(self):
         # A label that does not exist queues forever instead of failing, so the
