@@ -4,6 +4,31 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.6.12 - 2026-12-23
+
+### Fixed
+
+- The window did not take turns by itself. A phrase it heard was put in the
+  command field with "Press Send to run it", so there was still a button between
+  turns, and the turn-taking loop he asked for existed only in the console's
+  `listen` command. The window now runs what it heard at once, invites the next
+  turn with "Tell me, I am listening.", and goes back to listening.
+- The microphone was open while it was speaking. The listening loop reopened it
+  the moment a phrase was heard, so the answer was recorded as if he had said it.
+  The loop now waits until the voice has finished before it opens the microphone
+  again, and the invitation is said with the microphone still closed.
+- The window never played the two announcements: it ran commands through its own
+  path instead of the console's, so "OK sir, opening Notepad." and "Notepad is
+  open, sir." never reached him there. Every line now goes through the console's
+  own path, so the window and the console speak the same way.
+- Pressing Send after a phrase had been heard ran it a second time. The field is
+  emptied once the phrase has run.
+
+### Kept
+
+- A doubtful phrase is still read back and asked about before anything runs, and
+  an empty or unheard turn still runs nothing.
+
 ## 6.6.11 - 2026-12-23
 
 ### Changed

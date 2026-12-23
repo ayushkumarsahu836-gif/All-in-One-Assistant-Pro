@@ -49,6 +49,11 @@ has been proven about it.
 
 ## What changed recently
 
+- **6.6.12** makes the window take turns by itself, the way the console already did:
+  a phrase it hears runs at once, it says "Tell me, I am listening." and listens
+  again, the microphone stays closed while it speaks, and both spoken announcements
+  now play in the window as well as the console.
+
 - **6.6.11** makes the two spoken lines name the action: "OK sir, opening Notepad."
   and then "Notepad is open, sir.", for every task command that has a name of its
   own, with no repeated line and no invented phrase.

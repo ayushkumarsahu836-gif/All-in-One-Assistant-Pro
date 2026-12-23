@@ -611,7 +611,7 @@ class CloseAndDictateTests(unittest.TestCase):
         self.assertFalse(window.needs_confirmation("read the time"))
         self.assertFalse(window.needs_confirmation("what is on my to do list"))
 
-    def test_a_heard_phrase_goes_to_the_command_field_and_runs_nothing(self):
+    def test_a_heard_phrase_is_run_at_once_without_pressing_send(self):
         from assistant import hearing
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -621,25 +621,28 @@ class CloseAndDictateTests(unittest.TestCase):
             win.handle_audio(hearing.Hearing(text="read the time",
                                              engine=hearing.ENGINE_LOCAL,
                                              confidence=0.9, level=50))
-            self.assertEqual(ran, [])
-            self.assertEqual(win.command.text(), "read the time")
-            self.assertIn("Press Send", win.answers.toPlainText())
+            self.assertEqual(ran, ["read the time"], "the turn was not taken by itself")
+            self.assertEqual(win.command.text(), "",
+                             "the words stayed in the field and would run twice")
+            self.assertNotIn("Press Send", win.answers.toPlainText())
 
-    def test_send_ends_the_capture_and_runs_what_was_heard(self):
+    def test_the_next_turn_is_invited_and_nothing_runs_twice(self):
         from assistant import hearing
 
         with tempfile.TemporaryDirectory() as tmp:
             app, context, win = build(tmp)
+            spoken = []
+            context.speaker.say = spoken.append
             ran = []
             win.run_command = lambda line: ran.append(line)
             win._listening = True
-            win._stop_listening = None
+            win._stop_listening = __import__("threading").Event()
             win.handle_audio(hearing.Hearing(text="read the time",
                                              engine=hearing.ENGINE_LOCAL,
                                              confidence=0.9, level=50))
             win.run_typed_command()
             self.assertEqual(ran, ["read the time"])
-            self.assertFalse(win._listening)
+            self.assertIn("Tell me, I am listening.", spoken)
 
     def test_a_doubtful_phrase_is_sent_only_after_one_warning(self):
         from assistant import hearing

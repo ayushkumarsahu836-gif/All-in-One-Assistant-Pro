@@ -767,6 +767,7 @@ if AVAILABLE:
             self.update_ready.connect(self.finish_update)
             self.update_failed.connect(self.update_went_wrong)
             self._update_thread = None
+            self._answering = None
             self._announced = set()
             if (hearing.can_listen(context.config)
                     and bool(context.config.get("microphone_enabled", True))
@@ -781,6 +782,7 @@ if AVAILABLE:
                 return
             self._listening = True
             self._stop_listening = threading.Event()
+            self._answering = threading.Event()
             self.listen_button.setText("Microphone &on")
             self.level_label.setText("Microphone level: listening")
             self.say(hearing.describe(self.context.config))
@@ -790,6 +792,13 @@ if AVAILABLE:
             def loop() -> None:
                 empty = 0
                 while not stop.is_set():
+                    # Never open the microphone while it is speaking: an open
+                    # microphone during the answer records the assistant's own
+                    # voice, and the next turn would be its words, not his.
+                    if self._answering is not None:
+                        self._answering.wait()
+                    if stop.is_set():
+                        break
                     result = hearing.hear(self.context.config)
                     if stop.is_set():
                         break
@@ -811,6 +820,22 @@ if AVAILABLE:
 
             self._listen_thread = threading.Thread(target=loop, daemon=True)
             self._listen_thread.start()
+
+        def hold_the_microphone(self) -> None:
+            """Keep the microphone closed while the answer and the invitation are said."""
+            if self._answering is not None:
+                self._answering.set()
+
+        def let_the_microphone_open_again(self) -> None:
+            """Open it again only once the voice has finished, never before."""
+            import threading
+
+            def afterwards() -> None:
+                self.context.speaker.wait(30.0)
+                if self._answering is not None:
+                    self._answering.clear()
+
+            threading.Thread(target=afterwards, name="assistant-mic-again", daemon=True).start()
 
         def stop_listening(self) -> None:
             """Close the microphone at once, release it, and say so."""
@@ -869,13 +894,26 @@ if AVAILABLE:
             self.command.selectAll()
             self._unsure_send = bool(result.unsure)
             self.show_words(result.describe())
-            note = ""
             if result.unsure:
-                note = " I am not sure of that one, so check it."
+                # A doubtful phrase is read back and asked about, and nothing
+                # runs until he says yes or sends it himself.
                 self.show_words("I am not sure of that one, so please check it before sending.")
-            self.context.speaker.say("I heard: " + words + "." + note
-                                     + " Press Send to run it, or Stop to stop listening.")
-            self.show_words("Press Send to run it, or correct the words first.")
+                self.context.speaker.say("I heard: " + words + ". I am not sure of that one, so "
+                                         "check it. Press Send to run it, or Stop to stop listening.")
+                return
+            self.show_words("I heard: " + words)
+            self.hold_the_microphone()
+            self.run_command(words)
+            # The words have run, so the field is emptied: pressing Send would
+            # otherwise run the same phrase a second time.
+            self.command.clear()
+            if self._listening and self._stop_listening is not None \
+                    and not self._stop_listening.is_set():
+                # The next turn is invited by itself, so there is no button
+                # between turns. The microphone stays closed until the words
+                # are finished.
+                self.context.speaker.say("Tell me, I am listening.")
+            self.let_the_microphone_open_again()
 
         def dictate(self) -> None:
             """Listen once, put the words in the command field, and let him send them."""
@@ -1084,21 +1122,15 @@ if AVAILABLE:
             self.run_command(line)
 
         def run_command(self, line: str) -> Result:
-            """Run one line exactly as the console would."""
-            from .cli import resolve
-            from .registry import ParseError, parse_line
+            """Run one line exactly as the console would.
 
-            try:
-                name, args, raw = parse_line(line)
-            except ParseError as exc:
-                self.say("I could not read that line: " + str(exc))
-                return Result(text="", speak="")
-            if not name:
-                return Result(text="", speak="")
-            name, args = resolve(name, list(args), raw, self.context)
-            from .cli import dispatch
+            It goes through the console's own run_line, so the two spoken
+            announcements and the slow-command line are the same in the window
+            as they are in the console: one way of speaking, not two.
+            """
+            from .cli import run_line
 
-            result = dispatch(name, args, self.context)
+            result = run_line(line, self.context)
             if result.text:
                 self.show_words(result.text)
             if result.spoken:
