@@ -271,7 +271,7 @@ SETTING_HELP = {
     "stt_engine": "How speech is turned into words: auto, faster-whisper or api. auto tries the engine on this computer first, then the service.",
     "stt_language": "The language you speak, such as english or hindi, or auto to let the engine work it out. auto by default.",
     "stt_model": "How large the speech model on this computer is: tiny, base, small, medium or large. small by default.",
-    "stt_seconds": "How many seconds it listens for one phrase, 1 to 30. 6 by default.",
+    "stt_seconds": "How many seconds it waits for you to start speaking before it gives up, 1 to 30. 6 by default. Once you start, it keeps listening until you stop and a whole second of quiet passes.",
     "stt_api_url": "The address of a speech-to-text service, if you use one instead of the engine here. Empty means this computer only.",
     "stt_api_key": "The key for that service. Kept in the settings file and shown masked.",
     "stt_api_model": "The model name that service answers with, such as whisper-1. whisper-1 by default.",

@@ -3,6 +3,7 @@ import tempfile
 import unittest
 
 from assistant import cli
+from assistant import nlu
 from assistant.nlu import NEVER, interpret, normalise, parse_duration
 from assistant.registry import registry
 from tests.helpers import make_context
@@ -205,6 +206,47 @@ class RunLineTests(unittest.TestCase):
             context.debug = True
             cli.run_line("what's the battery", context)
         self.assertTrue(any("Understood as: battery" in line for line in output), output)
+
+
+class PlainEnglishTests(unittest.TestCase):
+    """Sentences a person would actually say, in the words they would use."""
+
+    SENTENCES = [
+        ("can you open notepad please", "app", ("notepad",)),
+        ("open notepad for me", "app", ("notepad",)),
+        ("how much battery do i have left", "battery", ()),
+        ("how much battery is left", "battery", ()),
+        ("what is the weather", "weather", ()),
+        ("what's the weather like today", "weather", ()),
+        ("how is the weather in bhubaneswar", "weather", ("bhubaneswar",)),
+        ("increase the volume", "volume", ("up",)),
+        ("make it louder", "volume", ("up",)),
+        ("lower the volume", "volume", ("down",)),
+        ("a bit quieter", "volume", ("down",)),
+        ("unmute", "volume", ("up",)),
+        ("help me", "help", ()),
+        ("take a note that the exam is on monday", "note", ("add", "the", "exam", "is", "on", "monday")),
+        ("write this down buy milk", "note", ("add", "buy", "milk")),
+    ]
+
+    def test_each_sentence_runs_the_command_it_means(self):
+        for line, command, args in self.SENTENCES:
+            mapping = nlu.interpret(line, registry)
+            self.assertIsNotNone(mapping, line)
+            self.assertEqual(mapping.command, command, line)
+            self.assertEqual(tuple(mapping.args), args, line)
+
+    def test_a_please_on_the_end_is_not_part_of_an_app_name(self):
+        self.assertEqual(nlu.trim_polite("notepad please"), "notepad")
+        self.assertEqual(nlu.trim_polite("notepad for me"), "notepad")
+        self.assertEqual(nlu.trim_polite("notepad, thanks"), "notepad")
+        self.assertEqual(nlu.trim_polite("please"), "")
+
+    def test_a_dangerous_command_is_still_never_reached_from_a_sentence(self):
+        for line in ("close notepad", "shut notepad", "delete my notes",
+                     "shut down the computer", "lock the computer"):
+            mapping = nlu.interpret(line, registry)
+            self.assertTrue(mapping is None or mapping.command not in nlu.NEVER, line)
 
 
 if __name__ == "__main__":

@@ -354,8 +354,9 @@ if AVAILABLE:
             self.hearing_seconds = QSpinBox()
             self.hearing_seconds.setRange(1, 30)
             self.hearing_seconds.setValue(int(self.config.get("stt_seconds") or 6))
-            self.hearing_seconds.setAccessibleName("Seconds to listen for each phrase")
-            form.addRow("Listen for, seconds:", self.hearing_seconds)
+            self.hearing_seconds.setAccessibleName(
+                "Seconds to wait for speech to start before giving up")
+            form.addRow("Wait for speech, seconds:", self.hearing_seconds)
 
             self.stt_url = QLineEdit(str(self.config.get("stt_api_url") or ""))
             self.stt_url.setAccessibleName("Speech-to-text API address")
@@ -806,6 +807,10 @@ if AVAILABLE:
                         self.audio.emit(result)
                         break
                     if not result.ok:
+                        # Silence is not a fault: the microphone stays open and
+                        # nothing is said about it, because a quiet room needs no
+                        # announcement. A microphone that is really gone answers
+                        # with an error above, not with silence.
                         empty += 1
                         if empty >= listening.MAX_EMPTY:
                             self.heard.emit("<silent>")
@@ -870,8 +875,10 @@ if AVAILABLE:
                 self.listen_button.setText("S&tart listening")
                 self.level_label.setText("Microphone level: not listening")
                 return
+            # His words are shown, not spoken back to him: saying "I heard: ..."
+            # before every answer doubles what he has to listen to. The words
+            # are spoken only when the app is unsure of them.
             self.show_words(listening.describe_step("heard", words))
-            self.context.speaker.say(listening.describe_step("heard", words))
             self.run_command(words)
 
         def handle_audio(self, result) -> None:
@@ -912,7 +919,7 @@ if AVAILABLE:
                 # The next turn is invited by itself, so there is no button
                 # between turns. The microphone stays closed until the words
                 # are finished.
-                self.context.speaker.say("Tell me, I am listening.")
+                self.context.speaker.say("Listening.")
             self.let_the_microphone_open_again()
 
         def dictate(self) -> None:

@@ -149,6 +149,29 @@ def normalise(line: str) -> str:
     return prepare(line)[1]
 
 
+#: Words people add after the thing they actually want. They are not part of an
+#: app name, a search or a note, so they are trimmed off the end of what is taken.
+TRAILING_POLITE = ("please", "pls", "plz", "thanks", "thank you", "for me",
+                   "now", "asap", "sir", "madam", "yaar")
+
+
+def trim_polite(text: str) -> str:
+    """The request without the please, the thanks and the sir on the end."""
+    trimmed = (text or "").strip().strip(" ?.!,;:\"'")
+    changed = True
+    while changed:
+        changed = False
+        lowered = trimmed.lower()
+        for word in TRAILING_POLITE:
+            if lowered == word:
+                return ""
+            if lowered.endswith(" " + word) or lowered.endswith("," + word):
+                trimmed = trimmed[:len(trimmed) - len(word)].strip(" ,?.!;:\"'")
+                changed = True
+                break
+    return trimmed
+
+
 def _slice(match: "re.Match", original: str, group: int = 1) -> str:
     """The matched group, taken from the original text so capitals survive."""
     start, end = match.span(group)
@@ -165,14 +188,14 @@ def _plain(command: str, args: Sequence[str] = ()) -> Callable[..., Mapping]:
 
 
 def _search(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
-    query = _slice(match, original or line).strip("\"'")
+    query = trim_polite(_slice(match, original or line))
     if not query:
         return Mapping("search", (), line)
     return Mapping("search", tuple(query.split()), line)
 
 
 def _note(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
-    text = _slice(match, original or line)
+    text = trim_polite(_slice(match, original or line))
     if not text:
         return Mapping("note", ("add",), line)
     return Mapping("note", ("add",) + tuple(text.split()), line)
@@ -191,15 +214,21 @@ def _timer(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
     return Mapping("timer", tuple(args), line)
 
 
+#: Which way a volume request goes. The words people use are many; the command
+#: takes only up, down or mute, so every word is turned into one of those.
+LOUDER = frozenset({"up", "louder", "increase", "raise", "boost", "higher", "badhao"})
+QUIETER = frozenset({"down", "quieter", "softer", "lower", "reduce", "decrease", "kam"})
+
+
 def _volume(match: re.Match, line: str, original: str = "") -> Mapping:
-    word = ""
-    for group in match.groups():
-        if group:
-            word = group.lower()
-            break
-    if word in {"up", "louder", "badhao"}:
+    said = " ".join(group.lower() for group in match.groups() if group)
+    words = set(said.replace("-", " ").split())
+    if "unmute" in words:
+        # Turning the sound back on is the same request as turning it up.
         return Mapping("volume", ("up",), line)
-    if word in {"down", "quieter", "softer", "kam"}:
+    if words & LOUDER:
+        return Mapping("volume", ("up",), line)
+    if words & QUIETER:
         return Mapping("volume", ("down",), line)
     return Mapping("volume", ("mute",), line)
 
@@ -215,8 +244,22 @@ def _speak(match: re.Match, line: str, original: str = "") -> Mapping:
     return Mapping("speak", ("off",), line)
 
 
+def _weather(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
+    place = trim_polite(match.group(1) or "")
+    if place:
+        return Mapping("weather", tuple(place.split()), line)
+    return Mapping("weather", (), line)
+
+
+def _close_window(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
+    name = trim_polite(match.group(1) or "")
+    if not name:
+        return None
+    return Mapping("closewindow", tuple(name.split()), line)
+
+
 def _open(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
-    target = _slice(match, original or line).strip("\"'").strip()
+    target = trim_polite(_slice(match, original or line))
     if not target:
         return None
     lowered = target.lower()
@@ -238,12 +281,13 @@ def _open(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
 
 PATTERNS: Tuple[Tuple[re.Pattern, Callable[[re.Match, str], Optional[Mapping]]], ...] = (
     (re.compile(r"^(?:what(?:'s| is)? the (?:time|date)(?: now)?|what time is it|what(?:'s| is)? today(?:\'s date)?|(?:the )?(?:time|date)(?: now| please)?|current (?:time|date)|tell the time|kitne baje(?: hain?)?|samay kya hai)$"), _plain("time")),
-    (re.compile(r"^(?:what(?:'s| is)? the battery(?: level| percentage| status| charge)?|how much battery(?: is left| do i have| percentage)?|battery(?: level| status| percentage| charge)?|battery kitni(?: hai)?)$"), _plain("battery")),
+    (re.compile(r"^(?:what(?:'s| is)? (?:the |my )?battery(?: level| percentage| status| charge)?(?: at| now)?|how much battery(?: is (?:left|remaining)| do i have(?: left)?| have i got(?: left)?| percentage| power)?(?: left| remaining)?|how(?:'s| is) (?:the |my )?battery(?: doing| level)?|battery(?: level| status| percentage| charge)?|battery kitni(?: hai| bachi)?)$"), _plain("battery")),
     (re.compile(r"^(?:how much (?:disk )?space(?: is (?:there )?(?:free|left))?|how much (?:free )?space(?: is (?:free|left))?|(?:free )?disk space|free space|storage(?: space)?)$"), _plain("disk")),
     (re.compile(r"^(?:what(?:'s| is)? my (?:ip|ip address|network address)|my ip(?: address)?|network address)$"), _plain("ip")),
     (re.compile(r"^(?:what(?:'s| is)? (?:the |my )?version|which version(?: is this)?|what version is this|version number)$"), _plain("version")),
     (re.compile(r"^(?:check (?:for )?(?:an? )?(?:update|updates|new version)|is there (?:a )?new(?:er)? version|any (?:new )?updates?|update check)$"), _plain("update")),
-    (re.compile(r"^(?:what can you do|what do you do|show (?:the )?(?:commands|command list)|list (?:the )?commands|what are (?:your|the) commands)$"), _plain("help")),
+    (re.compile(r"^(?:what can you do|what do you do|show (?:the )?(?:commands|command list)|list (?:the )?commands|what are (?:your|the) commands|help(?: me)?|i need help|how do i use (?:this|you))$"), _plain("help")),
+    (re.compile(r"^(?:what(?:'s| is)? the weather(?: like)?(?: today| outside| now)?|how(?:'s| is) the weather(?: like)?(?: today| outside)?|weather(?: today| report| forecast)?)(?: (?:in|at|for) (.+))?$"), _weather),
     (re.compile(r"^(?:what can i say|what (?:sentences|phrases)(?: can i say| work)?|which sentences(?: work)?|list (?:the )?(?:sentences|phrases))$"), _plain("phrases")),
     (re.compile(r"^(?:check everything|run (?:a )?(?:checkup|self ?test)|what works(?: here| on this machine)?|self ?test|checkup)$"), _plain("doctor")),
     (re.compile(r"^(?:repeat(?: that)?|say that again|say it again|again|what did you say|kya kaha)$"), _plain("repeat")),
@@ -252,11 +296,12 @@ PATTERNS: Tuple[Tuple[re.Pattern, Callable[[re.Match, str], Optional[Mapping]]],
     (re.compile(r"^(?:list (?:my )?notes|show (?:my )?notes|read (?:my )?notes|what are my notes|any notes)$"), _plain("note", ("list",))),
     (re.compile(r"^(?:open (?:the )?settings(?: menu| screen)?|settings (?:menu|screen)|change (?:the )?settings|configure(?: the assistant)?|menu)$"), _plain("menu")),
     (re.compile(r"^(?:search(?: the web)? for|search|google for|google|look up|dhundo)\s+(.+)$"), _search),
-    (re.compile(r"^(?:make a note(?: that| saying)?|add a note(?: that| saying)?|note that|note down|likho)\s+(.+)$"), _note),
+    (re.compile(r"^(?:make a note(?: that| saying)?|add a note(?: that| saying)?|take a note(?: that| saying)?|write (?:this|that) down(?: that| saying)?[: ]?|jot down|note that|note down|likho)\s*(.+)$"), _note),
     (re.compile(r"^(?:set (?:a |the )?timer(?: for)?|start (?:a |the )?timer(?: for)?|timer for|remind me (?:in|after))\s*(.*)$"), _timer),
-    (re.compile(r"^(?:turn (?:the )?(?:volume|sound) (up|down)|(?:volume|sound) (up|down)|(louder|quieter|softer)|(?:mute|unmute)(?: the (?:volume|sound))?|awaaz (badhao|kam karo))$"), _volume),
+    (re.compile(r"^(?:(?:turn|put|make) (?:the )?(?:volume|sound) (up|down)|(increase|raise|boost|lower|reduce|decrease) (?:the )?(?:volume|sound)|(?:turn it|make it|make this|it|a bit|a little) (up|down|louder|quieter|softer)|(?:volume|sound) (up|down)|(louder|quieter|softer)|(mute|unmute)(?: the (?:volume|sound))?|awaaz (badhao|kam karo))$"), _volume),
     (re.compile(r"^(?:turn (?:the )?voice (on|off)|voice (on|off)|speak (on|off)|stop talking|be quiet)$"), _speak),
     (re.compile(r"^(?:open|start|launch|run|kholo)\s+(?:the\s+|my\s+)?(.+?)$"), _open),
+    (re.compile(r"^(?:close|shut|band karo)\s+(?:the\s+|my\s+)?(.+?)$"), _close_window),
 )
 
 

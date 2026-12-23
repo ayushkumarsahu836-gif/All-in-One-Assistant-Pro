@@ -308,14 +308,26 @@ class ListenTests(unittest.TestCase):
         self.assertIn("I did not catch that", "\n".join(output))
         self.assertTrue(result.ok)
 
-    def test_a_microphone_that_never_answers_is_closed(self):
+    def test_a_silent_room_keeps_listening_instead_of_nagging(self):
+        # Silence is not a fault. The microphone stays open and nothing is said
+        # about it, because a quiet room needs no announcement.
         with tempfile.TemporaryDirectory() as tmp:
             context, output, _scripted = make_context(tmp)
             hears, present = hears_in_turn([""] * 6)
             with hears, present:
                 result = dispatch("listen", [], context)
-        self.assertFalse(result.ok)
-        self.assertIn("did not answer three times", result.text)
+        said = " ".join(output)
+        self.assertNotIn("did not answer", said)
+
+    def test_a_microphone_that_never_answers_is_closed_in_the_end(self):
+        from assistant import listening
+
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            hears, present = hears_in_turn([""] * (listening.MAX_EMPTY + 1))
+            with hears, present:
+                result = dispatch("listen", [], context)
+        self.assertIn("silent for a long time", result.text)
         self.assertIn("nothing is listening", result.text)
 
     def test_the_old_mic_command_points_at_listen(self):

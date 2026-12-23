@@ -193,5 +193,71 @@ class EngineTests(unittest.TestCase):
             self.assertIn("small", line)
 
 
+class TurnTakingTests(unittest.TestCase):
+    """When a phrase ends: he stops talking, not a timer.
+
+    A simulated microphone feeds the recorder the sound it would have read, so
+    the rule that ends a phrase is tested without a microphone in the room.
+    """
+
+    RATE = 16000
+
+    def blocks(self, script):
+        """Turn (seconds, level out of 100) pairs into the blocks a microphone gives."""
+        import numpy
+        block = int(self.RATE * 0.1)
+        for seconds, level in script:
+            peak = int(level / 100.0 * 32768)
+            for _ in range(max(1, int(round(seconds / 0.1)))):
+                yield numpy.full(block, peak, dtype="int16")
+
+    def record(self, script, **options):
+        import numpy  # noqa: F401  (the recorder needs it, as on a real machine)
+        return hearing.record_phrase(rate=self.RATE, blocks=self.blocks(script), **options)
+
+    def test_a_whole_dictation_is_kept_even_when_it_runs_past_the_old_eight_seconds(self):
+        # A noisy room, then twelve seconds of speech, then quiet. The old
+        # recorder stopped at eight seconds and the assistant answered into the
+        # rest of the sentence; this one keeps all of it and waits for the pause.
+        wav, level, error = self.record(
+            [(0.4, 8), (12.0, 60), (2.0, 4)])
+        self.assertEqual(error, "")
+        self.assertGreater(level, 50)
+        seconds = (len(wav) - 44) / 2.0 / self.RATE
+        self.assertGreater(seconds, 12.0)
+        self.assertLess(seconds, 14.0)
+
+    def test_a_breath_in_the_middle_does_not_end_the_phrase(self):
+        # 0.6s of quiet is a comma, not the end of a sentence.
+        wav, _level, error = self.record(
+            [(0.4, 8), (2.0, 60), (0.6, 5), (2.0, 60), (2.0, 4)])
+        self.assertEqual(error, "")
+        seconds = (len(wav) - 44) / 2.0 / self.RATE
+        self.assertGreater(seconds, 4.0)
+
+    def test_a_real_pause_ends_the_phrase_about_a_second_after_the_voice(self):
+        wav, _level, _error = self.record(
+            [(0.4, 8), (1.0, 60), (3.0, 4)])
+        seconds = (len(wav) - 44) / 2.0 / self.RATE
+        self.assertGreaterEqual(seconds, 1.4)
+        self.assertLess(seconds, 2.6)
+
+    def test_a_silent_microphone_comes_back_empty_after_the_wait(self):
+        wav, _level, error = self.record([(9.0, 6)], wait=2.0)
+        self.assertEqual(wav, b"")
+        self.assertEqual(error, "")
+
+    def test_a_loud_room_is_not_mistaken_for_speech(self):
+        # A fan at 20 out of 100 with nobody talking is the room, not him.
+        wav, _level, _error = self.record([(6.0, 20)], wait=2.0)
+        self.assertEqual(wav, b"")
+
+    def test_the_phrase_still_stops_at_the_longest_allowed(self):
+        wav, _level, _error = self.record(
+            [(0.4, 8), (40.0, 60)], max_seconds=5.0)
+        seconds = (len(wav) - 44) / 2.0 / self.RATE
+        self.assertLess(seconds, 6.0)
+
+
 if __name__ == "__main__":
     unittest.main()

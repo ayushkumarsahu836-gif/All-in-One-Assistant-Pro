@@ -236,7 +236,11 @@ def model_size_of(config) -> str:
 
 
 def seconds_of(config) -> float:
-    """How long one phrase is listened for."""
+    """How long to wait for him to start speaking before giving up.
+
+    It is no longer the length of a phrase: a phrase ends when he stops talking
+    and a second of quiet has passed, so a whole paragraph can be dictated.
+    """
     try:
         value = float(config.get("stt_seconds") or DEFAULT_SECONDS)
     except Exception:
@@ -288,19 +292,43 @@ def record(seconds: float = DEFAULT_SECONDS, rate: int = SAMPLE_RATE) -> Tuple[b
     return wav_bytes(data, rate), level, ""
 
 
-def record_phrase(max_seconds: float = 8.0, rate: int = SAMPLE_RATE,
-                  silence: float = 0.5, floor: int = 3) -> Tuple[bytes, int, str]:
+#: The longest one phrase may run. A dictation can be a whole paragraph, so the
+#: cap is generous and the pause is what ends it, not a timer.
+MAX_PHRASE = 30.0
+
+#: How long a quiet spell ends a phrase. Long enough that a breath, a comma or a
+#: thought in the middle of a sentence does not cut him off.
+PAUSE = 1.0
+
+#: How much of the room to listen to before deciding what counts as speech.
+CALIBRATION = 0.3
+
+
+def _microphone_blocks(rate: int, block: int):
+    """Read the microphone in small blocks, for as long as the caller asks."""
+    import sounddevice
+
+    with sounddevice.InputStream(samplerate=rate, channels=1, dtype="int16") as stream:
+        while True:
+            frames, _overflow = stream.read(block)
+            yield frames
+
+
+def record_phrase(max_seconds: float = MAX_PHRASE, rate: int = SAMPLE_RATE,
+                  silence: float = PAUSE, floor: int = 3, wait: float = 0.0,
+                  blocks=None) -> Tuple[bytes, int, str]:
     """One spoken phrase: it ends when he stops talking, not when a timer does.
 
-    This is what keeps the assistant quick. Sound is read in tenths of a second;
-    the phrase ends half a second after the voice stops, or at ``max_seconds``,
-    whichever comes first. Sound quieter than ``floor`` out of 100 is treated as
-    room noise: it is kept for the engine but it never counts as speech, so a
-    hum or a door does not start a phrase.
+    Sound is read in tenths of a second. The first third of a second is the room
+    itself, and what it hears sets the level that counts as speech, so a hum, a
+    fan or a door does not hold the phrase open and a quiet voice is still heard.
+    After speech has begun, the phrase ends once ``silence`` seconds pass below
+    that level, or at ``max_seconds``, whichever comes first. ``wait`` is how long
+    to wait for speech to begin at all: nothing said in that time comes back
+    empty, which is how a silent microphone is told apart from a broken one.
     """
     try:
         import numpy
-        import sounddevice
     except Exception:
         return b"", 0, ("the microphone cannot be read because the hearing engine is not "
                         "in this copy of the program yet. Press Install hearing.")
@@ -310,28 +338,55 @@ def record_phrase(max_seconds: float = 8.0, rate: int = SAMPLE_RATE,
     speech_seen = 0.0
     quiet_run = 0.0
     spoken_for = 0.0
+    quiet_at_start = 0.0
+    room = 0
+    threshold = max(1, int(floor))
+    source = blocks if blocks is not None else None
+    stream = None
     try:
-        with sounddevice.InputStream(samplerate=rate, channels=1, dtype="int16") as stream:
-            while spoken_for < max_seconds:
-                frames, _overflow = stream.read(block)
-                array = numpy.asarray(frames).reshape(-1)
-                if array.size == 0:
-                    break
-                pieces.append(array)
-                peak = int(abs(array).max()) if array.size else 0
-                loudest = max(loudest, peak)
-                level = int(round(min(100.0, peak * 100.0 / 32768.0)))
-                spoken_for += block / float(rate)
-                if level >= floor:
+        if source is None:
+            source = _microphone_blocks(rate, block)
+        for frames in source:
+            array = numpy.asarray(frames).reshape(-1)
+            if array.size == 0:
+                break
+            pieces.append(array)
+            peak = int(abs(array).max()) if array.size else 0
+            loudest = max(loudest, peak)
+            level = int(round(min(100.0, peak * 100.0 / 32768.0)))
+            spoken_for += block / float(rate)
+            if spoken_for <= CALIBRATION and not speech_seen:
+                # The room, not him: this sets what counts as speech here.
+                room = max(room, level)
+                threshold = max(int(floor), min(70, room + 8))
+                if level >= threshold:
                     speech_seen += block / float(rate)
-                    quiet_run = 0.0
-                elif speech_seen:
-                    quiet_run += block / float(rate)
-                    if quiet_run >= silence:
-                        break
+                continue
+            if level >= threshold:
+                speech_seen += block / float(rate)
+                quiet_run = 0.0
+            elif speech_seen:
+                quiet_run += block / float(rate)
+                if quiet_run >= silence:
+                    break
+            else:
+                quiet_at_start += block / float(rate)
+                if wait and quiet_at_start >= wait:
+                    # Nothing was said in the time allowed, so this is silence,
+                    # not a phrase. The sound so far is dropped.
+                    return b"", 0, ""
+            if spoken_for >= max_seconds:
+                break
     except Exception as exc:
         return b"", 0, "the microphone could not be opened: " + str(exc)
-    if not pieces:
+    finally:
+        closer = getattr(stream, "close", None)
+        if callable(closer):
+            try:
+                closer()
+            except Exception:
+                pass
+    if not pieces or not speech_seen:
         return b"", 0, ""
     joined = numpy.concatenate(pieces).astype("int16")
     return wav_bytes(joined.tobytes(), rate), int(round(min(100.0, loudest * 100.0 / 32768.0))), ""
@@ -501,7 +556,8 @@ def hear(config, seconds: Optional[float] = None) -> Hearing:
     if choice in ("auto", "faster-whisper"):
         ready, why = local_ready()
         if ready:
-            wav, level, error = record_phrase(max(1.0, min(30.0, length + 2.0)))
+            wav, level, error = record_phrase(max_seconds=MAX_PHRASE,
+                                              wait=max(1.0, min(30.0, length)))
             if error:
                 heard = Hearing(engine=ENGINE_LOCAL, error=error, level=level)
             else:
@@ -518,7 +574,8 @@ def hear(config, seconds: Optional[float] = None) -> Hearing:
     if choice in ("auto", "api"):
         ready, why = api_ready(config)
         if ready:
-            wav, level, error = record_phrase(max(1.0, min(30.0, length + 2.0)))
+            wav, level, error = record_phrase(max_seconds=MAX_PHRASE,
+                                              wait=max(1.0, min(30.0, length)))
             if error:
                 heard = Hearing(engine=ENGINE_API, error=error, level=level)
             else:

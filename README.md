@@ -364,7 +364,7 @@ Read this part before you trust the assistant with anything.
 
 ### Tested, and passing
 
-899 automated tests, run with Python 3.10.12 on Linux:
+909 automated tests, run with Python 3.10.12 on Linux:
 
 - the command registry: adding, aliases, duplicate protection, suggestions
 - the line parser, including Windows paths with backslashes and quoted words
@@ -1893,7 +1893,7 @@ both pass it. If you build by hand, pass it too:
 
     python -m unittest discover -s tests -t . -v
 
-899 tests. They need no Windows, no internet and no extra packages. The AI
+909 tests. They need no Windows, no internet and no extra packages. The AI
 tests start a small server of their own on this machine. One test is
 skipped when send2trash is already installed, because it checks the message
 shown when that package is missing.

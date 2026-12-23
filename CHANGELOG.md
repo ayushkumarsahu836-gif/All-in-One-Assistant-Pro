@@ -6,6 +6,36 @@ Semantic Versioning.
 
 ## Unreleased
 
+### Changed
+
+- A phrase now ends when he stops talking, not when a timer does. The recorder
+  learns the level of the room in its first third of a second, so a fan, a hum
+  or a door is not speech and a quiet voice still is, and a phrase ends a whole
+  second after the voice stops. Before this, a room above the old fixed floor
+  never counted as quiet: the phrase ran to its eight-second cap and the answer
+  started while he was still dictating. A dictation can now run to thirty
+  seconds, and a breath in the middle of a sentence no longer cuts it.
+- The seconds setting now means how long it waits for him to start speaking
+  before giving up, not how long a phrase may last. Its words in the settings,
+  the settings screen and the help all say so.
+- Fewer announcements: his own words are no longer read back before every
+  answer (they are shown, and still spoken when the app is unsure of them), the
+  invitation to the next turn is the one word "Listening.", and a silent
+  microphone is left open quietly instead of being announced and closed. The
+  named pair he asked for - "OK sir, opening Notepad." then "Notepad is open,
+  sir." - is unchanged.
+
+### Fixed
+
+- Plain English now reaches the command it means: "how much battery do i have
+  left", "what is the weather like today", "how is the weather in Bhubaneswar",
+  "increase the volume", "make it louder", "lower the volume", "a bit quieter",
+  "unmute", "help me", "take a note that ...", "write this down ..." and
+  "jot down ...". A please, a thank you or a "for me" on the end is no longer
+  taken as part of an app name or a search.
+- The microphone was closed after three silent turns and told him so. Silence
+  is not a fault: it stays open, and only a very long silence closes it.
+
 ### Notes for the next release
 
 - The Linux ARM64 program and the `.deb` are built on Ubuntu 24.04, the only

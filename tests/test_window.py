@@ -232,7 +232,7 @@ class ListeningInTheWindowTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             app, context, win = build(tmp)
             win.handle_heard("<silent>")
-        self.assertIn("did not answer three times", win.answers.toPlainText())
+        self.assertIn("silent for a long time", win.answers.toPlainText())
 
     def test_the_microphone_opens_by_itself_when_the_window_opens(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -259,7 +259,7 @@ class ListeningInTheWindowTests(unittest.TestCase):
         self.assertIn("microphone is open", joined)
         self.assertIn("microphone is closed", joined)
         self.assertIn("Windows speech recognition", joined)
-        self.assertIn("did not answer three times", joined)
+        self.assertIn("silent for a long time", joined)
 
     def test_the_microphone_can_be_switched_off_from_the_settings(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -644,7 +644,11 @@ class CloseAndDictateTests(unittest.TestCase):
                                              confidence=0.9, level=50))
             win.run_typed_command()
             self.assertEqual(ran, ["read the time"])
-            self.assertIn("Tell me, I am listening.", spoken)
+            # One short word invites the next turn. The invitation is not a
+            # sentence any more, and his words are not read back to him: the
+            # window shows them, and only an unsure phrase is spoken.
+            self.assertIn("Listening.", spoken)
+            self.assertNotIn("I heard: read the time", spoken)
 
     def test_a_doubtful_phrase_is_sent_only_after_one_warning(self):
         from assistant import hearing
