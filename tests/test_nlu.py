@@ -227,6 +227,16 @@ class PlainEnglishTests(unittest.TestCase):
         ("help me", "help", ()),
         ("take a note that the exam is on monday", "note", ("add", "the", "exam", "is", "on", "monday")),
         ("write this down buy milk", "note", ("add", "buy", "milk")),
+        # Hindi and Hinglish, as he actually speaks: the verb comes last.
+        ("chrome kholo", "app", ("chrome",)),
+        ("notepad kholo", "app", ("notepad",)),
+        ("mausam batao", "weather", ()),
+        ("mausam delhi mein", "weather", ("delhi",)),
+        ("timer lagao 10 minute", "timer", ("600s",)),
+        ("note likho exam kal hai", "note", ("add", "exam", "kal", "hai")),
+        ("volume up karo", "volume", ("up",)),
+        ("awaaz tez karo", "volume", ("up",)),
+        ("awaaz kam karo", "volume", ("down",)),
     ]
 
     def test_each_sentence_runs_the_command_it_means(self):

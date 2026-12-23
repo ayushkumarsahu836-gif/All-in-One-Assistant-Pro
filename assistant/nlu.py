@@ -216,8 +216,8 @@ def _timer(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
 
 #: Which way a volume request goes. The words people use are many; the command
 #: takes only up, down or mute, so every word is turned into one of those.
-LOUDER = frozenset({"up", "louder", "increase", "raise", "boost", "higher", "badhao"})
-QUIETER = frozenset({"down", "quieter", "softer", "lower", "reduce", "decrease", "kam"})
+LOUDER = frozenset({"up", "louder", "increase", "raise", "boost", "higher", "badhao", "tez"})
+QUIETER = frozenset({"down", "quieter", "softer", "lower", "reduce", "decrease", "kam", "ghatao"})
 
 
 def _volume(match: re.Match, line: str, original: str = "") -> Mapping:
@@ -242,6 +242,13 @@ def _speak(match: re.Match, line: str, original: str = "") -> Mapping:
     if word == "on":
         return Mapping("speak", ("on",), line)
     return Mapping("speak", ("off",), line)
+
+
+def _weather_hi(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
+    place = trim_polite(match.group(1) or "")
+    if place:
+        return Mapping("weather", tuple(place.split()), line)
+    return Mapping("weather", (), line)
 
 
 def _weather(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
@@ -295,6 +302,12 @@ PATTERNS: Tuple[Tuple[re.Pattern, Callable[[re.Match, str], Optional[Mapping]]],
     (re.compile(r"^(?:cancel|stop|delete) (?:the|my) timers?$"), _plain("canceltimer")),
     (re.compile(r"^(?:list (?:my )?notes|show (?:my )?notes|read (?:my )?notes|what are my notes|any notes)$"), _plain("note", ("list",))),
     (re.compile(r"^(?:open (?:the )?settings(?: menu| screen)?|settings (?:menu|screen)|change (?:the )?settings|configure(?: the assistant)?|menu)$"), _plain("menu")),
+    # Hinglish puts the verb at the end: "chrome kholo", not "open chrome".
+    (re.compile(r"^(?:please )?(.+?)\s+(?:kholo|khol do|kholiye|open karo|chalu karo)$"), _open),
+    (re.compile(r"^(?:mausam|weather)(?: (?:batao|bata do|kaisa hai|kaisa h|kaise hai))?(?: (.+?) (?:mein|me))?$"), _weather_hi),
+    (re.compile(r"^(?:timer|alarm) (?:lagao|laga do|set karo|shuru karo)\s*(.+)$"), _timer),
+    (re.compile(r"^(?:ek )?(?:note|yaad) (?:likho|likh do|karo)\s+(.+)$"), _note),
+    (re.compile(r"^(?:volume|awaaz|sound) (up|down|tez|kam|badhao|ghatao)(?: karo| kar do| kar)?$"), _volume),
     (re.compile(r"^(?:search(?: the web)? for|search|google for|google|look up|dhundo)\s+(.+)$"), _search),
     (re.compile(r"^(?:make a note(?: that| saying)?|add a note(?: that| saying)?|take a note(?: that| saying)?|write (?:this|that) down(?: that| saying)?[: ]?|jot down|note that|note down|likho)\s*(.+)$"), _note),
     (re.compile(r"^(?:set (?:a |the )?timer(?: for)?|start (?:a |the )?timer(?: for)?|timer for|remind me (?:in|after))\s*(.*)$"), _timer),

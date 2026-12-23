@@ -24,6 +24,12 @@ KNOWN_APPS = {
     "paint": ("mspaint.exe", "Paint"),
     "browser": ("https://duckduckgo.com", "the web browser"),
     "edge": ("msedge", "Microsoft Edge"),
+    # The browsers people actually ask for by name. Windows finds each one
+    # through its own registered program name, so the short name is enough.
+    "chrome": ("chrome", "Google Chrome"),
+    "google chrome": ("chrome", "Google Chrome"),
+    "firefox": ("firefox", "Mozilla Firefox"),
+    "brave": ("brave", "Brave"),
 }
 
 
