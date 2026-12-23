@@ -220,6 +220,20 @@ def cmd_version(ctx, args):
     return ok("\n".join(lines))
 
 
+#: Settings whose value is a key or a token. The listing says whether one is set
+#: and never reads it out: this program speaks its answers aloud, and a key read
+#: aloud is a key given away.
+SECRET_SETTINGS = ("ai_key", "openclo_token", "openclaw_hosted_key", "stt_api_key",
+                   "qwen_tts_key")
+
+
+def shown_value(key: str, value) -> str:
+    """How a setting's value is printed: the value, or whether a secret is set."""
+    if key in SECRET_SETTINGS:
+        return "set, hidden" if str(value or "").strip() else "not set"
+    return str(value)
+
+
 SETTING_HELP = {
     "assistant_name": "What the assistant calls itself: the prompt, the greeting and the window title.",
     "role": "What you mostly do here: student, developer, writer, researcher or general. It changes how answers are written.",
@@ -234,11 +248,41 @@ SETTING_HELP = {
     "f5tts_model": "The F5-TTS model name, if you installed that package and its weights. Empty until then.",
     "coqui_model": "The Coqui TTS model name, if you installed that package. Empty until then.",
     "piper_model": "The Piper voice file, if you installed Piper. Empty until then.",
+    "assistant_gender": "Whether it says sir or ma'am when you have not set your own title: male or female. Empty means sir.",
+    "user_title": "What it calls you: your own name or word, such as Ayush or boss. Empty means sir or ma'am.",
+    "assistant_role": "What you want it to be for, in your own words, added to the instructions a model is given. Empty means only the role setting counts.",
+    "news_enabled": "Read a few headlines when you ask for them. Off by default.",
+    "listen_on_start": "Open the microphone as soon as the window opens. On by default.",
+    "microphone_enabled": "Whether the microphone may be used at all. On by default.",
+    "speech_voice_language": "Which language's voices the voice list offers, such as english or hindi. english by default.",
+    "ai_provider": "Which provider answers ask and chat: github, openrouter, gemini, openai, anthropic, cohere, nvidia, ollama, openclaw or openclaw-hosted. github by default.",
+    "ai_key": "The key for that provider. Kept in the settings file and shown masked.",
+    "ai_fallback_provider": "The provider to try when the one you chose fails, such as openrouter. Empty means no fallback.",
+    "ai_fallback_model": "The model to ask on that fallback provider. Empty means its own default model.",
+    "model_weight": "Which kind of model use picks: light runs on this computer, heavy goes to the provider. light by default.",
     "ai_base_url": "The address of the local model server. Ollama uses http://localhost:11434.",
     "ai_model": "Which local model answers the ask command. Empty means ask the server.",
     "ai_timeout": "How many seconds to wait for the model before giving up, 5 to 300.",
     "openclo_port": "The port OpenClaw's gateway listens on, if you use OpenClaw. 0 means 18789, its default.",
     "openclo_token": "OpenClaw's gateway token, if you use OpenClaw. Kept in the settings file and shown masked.",
+    "openclaw_hosted_url": "The address of an OpenClaw that a provider hosts for you. Empty means OpenClaw runs on this computer.",
+    "openclaw_hosted_key": "The key for that hosted OpenClaw. Kept in the settings file and shown masked.",
+    "openclaw_hosted_model": "The model name the hosted OpenClaw answers with. openclaw by default.",
+    "stt_engine": "How speech is turned into words: auto, faster-whisper or api. auto tries the engine on this computer first, then the service.",
+    "stt_language": "The language you speak, such as english or hindi, or auto to let the engine work it out. auto by default.",
+    "stt_model": "How large the speech model on this computer is: tiny, base, small, medium or large. small by default.",
+    "stt_seconds": "How many seconds it listens for one phrase, 1 to 30. 6 by default.",
+    "stt_api_url": "The address of a speech-to-text service, if you use one instead of the engine here. Empty means this computer only.",
+    "stt_api_key": "The key for that service. Kept in the settings file and shown masked.",
+    "stt_api_model": "The model name that service answers with, such as whisper-1. whisper-1 by default.",
+    "qwen_tts_key": "Your own key for Qwen TTS, which speaks through that service. Empty until you set one.",
+    "qwen_tts_model": "The Qwen TTS model name. qwen-tts by default.",
+    "cosyvoice_model": "The folder holding a CosyVoice model, if you installed one. Empty until then.",
+    "melotts_language": "Which language MeloTTS speaks: EN, ES, FR, ZH, JP or KR. EN by default.",
+    "styletts2_model": "The folder holding a StyleTTS2 model, if you installed one. Empty until then.",
+    "styletts2_sample": "The voice sample file StyleTTS2 copies, if you use it. Empty means the voice it comes with.",
+    "parler_model": "The Parler-TTS model name, if you installed that package. parler-tts/parler-tts-mini-v1 by default.",
+    "parler_description": "How Parler-TTS should sound, in plain words, such as a clear, calm voice at a normal pace.",
     "allow_model_commands": "Let a model run the assistant's safe read-and-add commands, such as time, battery, disk, note add, timer, app, folder and find. It can never reach anything that deletes, changes a setting or shuts down.",
     "allow_power_actions": "Allow shutdown, restart and lock. Off by default.",
     "allow_file_delete": "Allow the delete command. Off by default.",
@@ -262,7 +306,7 @@ def cmd_settings(ctx, args):
             "",
         ]
         for key in ctx.config.keys():
-            lines.append("  " + key + " = " + str(ctx.config.get(key)))
+            lines.append("  " + key + " = " + shown_value(key, ctx.config.get(key)))
             lines.append("      " + SETTING_HELP.get(key, ""))
         lines.append("")
         lines.append("Settings file: " + str(ctx.config.path))

@@ -137,6 +137,28 @@ class SettingHelpTests(unittest.TestCase):
         stray = sorted(key for key in SETTING_HELP if key not in defaults)
         self.assertEqual(stray, [], "help is filed under a name that is not a setting")
 
+    def test_every_setting_has_a_plain_explanation(self):
+        # The listing is read aloud, so a blank line under a setting leaves a
+        # blind person with nothing to go on.
+        with tempfile.TemporaryDirectory() as tmp:
+            defaults = Config.load(str(pathlib.Path(tmp) / "config.json")).keys()
+        missing = sorted(key for key in defaults if not SETTING_HELP.get(key, "").strip())
+        self.assertEqual(missing, [], "settings with no explanation")
+        for key, line in SETTING_HELP.items():
+            self.assertGreater(len(line.strip()), 20, key)
+            self.assertIn(".", line, key)
+
+    def test_a_key_is_never_read_out_by_the_settings_listing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context, _output, _scripted = make_context(tmp)
+            context.config.set("ai_key", "sk-a-secret-value-nobody-should-hear")
+            context.config.set("stt_api_key", "another-secret")
+            text = dispatch("settings", [], context).text
+        self.assertNotIn("sk-a-secret-value-nobody-should-hear", text)
+        self.assertNotIn("another-secret", text)
+        self.assertIn("ai_key = set, hidden", text)
+        self.assertIn("stt_api_key = set, hidden", text)
+
     def test_the_address_of_the_model_server_has_its_explanation(self):
         self.assertIn("ai_base_url", SETTING_HELP)
         self.assertNotIn("ai_endpoint", SETTING_HELP)
