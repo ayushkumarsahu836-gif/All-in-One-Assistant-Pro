@@ -4,6 +4,33 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.6.11 - 2026-12-23
+
+### Changed
+
+- The two spoken announcements name the action instead of saying that work is
+  happening: "OK sir, opening Notepad." and then "Notepad is open, sir." Every
+  task command with a name of its own gets that pair - checking for updates,
+  downloading the file, setting up hearing, and so on - and `app` and `open` are
+  in it too, so the past-tense line is no longer stranded in one command.
+- A program is named by its own label rather than by what was typed, so
+  `app taskmanager` says "opening Task Manager".
+- A command with no name of its own keeps the plain pair. A wrong name is worse
+  than a general one.
+
+### Fixed
+
+- Opening a program said the same words twice: the pair said "opening Notepad"
+  and the command's own answer said "Opening Notepad." again. The command's line
+  is silent now and the pair carries it.
+
+### Build
+
+- Every release now builds both Mac architectures. The macOS job builds the
+  Intel program with the universal2 Python under Rosetta, checks nothing about
+  it that it cannot check, and attaches both Mac files to the release, so no Mac
+  download depends on someone doing it by hand.
+
 ## 6.6.10 - 2026-12-23
 
 ### Added

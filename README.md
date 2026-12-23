@@ -49,6 +49,10 @@ has been proven about it.
 
 ## What changed recently
 
+- **6.6.11** makes the two spoken lines name the action: "OK sir, opening Notepad."
+  and then "Notepad is open, sir.", for every task command that has a name of its
+  own, with no repeated line and no invented phrase.
+
 - **6.6.10** makes the microphone one held sequence - hold, hear, convert, hold the
   words, then act - with one short sound so he knows his words were caught, and the
   listening loop takes turns by itself: it answers, invites the next turn out loud,
