@@ -193,11 +193,23 @@ class EngineTests(unittest.TestCase):
             self.assertIn("small", line)
 
 
+def _numpy_here() -> bool:
+    """Whether numpy is installed, which the recorder needs to read sound."""
+    try:
+        import numpy  # noqa: F401
+    except Exception:
+        return False
+    return True
+
+
+@unittest.skipUnless(_numpy_here(), "numpy is needed to simulate a microphone")
 class TurnTakingTests(unittest.TestCase):
     """When a phrase ends: he stops talking, not a timer.
 
     A simulated microphone feeds the recorder the sound it would have read, so
-    the rule that ends a phrase is tested without a microphone in the room.
+    the rule that ends a phrase is tested without a microphone in the room. The
+    build machines run the tests before they install the hearing engine, so the
+    class skips there; it runs wherever numpy is present.
     """
 
     RATE = 16000
