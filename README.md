@@ -75,6 +75,14 @@ credited here for that design. None of its code is used.
 
 ## What changed recently
 
+- **6.6.15** is the one to install: it carries everything since 6.6.13. It waits
+  for him to finish speaking before it answers, understands Hindi and Hinglish in
+  the order he speaks them ("chrome kholo", "mausam batao", "timer lagao 10
+  minute"), knows Chrome, Google Chrome, Firefox and Brave, reaches more commands
+  in plain English, has less to listen to, and can install a skill that comes
+  from the internet - as a list of this app's own commands, shown as a plan
+  first, saved only on a yes, and refused outright if the file carries code.
+
 - **6.6.14** makes the assistant wait for him to finish. A phrase now ends when he
   stops talking: the recorder learns the level of the room first, so a fan or a hum
   is not speech, and it ends a whole second after the voice stops instead of at a
