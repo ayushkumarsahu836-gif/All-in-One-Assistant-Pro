@@ -12,8 +12,9 @@ Semantic Versioning.
   program, Apple silicon and Intel inside the same file, and it is built with the
   last toolkit that still runs on macOS 11, so an older Mac and a new one get the
   same download instead of nothing.
-- The builds use Python 3.11 and PySide6 6.5.3, the pair that produces that Mac
-  file, on every platform.
+- The Mac build uses Python 3.11 and PySide6 6.5.3, the pair that produces that
+  one file. Windows and Linux keep Python 3.12 and the current toolkit: 6.5.3
+  crashed the Windows build, and the Mac floor is the only reason to pin it.
 
 ### Fixed
 

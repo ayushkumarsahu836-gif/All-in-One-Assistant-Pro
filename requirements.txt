@@ -1,7 +1,8 @@
 # The window needs PySide6. The console works without it.
-#   pip install "pyside6-essentials==6.5.3"
-# 6.5.3 is pinned on purpose: it is the last toolkit whose macOS build runs on
-# macOS 11, and the program is built with Python 3.11 to suit it.
+#   pip install pyside6-essentials
+# The macOS build pins pyside6-essentials==6.5.3 on Python 3.11 instead: 6.5.3 is
+# the last toolkit whose Mac build runs on macOS 11. Windows and Linux use the
+# current toolkit, because 6.5.3 crashes the Windows build.
 #
 # All-in-One Assistant Pro needs NO packages to start.
 # Everything above this line is the Python standard library only.

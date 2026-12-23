@@ -54,8 +54,9 @@ has been proven about it.
   toolkit that still runs on macOS 11, so an older Mac and a new one download the
   same file. Check for updates on a Mac now offers that one file to either kind
   of Mac instead of telling an Intel Mac there is nothing for it. The window's
-  three menus are kept on the window itself, so they cannot vanish, and every
-  build uses Python 3.11 with that toolkit pinned.
+  three menus are kept on the window itself, so they cannot vanish. The Mac
+  build is the one that uses Python 3.11 with the pinned toolkit; Windows and
+  Linux stay on Python 3.12 with the current one.
 
 - **6.6.12** makes the window take turns by itself, the way the console already did:
   a phrase it hears runs at once, it says "Tell me, I am listening." and listens
