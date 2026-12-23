@@ -441,7 +441,9 @@ class HelpMenuTests(unittest.TestCase):
     def test_help_feedback_licence_and_privacy_are_in_the_help_menu(self):
         with tempfile.TemporaryDirectory() as tmp:
             app, context, win = build(tmp)
-            joined = " ".join(action.text() for action in win.menuBar().actions()[2].menu().actions())
+            # Read the menu the window keeps, not one re-fetched from the menu
+            # bar: PySide6 6.5 hands back a QMenu wrapper that is already gone.
+            joined = " ".join(action.text() for action in win.help_menu.actions())
             self.assertIn("feedback", joined)
             self.assertIn("Licence", joined)
             self.assertIn("Privacy", joined)

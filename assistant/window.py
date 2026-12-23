@@ -1029,7 +1029,11 @@ if AVAILABLE:
 
         # ---------------------------------------------------------------- menu
         def _build_menu(self) -> None:
-            file_menu = self.menuBar().addMenu("&File")
+            # The three menus are kept on the window: PySide6 6.5 deletes a menu
+            # whose only reference is a local variable, and the menu bar then
+            # loses it. Keeping them makes every Qt version behave the same.
+            self.file_menu = self.menuBar().addMenu("&File")
+            file_menu = self.file_menu
             self.action_updates = QAction("Check for &updates", self)
             self.action_updates.setShortcut(QKeySequence("Ctrl+U"))
             self.action_updates.triggered.connect(self.check_for_updates)
@@ -1039,7 +1043,8 @@ if AVAILABLE:
             self.action_quit.triggered.connect(self.close)
             file_menu.addAction(self.action_quit)
 
-            settings_menu = self.menuBar().addMenu("&Settings")
+            self.settings_menu = self.menuBar().addMenu("&Settings")
+            settings_menu = self.settings_menu
             self.action_settings = QAction("&Settings…", self)
             self.action_settings.setShortcut(QKeySequence("Ctrl+,"))
             self.action_settings.triggered.connect(self.open_settings)
@@ -1073,7 +1078,8 @@ if AVAILABLE:
             self.action_api.triggered.connect(lambda: self.run_command("apikey"))
             settings_menu.addAction(self.action_api)
 
-            help_menu = self.menuBar().addMenu("&Help")
+            self.help_menu = self.menuBar().addMenu("&Help")
+            help_menu = self.help_menu
             self.action_help = QAction("&Command list", self)
             self.action_help.setShortcut(QKeySequence("F1"))
             self.action_help.triggered.connect(lambda: self.run_command("help"))
