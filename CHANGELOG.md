@@ -4,6 +4,15 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## Unreleased
+
+### Notes for the next release
+
+- The Linux ARM64 program and the `.deb` are built on Ubuntu 24.04, the only
+  ARM64 runner GitHub offers, so they ask for a newer C library than Debian 12 or
+  Ubuntu 22.04 have and will not start there. The Linux x64 program is built on
+  Ubuntu 22.04 for that reason, and was started after building to prove it runs.
+
 ## 6.6.13 - 2026-12-23
 
 ### Changed

@@ -1797,7 +1797,7 @@ prints the architecture it is running on.
 | Windows | x86 (32-bit) | the single .exe | not yet |
 | Windows | arm64 | nothing | **not built: no generally available runner label** |
 | Linux | x64 | a single file and a `.deb` | the single file, yes. The build machine is Ubuntu 22.04 on purpose: a program built on a newer Ubuntu asks for a newer C library than Debian 12 or Ubuntu 22.04 have and will not start there |
-| Linux | arm64 | a single file and a `.deb` | yes, the single file |
+| Linux | arm64 | a single file and a `.deb` | yes, the single file. The ARM64 runner is only offered as Ubuntu 24.04, so this file asks for a newer C library than Debian 12 or Ubuntu 22.04 have and needs a matching new system |
 | macOS | arm64 (Apple silicon) | a single file, a universal2 file and an Intel build | yes, all three |
 | macOS | x64 (Intel) | an Intel build, made on the Apple silicon runner | yes, and the universal2 file runs on Intel Macs too |
 
