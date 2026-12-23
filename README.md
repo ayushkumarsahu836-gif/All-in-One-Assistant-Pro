@@ -468,7 +468,7 @@ Not "any Windows". The real minimums:
 | --- | --- | --- |
 | Windows | Windows 10 version 1809 or newer, or Windows 11; x64 or x86 | the setup wizard on x64 with the window; a single .exe on x64 and x86, both with the window (Qt6 on x64, Qt5 on x86, which is the only Qt with a 32-bit package) |
 | Linux | a 64-bit distribution from about 2020 onwards (glibc 2.28 or newer), x64 or arm64 | a single file, and a .deb |
-| macOS | macOS 14 (Sonoma) or newer, Apple silicon or Intel | one file that runs on both kinds of Mac, built with the universal2 Python; the floor is set by the window toolkit's own macOS requirement, not by us |
+| macOS | macOS 11 (Big Sur) or newer, Apple silicon or Intel | one file that runs on both kinds of Mac: the release's universal file carries the x86_64 and arm64 architectures, and its arm64 part records macOS 11.0 as the oldest system it runs on |
 
 Nothing needs Python installed, and nothing needs a package. Older than that and
 the honest answer is: it may work, but it has not been built or run there, and
@@ -1795,13 +1795,14 @@ prints the architecture it is running on.
 | Windows | x64 | the setup wizard, and the single .exe | the setup wizard up to 2.1.0; newer builds were still queued |
 | Windows | x86 (32-bit) | the single .exe | not yet |
 | Windows | arm64 | nothing | **not built: no generally available runner label** |
-| Linux | x64 | a single file and a `.deb` | the single file, yes; the `.deb` is new |
+| Linux | x64 | a single file and a `.deb` | the single file, yes. The build machine is Ubuntu 22.04 on purpose: a program built on a newer Ubuntu asks for a newer C library than Debian 12 or Ubuntu 22.04 have and will not start there |
 | Linux | arm64 | a single file and a `.deb` | yes, the single file |
-| macOS | arm64 (Apple silicon) | a single file | yes |
-| macOS | x64 (Intel) | nothing | **not built: GitHub has retired the Intel macOS runners** |
+| macOS | arm64 (Apple silicon) | a single file, a universal2 file and an Intel build | yes, all three |
+| macOS | x64 (Intel) | an Intel build, made on the Apple silicon runner | yes, and the universal2 file runs on Intel Macs too |
 
-Two cells are deliberately not attempted. `windows-11-arm` is not a generally
-available runner label, and `macos-13` has been retired. A job whose label does
+One cell is deliberately not attempted. `windows-11-arm` is not a generally
+available runner label. The Intel Mac build is made on the Apple silicon runner
+with `--target-arch`, so no retired `macos-13` runner is needed. A job whose label does
 not exist does not fail: it queues forever, which looks like a slow machine and
 is not. So those two are marked not built rather than left waiting.
 
