@@ -49,6 +49,14 @@ has been proven about it.
 
 ## What changed recently
 
+- **6.6.13** gives one Mac file for both kinds of Mac: the Mac build is a
+  universal program, Apple silicon and Intel inside it, built with the last
+  toolkit that still runs on macOS 11, so an older Mac and a new one download the
+  same file. Check for updates on a Mac now offers that one file to either kind
+  of Mac instead of telling an Intel Mac there is nothing for it. The window's
+  three menus are kept on the window itself, so they cannot vanish, and every
+  build uses Python 3.11 with that toolkit pinned.
+
 - **6.6.12** makes the window take turns by itself, the way the console already did:
   a phrase it hears runs at once, it says "Tell me, I am listening." and listens
   again, the microphone stays closed while it speaks, and both spoken announcements
