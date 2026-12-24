@@ -68,6 +68,23 @@ def start(data_dir: str) -> str:
     load_all()
     config = Config.load()
     _state["context"] = build_context(config, out=_collect, input_func=_cannot_ask)
+    # The log folder is made here, at start-up, before any command can run: the
+    # desktop does this in main(), which the phone never reaches, so without this
+    # the folder would only appear after the first command. His spoken words go
+    # into that file, so only this app may read it.
+    try:
+        from assistant import __version__, applog
+
+        _log_folder = applog.folder_for(config)
+        applog.started(_log_folder, __version__)
+        os.chmod(_log_folder, 0o700)
+        for _older in _log_folder.glob(applog.NAME + "*"):
+            try:
+                os.chmod(_older, 0o600)
+            except OSError:
+                pass
+    except Exception:
+        pass
     _state["started"] = True
     return json.dumps({
         "version": __version__,

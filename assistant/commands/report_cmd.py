@@ -120,9 +120,11 @@ def cmd_sendlog(ctx, args):
     """One file he can hand over, found without help."""
     from datetime import datetime
 
-    from .. import sendlog
+    from .. import applog, sendlog
 
-    folder = ctx.config.path.parent
+    # The log folder, not the settings folder. They are different places, and
+    # passing the settings folder here sent him to a folder with no log in it.
+    folder = applog.folder_for(ctx.config)
     when = datetime.now().strftime("%Y-%m-%d-%H%M")
     path, said = sendlog.bundle(folder, when)
     if path is None:

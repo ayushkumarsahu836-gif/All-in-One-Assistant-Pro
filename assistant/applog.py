@@ -38,7 +38,11 @@ def folder_for(config=None) -> Path:
     home = Path(os.path.expanduser("~"))
     candidate = home / FOLDER_NAME
     try:
-        candidate.mkdir(parents=True, exist_ok=True)
+        # Only he can read it: it holds what he said, and a log is not for
+        # anyone else on the machine.
+        candidate.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if os.name != "nt":
+            os.chmod(str(candidate), 0o700)
         return candidate
     except OSError:
         pass
@@ -107,6 +111,10 @@ def record(folder, event: str, **fields) -> None:
         _rotate(base)
         from datetime import datetime
 
+        if not base.exists():
+            # Made so only he can read it, before anything is written into it.
+            handle = os.open(str(base), os.O_CREAT | os.O_WRONLY | os.O_APPEND, 0o600)
+            os.close(handle)
         with base.open("a", encoding="utf-8") as stream:
             stream.write(datetime.now().isoformat(timespec="seconds") + " "
                          + _line(event, **fields) + "\n")

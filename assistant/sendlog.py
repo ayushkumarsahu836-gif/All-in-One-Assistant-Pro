@@ -72,6 +72,11 @@ def bundle(folder, when: str) -> Tuple[Optional[Path], str]:
                              "error with its traceback. It was not sent anywhere.\n")
     except OSError as exc:
         return None, "The log could not be put in one file: " + str(exc)
+    # It holds his own words, so only the person who made it may read it.
+    try:
+        os.chmod(target, 0o600)
+    except OSError:
+        pass
     return target, ("The log is in one file at " + str(target) + ". It is "
                     + str(target.stat().st_size) + " bytes, and it stays on this machine "
                     "unless you send it.")

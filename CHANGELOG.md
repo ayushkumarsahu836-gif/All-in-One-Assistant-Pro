@@ -4,6 +4,20 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.6.23 - 2026-12-24
+
+### Fixed
+
+- `sendlog` looked for the log in the folder the settings live in, not in the log
+  folder, so on Windows it said there was no log while the log sat in
+  All-in-One-Assistant-Logs, and its zip landed beside the settings where nobody
+  had been told to look. It now reads and writes the log folder it names.
+- The phone makes the log folder and writes the start line at launch, which the
+  desktop does in main() and the phone never reaches, so on the phone the folder
+  only appeared after the first command.
+- The log folder is 0700, the log files and the zip are 0600. A log of what he
+  said is not for anyone else on the machine.
+
 ## 6.6.22 - 2026-12-24
 
 ### Changed

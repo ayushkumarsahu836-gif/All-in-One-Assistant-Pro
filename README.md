@@ -81,6 +81,8 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
+- **6.6.23** puts the log's zip in the log folder it names, makes the log folder
+  on the phone at launch, and keeps the log and its zip readable only by you.
 - **6.6.22** records the log all the time from the first moment, in a plainly
   named folder in your home folder, so a crash leaves everything up to that point
   on disk.

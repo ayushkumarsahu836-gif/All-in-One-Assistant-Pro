@@ -72,6 +72,19 @@ class LoggingTests(unittest.TestCase):
 class ContinuousRecordingTests(unittest.TestCase):
     """The log is written as things happen, so a kill cannot lose the last line."""
 
+    def test_only_he_can_read_the_log_and_its_folder(self):
+        import stat
+
+        with tempfile.TemporaryDirectory() as home:
+            with mock.patch.dict(os.environ, {"HOME": home, "USERPROFILE": home}):
+                folder = applog.folder_for()
+                applog.started(folder, "9.9.9")
+                if os.name != "nt":
+                    folder_mode = stat.S_IMODE(os.stat(folder).st_mode)
+                    file_mode = stat.S_IMODE(os.stat(applog.log_path(folder)).st_mode)
+                    self.assertEqual(folder_mode, 0o700)
+                    self.assertEqual(file_mode, 0o600)
+
     def test_the_log_folder_is_plainly_named_and_made_at_first_use(self):
         with tempfile.TemporaryDirectory() as home:
             with mock.patch.dict(os.environ, {"HOME": home, "USERPROFILE": home}):
@@ -176,17 +189,39 @@ class SendingTests(unittest.TestCase):
         self.assertIn("no log yet", said)
 
     def test_the_command_reports_the_path_and_opens_the_folder(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as home:
             context, output, _scripted = make_context(tmp)
             from assistant import applog as log
 
-            log.started(tmp, "9.9.9")
-            with mock.patch("assistant.sendlog.reveal", return_value=True) as opened:
-                result = dispatch("sendlog", [], context)
-            self.assertTrue(result.ok, result.text)
-            opened.assert_called_once()
-        self.assertIn(".zip", result.text)
+            with mock.patch.dict(os.environ, {"HOME": home, "USERPROFILE": home}):
+                folder = log.folder_for()
+                log.started(folder, "9.9.9")
+                with mock.patch("assistant.sendlog.reveal", return_value=True) as opened:
+                    result = dispatch("sendlog", [], context)
+                self.assertTrue(result.ok, result.text)
+                opened.assert_called_once()
+                # The zip is in the log folder it names, not beside the settings.
+                zips = [p for p in folder.iterdir() if p.suffix == ".zip"]
+                self.assertTrue(zips, "the zip is not in the log folder: "
+                                      + ", ".join(p.name for p in folder.iterdir()))
+                self.assertIn(str(zips[0]), result.text)
+                self.assertEqual(list(pathlib.Path(tmp).glob("*.zip")), [],
+                                 "the zip was written beside the settings")
         self.assertIn("not been sent anywhere", result.text)
+
+    def test_sendlog_finds_a_log_that_is_really_there(self):
+        # The bug this covers: sendlog was given the settings folder, so it said
+        # "there is no log yet" while a log sat in the log folder on disk.
+        applog.reset()
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as home:
+            with mock.patch.dict(os.environ, {"HOME": home, "USERPROFILE": home}):
+                folder = applog.folder_for()
+                applog.started(folder, "9.9.9")
+                context, _output, _scripted = make_context(tmp)
+                with mock.patch("assistant.sendlog.reveal", return_value=False):
+                    result = dispatch("sendlog", [], context)
+        self.assertTrue(result.ok, result.text)
+        self.assertNotIn("no log yet", result.text)
 
     def test_nothing_in_the_log_or_the_bundle_touches_the_network(self):
         with mock.patch("urllib.request.urlopen", side_effect=AssertionError("network used")):
@@ -196,3 +231,41 @@ class SendingTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WhereTheZipLandsTests(unittest.TestCase):
+    """The zip must land where the log is, not where the settings are."""
+
+    def test_the_zip_goes_in_the_log_folder_and_not_the_settings_folder(self):
+        applog.reset()
+        with tempfile.TemporaryDirectory() as settings, tempfile.TemporaryDirectory() as home:
+            with mock.patch.dict(os.environ, {"HOME": home, "USERPROFILE": home}):
+                folder = applog.folder_for()
+                applog.started(folder, "6.6.23")
+                context, _output, _scripted = make_context(settings)
+                with mock.patch("assistant.sendlog.reveal", return_value=False):
+                    result = dispatch("sendlog", [], context)
+                self.assertTrue(result.ok, result.text)
+                self.assertEqual([p for p in pathlib.Path(settings).glob("*.zip")], [])
+                made = [p for p in folder.glob("*.zip")]
+                self.assertEqual(len(made), 1, result.text)
+                self.assertIn(str(made[0]), result.text)
+                if os.name != "nt":
+                    import stat
+
+                    self.assertEqual(stat.S_IMODE(os.stat(made[0]).st_mode), 0o600)
+
+
+class PhoneStartTests(unittest.TestCase):
+    """The phone makes the folder and writes the start line at launch."""
+
+    @unittest.skipUnless(os.path.exists(os.path.join(os.path.dirname(os.path.dirname(
+        os.path.abspath(__file__))), "android", "app", "src", "main", "python",
+        "androidbridge.py")), "no phone bridge in this tree")
+    def test_the_bridge_calls_the_log_at_start_up(self):
+        here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        text = open(os.path.join(here, "android", "app", "src", "main", "python",
+                                 "androidbridge.py"), encoding="utf-8").read()
+        self.assertIn("applog.started", text)
+        self.assertIn("applog.folder_for", text)
+        self.assertIn("0o700", text)
