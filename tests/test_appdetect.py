@@ -141,7 +141,10 @@ class ListingTests(unittest.TestCase):
         self.assertIn("Not found on this machine:", result.text)
 
     def test_off_windows_the_list_says_why_it_cannot_check(self):
-        with __import__("tempfile").TemporaryDirectory() as tmp:
+        # Asked on purpose with Windows switched off, so the test says the same
+        # thing on every machine the suite runs on.
+        with mock.patch("assistant.winutil.is_windows", return_value=False), \
+             __import__("tempfile").TemporaryDirectory() as tmp:
             context, _output, _scripted = make_context(tmp)
             result = dispatch("apps", [], context)
         self.assertIn("needs Windows", result.text)
