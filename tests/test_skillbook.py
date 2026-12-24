@@ -113,6 +113,26 @@ class InstallingTests(unittest.TestCase):
         self.assertIn("does not run code", message)
         self.assertEqual(skillbook.installed(self.config), [])
 
+    def test_a_file_too_large_to_be_a_skill_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            big = pathlib.Path(tmp) / "big.json"
+            big.write_text("x" * (skillbook.MAX_BYTES + 10), encoding="utf-8")
+            with self.assertRaises(skillbook.SkillFileError) as caught:
+                skillbook.fetch_text(str(big))
+        self.assertIn("larger than a skill", str(caught.exception))
+
+    def test_a_step_that_throws_stops_the_skill_with_its_reason(self):
+        def runner(line):
+            if line == "weather":
+                raise RuntimeError("the weather service is down")
+            return type("R", (), {"ok": True, "text": ""})()
+
+        worked, said = skillbook.run_steps(
+            skillbook.parse_definition(GOOD), runner)
+        self.assertFalse(worked)
+        self.assertIn("Stopped at step 2 of 3", said)
+        self.assertIn("weather service is down", said)
+
     def test_a_skill_can_be_forgotten(self):
         skillbook.install(self.config, "https://example.invalid/s.json", registry,
                           ask=lambda q: "yes", fetch=lambda url: GOOD)

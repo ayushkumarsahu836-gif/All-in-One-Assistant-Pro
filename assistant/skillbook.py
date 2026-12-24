@@ -25,7 +25,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Callable, List, Optional, Tuple
 
 from .registry import parse_line
 
@@ -175,9 +175,12 @@ def fetch_text(target: str, fetch: Optional[Callable[[str], str]] = None,
         return raw.decode("utf-8", "replace")
     path = Path(target).expanduser()
     try:
-        return path.read_text(encoding="utf-8", errors="replace")[:MAX_BYTES + 1]
+        text = path.read_text(encoding="utf-8", errors="replace")
     except OSError as exc:
         raise SkillFileError("that file could not be read: " + str(exc)) from None
+    if len(text) > MAX_BYTES:
+        raise SkillFileError("the file is larger than a skill should be")
+    return text
 
 
 def install(config_path, target: str, registry, ask: Callable[[str], str],
@@ -259,7 +262,14 @@ def run_steps(definition: Definition, run_line: Callable[[str], object]) -> Tupl
     """
     done: List[str] = []
     for number, step in enumerate(definition.steps, 1):
-        result = run_line(step)
+        try:
+            result = run_line(step)
+        except Exception as exc:
+            # A step that throws is a failed step, said in plain words, not a
+            # crash that takes the whole program with it.
+            done.append(str(number) + ". " + step + " - " + str(exc))
+            return False, ("Stopped at step " + str(number) + " of " + str(len(definition.steps))
+                           + ":\n" + "\n".join(done))
         text = str(getattr(result, "text", "") or "").strip()
         ok = bool(getattr(result, "ok", True))
         done.append(str(number) + ". " + step + ((" - " + text) if text else ""))

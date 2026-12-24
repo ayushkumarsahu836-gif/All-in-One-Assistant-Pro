@@ -118,7 +118,6 @@ def exit_process(code: int = 0) -> None:
     os._exit(int(code) if isinstance(code, int) else 0)
 from .context import Context
 from .notes import NoteStore
-from .registry import registry
 from .result import Result
 from .timers import TimerManager
 
