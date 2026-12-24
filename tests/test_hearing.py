@@ -76,7 +76,11 @@ class EngineTests(unittest.TestCase):
         with mock.patch.object(hearing, "_load_model", refuse):
             heard = hearing.transcribe_local(b"RIFFxxxxWAVE", size="small")
         self.assertFalse(heard.ok)
+        self.assertIn("hearing engine", heard.error)
         self.assertIn("faster-whisper", heard.error)
+        # The ImportError's own words are kept for the log, not said aloud.
+        self.assertNotIn("no faster_whisper here", heard.error)
+        self.assertIn("no faster_whisper here", heard.detail)
 
     def test_no_sound_is_not_sent_to_the_engine(self):
         heard = hearing.transcribe_local(b"", size="small")
@@ -269,6 +273,81 @@ class TurnTakingTests(unittest.TestCase):
             [(0.4, 8), (40.0, 60)], max_seconds=5.0)
         seconds = (len(wav) - 44) / 2.0 / self.RATE
         self.assertLess(seconds, 6.0)
+
+
+class DecodeAndFailureTests(unittest.TestCase):
+    """The sound is read here, and a failure is one plain sentence."""
+
+    def wav(self, samples=16000, rate=16000, channels=1, width=2):
+        import numpy
+        import wave as wavemod
+        import io
+
+        tone = (numpy.sin(numpy.arange(samples) * 0.05) * 8000).astype("int16")
+        if channels == 2:
+            tone = numpy.repeat(tone, 2)
+        buffer = io.BytesIO()
+        with wavemod.open(buffer, "wb") as handle:
+            handle.setnchannels(channels)
+            handle.setsampwidth(width)
+            handle.setframerate(rate)
+            handle.writeframes(tone.tobytes())
+        return buffer.getvalue()
+
+    @unittest.skipUnless(_numpy_here(), "numpy is needed to read sound")
+    def test_the_sound_is_read_here_as_a_float_array(self):
+        import numpy
+
+        sound = hearing.samples_from_wav(self.wav())
+        self.assertEqual(sound.dtype, numpy.float32)
+        self.assertEqual(sound.shape, (16000,))
+        self.assertLessEqual(float(abs(sound).max()), 1.0)
+
+    @unittest.skipUnless(_numpy_here(), "numpy is needed to read sound")
+    def test_two_channels_are_averaged_into_one(self):
+        sound = hearing.samples_from_wav(self.wav(channels=2))
+        self.assertEqual(sound.shape, (16000,))
+
+    def test_sound_that_is_not_the_form_we_record_is_refused(self):
+        with self.assertRaises(ValueError):
+            hearing.samples_from_wav(self.wav(rate=44100))
+
+    @unittest.skipUnless(_numpy_here(), "numpy is needed to read sound")
+    def test_the_model_is_given_the_sound_itself_not_a_file(self):
+        # This is the defect he hit: handing faster-whisper a file sent it into
+        # its PyAV decoder, which asks for an argument PyAV 19 removed, so every
+        # phrase failed with "open() got an unexpected keyword argument
+        # 'metadata_errors'". The model now gets the samples.
+        import numpy
+
+        seen = {}
+
+        class FakeModel:
+            def transcribe(self, audio, **options):
+                seen["audio"] = audio
+                seen["options"] = options
+                return [], type("Info", (), {"language": "en"})()
+
+        with mock.patch.object(hearing, "_load_model", return_value=FakeModel()):
+            heard = hearing.transcribe_local(self.wav())
+        self.assertIsInstance(seen["audio"], numpy.ndarray)
+        self.assertEqual(heard.engine, hearing.ENGINE_LOCAL)
+        self.assertEqual(heard.error, "")
+
+    @unittest.skipUnless(_numpy_here(), "numpy is needed to read sound")
+    def test_a_decoder_failure_is_one_plain_sentence(self):
+        class Broken:
+            def transcribe(self, audio, **options):
+                raise TypeError("open() got an unexpected keyword argument 'metadata_errors'")
+
+        with mock.patch.object(hearing, "_load_model", return_value=Broken()):
+            heard = hearing.transcribe_local(self.wav())
+        self.assertEqual(heard.error, hearing.HEARING_FAILED)
+        self.assertNotIn("TypeError", heard.error)
+        self.assertNotIn("metadata_errors", heard.error)
+        self.assertIn("microphone", heard.error)
+        # The technical reason is kept for the log, not for his ears.
+        self.assertIn("metadata_errors", heard.detail)
 
 
 if __name__ == "__main__":

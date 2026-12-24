@@ -748,10 +748,21 @@ if AVAILABLE:
 
             self._build_menu()
             self.command.setFocus()
-            self.say(roles.greeting(context.config))
-            gap = speech.voice_gap(str(context.config.get("speech_voice_language") or ""))
-            if gap:
-                self.say(gap)
+            # If the microphone is about to open by itself, nothing is said here:
+            # he may already be speaking, and the greeting would talk over him.
+            # The greeting is shown in the window either way, and spoken when the
+            # microphone is not opening by itself.
+            opens_by_itself = (hearing.can_listen(context.config)
+                               and bool(context.config.get("microphone_enabled", True))
+                               and bool(context.config.get("listen_on_start", True)))
+            greeting = roles.greeting(context.config)
+            if opens_by_itself:
+                self.show_words(greeting)
+            else:
+                self.say(greeting)
+                gap = speech.voice_gap(str(context.config.get("speech_voice_language") or ""))
+                if gap:
+                    self.say(gap)
             self._listening = False
             self._stop_listening = None
             self._listen_thread = None
@@ -769,13 +780,15 @@ if AVAILABLE:
             self._update_thread = None
             self._answering = None
             self._announced = set()
-            if (hearing.can_listen(context.config)
-                    and bool(context.config.get("microphone_enabled", True))
-                    and bool(context.config.get("listen_on_start", True))):
-                self.start_listening()
+            if opens_by_itself:
+                self.start_listening(quiet=True)
 
-        def start_listening(self) -> None:
-            """Open the microphone, with the best engine this machine has."""
+        def start_listening(self, quiet: bool = False) -> None:
+            """Open the microphone, with the best engine this machine has.
+
+            quiet means it opened by itself, so nothing is said about it: he may
+            already be talking, and an announcement would talk over him.
+            """
             import threading
 
             if self._listening or self._shutting_down:
@@ -785,8 +798,11 @@ if AVAILABLE:
             self._answering = threading.Event()
             self.listen_button.setText("Microphone &on")
             self.level_label.setText("Microphone level: listening")
-            self.say(hearing.describe(self.context.config))
-            self.show_words(listening.describe_step("open"))
+            if quiet:
+                self.show_words(listening.describe_step("open"))
+            else:
+                self.say(hearing.describe(self.context.config))
+                self.show_words(listening.describe_step("open"))
             stop = self._stop_listening
 
             def loop() -> None:

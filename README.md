@@ -75,6 +75,13 @@ credited here for that design. None of its code is used.
 
 ## What changed recently
 
+- **6.6.16** fixes dictation on Windows. Every phrase used to fail with "open()
+  got an unexpected keyword argument 'metadata_errors'", which comes from the
+  hearing engine's own audio decoder asking PyAV for an argument PyAV 19 removed;
+  the sound is now read here and the decoder is not used at all. It also stops the
+  window greeting him out loud while the microphone is opening, and a failure to
+  hear is now one plain sentence instead of the engine's technical text.
+
 - **6.6.15** is the one to install: it carries everything since 6.6.13. It waits
   for him to finish speaking before it answers, understands Hindi and Hinglish in
   the order he speaks them ("chrome kholo", "mausam batao", "timer lagao 10

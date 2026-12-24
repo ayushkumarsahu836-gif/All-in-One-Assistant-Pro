@@ -234,6 +234,26 @@ class ListeningInTheWindowTests(unittest.TestCase):
             win.handle_heard("<silent>")
         self.assertIn("silent for a long time", win.answers.toPlainText())
 
+    def test_nothing_is_said_at_start_while_the_microphone_opens_by_itself(self):
+        # He may already be talking when the window appears; a greeting spoken
+        # then talks over him, which is the defect he reported twice.
+        spoken = []
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(window.hearing, "can_listen", return_value=True):
+                app, context, win = build(tmp)
+                context.speaker.say = spoken.append
+                win.close()
+        self.assertEqual([line for line in spoken if "Good " in line], [])
+
+    def test_the_greeting_is_shown_even_when_it_is_not_spoken(self):
+        # Silent at start does not mean missing: the words are in the window.
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(window.hearing, "can_listen", return_value=True):
+                app, context, win = build(tmp)
+                text = win.answers.toPlainText()
+                win.close()
+        self.assertIn("Good ", text)
+
     def test_the_microphone_opens_by_itself_when_the_window_opens(self):
         with tempfile.TemporaryDirectory() as tmp:
             app, context, win = build(tmp)

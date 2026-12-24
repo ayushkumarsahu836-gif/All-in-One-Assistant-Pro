@@ -36,6 +36,12 @@ from . import listening
 
 #: The engine names, as they are said out loud.
 ENGINE_LOCAL = "faster-whisper, on this computer"
+
+#: What a person hears when a phrase could not be turned into words. One plain
+#: sentence telling him what to do next: the technical reason is kept in the
+#: detail, which goes to the log and the report, never to his ears.
+HEARING_FAILED = ("I could not make out the words. Try again, a little closer to the "
+                  "microphone, or type it instead.")
 ENGINE_API = "the speech-to-text API"
 ENGINE_WINDOWS = "Windows speech recognition, the last resort"
 
@@ -173,6 +179,9 @@ class Hearing:
     confidence: float = 0.0
     level: int = 0
     error: str = ""
+    #: The technical reason a phrase failed, for the log and the report. It is
+    #: never spoken: a person who cannot see the screen cannot read a traceback.
+    detail: str = ""
     notes: list = field(default_factory=list)
     fallback: bool = False
 
@@ -437,6 +446,34 @@ def _load_model(size: str, device: str = "cpu", compute: str = "int8"):
     return model
 
 
+def samples_from_wav(wav: bytes):
+    """The sound in a WAV, as the float array faster-whisper wants.
+
+    The sound is read here, with the standard library, rather than handed to
+    faster-whisper as a file. Its own decoder goes through PyAV, and the current
+    release of it asks PyAV for an argument PyAV 19 removed, so on a machine
+    with the new PyAV every phrase failed with "open() got an unexpected keyword
+    argument 'metadata_errors'". Reading the samples here takes that whole path
+    out of the way, whatever version of PyAV happens to be installed.
+    """
+    import numpy
+
+    with wave.open(io.BytesIO(wav), "rb") as handle:
+        channels = handle.getnchannels()
+        width = handle.getsampwidth()
+        rate = handle.getframerate()
+        frames = handle.readframes(handle.getnframes())
+    if width != 2:
+        raise ValueError("the sound is not in the 16-bit form this program records")
+    array = numpy.frombuffer(frames, dtype="int16").astype("float32") / 32768.0
+    if channels > 1:
+        array = array.reshape(-1, channels).mean(axis=1)
+    if rate != SAMPLE_RATE:
+        raise ValueError("the sound is at " + str(rate) + " samples a second, not "
+                         + str(SAMPLE_RATE))
+    return array
+
+
 def transcribe_local(wav: bytes, language: Optional[str] = None, size: str = "small",
                      device: str = "cpu", compute: str = "int8") -> Hearing:
     """Words from WAV bytes, through faster-whisper on this computer."""
@@ -446,9 +483,16 @@ def transcribe_local(wav: bytes, language: Optional[str] = None, size: str = "sm
         model = _load_model(size, device, compute)
     except Exception as exc:
         return Hearing(engine=ENGINE_LOCAL,
-                       error="faster-whisper could not load the " + size + " model: " + str(exc))
+                       error="the hearing engine (faster-whisper) could not start. Press "
+                             "Install hearing, and if that does not help, tell me.",
+                       detail=str(exc))
     try:
-        segments, info = model.transcribe(io.BytesIO(wav), language=language, vad_filter=True)
+        sound = samples_from_wav(wav)
+    except Exception as exc:
+        return Hearing(engine=ENGINE_LOCAL,
+                       error="the sound could not be read: " + str(exc))
+    try:
+        segments, info = model.transcribe(sound, language=language, vad_filter=True)
         words = []
         sureness = []
         for segment in segments:
@@ -460,7 +504,7 @@ def transcribe_local(wav: bytes, language: Optional[str] = None, size: str = "sm
             except Exception:
                 continue
     except Exception as exc:
-        return Hearing(engine=ENGINE_LOCAL, error="faster-whisper could not read that: " + str(exc))
+        return Hearing(engine=ENGINE_LOCAL, error=HEARING_FAILED, detail=str(exc))
     text = " ".join(words).strip()
     confidence = sum(sureness) / len(sureness) if sureness else 0.0
     heard = Hearing(text=text, engine=ENGINE_LOCAL, confidence=round(confidence, 3))

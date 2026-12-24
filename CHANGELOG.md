@@ -4,6 +4,28 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.6.16 - 2026-12-24
+
+### Fixed
+
+- Dictation failed on Windows with "open() got an unexpected keyword argument
+  'metadata_errors'". That is not this program's error: it comes from the hearing
+  engine's own audio decoder, which asks the PyAV library for an argument that
+  PyAV 19 removed. Every phrase failed that way on a machine with the new PyAV,
+  which is why he heard "I did not hear a command" twice and then a Python error.
+  The sound is now read here, with the standard library, and the model is given
+  the samples themselves, so the engine's decoder is never used and the version
+  of PyAV on the machine no longer matters.
+- The window greeted him out loud at start while the microphone was opening by
+  itself, so it talked over him as he began to speak. When the microphone opens
+  by itself nothing is said: the greeting is shown in the window, and it is
+  spoken only when the microphone stays closed at start.
+- A failure to hear is now one plain sentence - "I could not make out the words.
+  Try again, a little closer to the microphone, or type it instead." - instead of
+  the engine's own technical text. The technical reason is kept in the log and in
+  the report, where it is useful, and is never read aloud to a person who cannot
+  see the screen. The same is done for a hearing engine that will not start.
+
 ## 6.6.15 - 2026-12-23
 
 This build carries everything since 6.6.13, so it is the one to install: it waits
