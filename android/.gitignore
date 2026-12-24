@@ -4,3 +4,6 @@ app/src/main/python/assistant/
 build/
 local.properties
 *.iml
+# Licences copied in at build time from the repository root.
+app/src/main/assets/freefall-LICENSE.txt
+app/src/main/assets/THIRD-PARTY-NOTICES.md

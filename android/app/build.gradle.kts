@@ -86,8 +86,18 @@ val syncAssistant = tasks.register<Sync>("syncAssistant") {
     exclude("__pycache__/**")
 }
 
+// The MIT licence of the code the app carries travels inside the app, because
+// the licence says the notice goes with every copy of the software.
+val copyLicences = tasks.register<Copy>("copyLicences") {
+    from(rootProject.file("../third_party/freefall/LICENSE")) {
+        rename { "freefall-LICENSE.txt" }
+    }
+    from(rootProject.file("../THIRD-PARTY-NOTICES.md"))
+    into(layout.projectDirectory.dir("src/main/assets"))
+}
+
 tasks.named("preBuild") {
-    dependsOn(syncAssistant)
+    dependsOn(syncAssistant, copyLicences)
 }
 
 // Chaquopy's own tasks read that folder, so they must wait for the copy.
