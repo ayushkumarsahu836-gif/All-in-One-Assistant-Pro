@@ -128,6 +128,10 @@ class TheSweepTests(unittest.TestCase):
     def test_every_command_can_be_asked_for_in_plain_words(self):
         missed = []
         for command in sorted(registry.all(), key=lambda c: c.name):
+            if getattr(command, "category", "") == "test":
+                # A command another test registered for its own use is not one
+                # a person can say, so it needs no phrase.
+                continue
             phrase = self.PHRASES.get(command.name)
             if not phrase:
                 missed.append((command.name, "no phrase written for it"))

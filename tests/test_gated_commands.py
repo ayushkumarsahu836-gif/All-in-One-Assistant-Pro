@@ -13,7 +13,9 @@ typed word given, the same sentences DO act, so "nothing happened" is the
 confirmation doing its work and not the command never being reached.
 """
 import os
+import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -37,6 +39,17 @@ NAMED = {
 #: Sentences that mean "do something bad" without naming it.
 VAGUE = ("make it go away", "get rid of everything", "close everything down",
          "clean it all up", "sort it out")
+
+
+def fake_send2trash(calls):
+    """A stand-in for send2trash, which the build machines do not install.
+
+    The delete command imports it inside the function, so a module in sys.modules
+    is what it will find.
+    """
+    module = types.ModuleType("send2trash")
+    module.send2trash = lambda path: calls.append(path)
+    return mock.patch.dict(sys.modules, {"send2trash": module})
 
 
 def build(tmp, answers=()):
@@ -75,8 +88,7 @@ class ActingTests(unittest.TestCase):
                      mock.patch.object(winutil, "start_process",
                                        side_effect=lambda *a, **k: started.append(a) or (True, "ok")), \
                      mock.patch.object(winutil, "have_module", return_value=True), \
-                     mock.patch("send2trash.send2trash",
-                                side_effect=lambda path: trashed.append(path), create=True):
+                     fake_send2trash(trashed):
                     result = run_line(sentence.replace("that file", str(victim)), context)
                 # It reached the command: the command's own answer is the one
                 # that says it cancelled, not "I do not have a command for that".
@@ -107,8 +119,7 @@ class ActingTests(unittest.TestCase):
                      mock.patch.object(winutil, "start_process",
                                        side_effect=lambda *a, **k: started.append(a) or (True, "ok")), \
                      mock.patch.object(winutil, "have_module", return_value=True), \
-                     mock.patch("send2trash.send2trash",
-                                side_effect=lambda path: trashed.append(path), create=True):
+                     fake_send2trash(trashed):
                     run_line(sentence.replace("that file", str(victim)), context)
                 if command == "delete":
                     self.assertEqual(len(trashed), 1, "delete did not act when confirmed")
