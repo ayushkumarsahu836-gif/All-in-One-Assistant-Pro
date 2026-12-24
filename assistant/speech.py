@@ -6,6 +6,7 @@ with text only, and says so once in the log.
 """
 from __future__ import annotations
 
+import json
 import os
 import queue
 import re
@@ -13,6 +14,8 @@ import shutil
 import subprocess
 import tempfile
 import threading
+import urllib.error
+import urllib.request
 import wave
 from typing import List, Optional, Tuple
 
@@ -710,6 +713,296 @@ class ParlerTTSBackend(Backend):
                 pass
 
 
+#: The voices a spoken conversation may use, on top of the ordinary answer
+#: voice. Empty means the ordinary voice, so nothing changes until one is
+#: chosen: this is not the voice that reads typed answers.
+CONVERSATION_ENGINES = ("", "chatterbox", "chatterbox-api")
+
+#: The 23 languages Chatterbox Multilingual speaks, by its own two-letter code,
+#: exactly as chatterbox.mtl_tts.SUPPORTED_LANGUAGES lists them.
+CHATTERBOX_LANGUAGES = {
+    "ar": "Arabic", "da": "Danish", "de": "German", "el": "Greek", "en": "English",
+    "es": "Spanish", "fi": "Finnish", "fr": "French", "he": "Hebrew", "hi": "Hindi",
+    "it": "Italian", "ja": "Japanese", "ko": "Korean", "ms": "Malay", "nl": "Dutch",
+    "no": "Norwegian", "pl": "Polish", "pt": "Portuguese", "ru": "Russian",
+    "sv": "Swedish", "sw": "Swahili", "tr": "Turkish", "zh": "Chinese",
+}
+
+#: The hosted Chatterbox, for a machine that cannot run the weights itself.
+#: fal runs it, charges per character, and takes at most 300 characters a call.
+CHATTERBOX_API_URL = "https://fal.run/fal-ai/chatterbox/text-to-speech/multilingual"
+CHATTERBOX_API_CHUNK = 300
+
+
+def chatterbox_language_code(value: str) -> str:
+    """The code Chatterbox wants, from "hi", "hi-IN", "Hindi" or "hindi".
+
+    Empty when the language is not one of its 23, so a wrong setting is caught
+    here instead of coming back as English read over Hindi words.
+    """
+    text = clean(value).lower().replace("_", "-")
+    if not text:
+        return ""
+    if text in CHATTERBOX_LANGUAGES:
+        return text
+    base = text.split("-")[0]
+    if base in CHATTERBOX_LANGUAGES:
+        return base
+    for code, name in CHATTERBOX_LANGUAGES.items():
+        if name.lower() == text:
+            return code
+    return ""
+
+
+def chatterbox_language_name(code: str) -> str:
+    """The language name the hosted service wants, such as "hindi"."""
+    return CHATTERBOX_LANGUAGES.get(chatterbox_language_code(code), "english").lower()
+
+
+def chunks_for_api(text: str, limit: int = CHATTERBOX_API_CHUNK):
+    """Split words into pieces the hosted service accepts.
+
+    It takes at most 300 characters a call, so a long reply goes in pieces,
+    each ending at a sentence where one is available, and a single word longer
+    than the limit is cut rather than dropped.
+    """
+    words = clean(text)
+    if not words:
+        return []
+    pieces = []
+    current = ""
+    for sentence in re.split(r"(?<=[.!?\u0964])\s+", words):
+        if len(sentence) <= limit:
+            candidate = (current + " " + sentence).strip()
+            if len(candidate) <= limit:
+                current = candidate
+            else:
+                if current:
+                    pieces.append(current)
+                current = sentence
+            continue
+        if current:
+            pieces.append(current)
+            current = ""
+        for part in re.split(r"\s+", sentence):
+            while len(part) > limit:
+                pieces.append(part[:limit])
+                part = part[limit:]
+            candidate = (current + " " + part).strip()
+            if len(candidate) <= limit:
+                current = candidate
+            else:
+                if current:
+                    pieces.append(current)
+                current = part
+    if current:
+        pieces.append(current)
+    return [piece for piece in pieces if piece.strip()]
+
+
+def write_wav(path: str, samples, sample_rate: int) -> None:
+    """Write samples between -1 and 1 as a 16-bit mono WAV file."""
+    import array
+
+    values = samples.tolist() if hasattr(samples, "tolist") else samples
+    frames = array.array("h")
+    for value in values:
+        clipped = max(-1.0, min(1.0, float(value)))
+        frames.append(int(clipped * 32767))
+    with wave.open(path, "wb") as stream:
+        stream.setnchannels(1)
+        stream.setsampwidth(2)
+        stream.setframerate(int(sample_rate))
+        stream.writeframes(frames.tobytes())
+
+
+class ChatterboxBackend(Backend):
+    """Chatterbox Multilingual, on this computer's processor.
+
+    The package is checked without importing it, because importing torch costs
+    seconds and the settings screen builds every engine it lists. The weights,
+    about 3.2 GB, are fetched and loaded the first time a sentence is spoken:
+    the first reply after a start waits for that, later ones do not. A load
+    that fails is remembered, so a retry does not start a second download.
+    """
+
+    name = "chatterbox"
+
+    def __init__(self, rate: int = 0, volume: int = 100, model: str = "",
+                 language: str = "en", t3: str = "v3") -> None:
+        self.rate = int(rate)
+        self.volume = int(volume)
+        self.model = (model or "").strip()
+        self.language = chatterbox_language_code(language) or "en"
+        self.t3 = (t3 or "v3").strip().lower()
+        self._engine = None
+        self._failed = ""
+        self.note = ""
+        self.available = False
+        self.problem = ""
+        if not winutil.have_module("chatterbox"):
+            self.problem = ("the chatterbox-tts package is not installed. It needs PyTorch, "
+                            "runs on the processor with no GPU, and its weights are about 3.2 GB")
+            return
+        self.available = True
+
+    def _load(self):
+        if self._engine is not None:
+            return self._engine
+        if self._failed:
+            raise RuntimeError(self._failed)
+        # The weights alone are 3.2 GB and loading them needs more than that.
+        # A machine below this is killed by the system while loading, with no
+        # message at all, so it is refused here in words instead.
+        try:
+            from . import catalog
+
+            total_gb = catalog.machine_memory_gb()
+        except Exception:
+            total_gb = 0.0
+        if total_gb and total_gb < 3.5:
+            self._failed = ("this machine has " + str(total_gb) + " GB of memory, and Chatterbox "
+                            "needs about 4 GB free while it speaks. Use chatterbox-api for the "
+                            "same voice over the internet, or choose another engine")
+            raise RuntimeError(self._failed)
+        try:
+            import inspect
+
+            from chatterbox.mtl_tts import ChatterboxMultilingualTTS  # type: ignore
+
+            # The released package (0.1.7) has no t3_model argument and loads its
+            # own v2 weights; newer builds take one and can load v3. Ask the
+            # function what it accepts rather than assuming either.
+            loader = (ChatterboxMultilingualTTS.from_local if self.model
+                      else ChatterboxMultilingualTTS.from_pretrained)
+            accepts_t3 = "t3_model" in inspect.signature(loader).parameters
+            if self.model:
+                engine = (ChatterboxMultilingualTTS.from_local(
+                    self.model, "cpu", t3_model=self.t3) if accepts_t3
+                    else ChatterboxMultilingualTTS.from_local(self.model, "cpu"))
+            else:
+                engine = (ChatterboxMultilingualTTS.from_pretrained(
+                    device="cpu", t3_model=self.t3) if accepts_t3
+                    else ChatterboxMultilingualTTS.from_pretrained(device="cpu"))
+            if self.t3 and not accepts_t3:
+                self.note = ("this version of chatterbox-tts loads its own multilingual weights, "
+                             "so the t3 setting was ignored")
+        except Exception as exc:
+            self._failed = ("the Chatterbox weights could not be loaded: " + str(exc)
+                            + ". It needs PyTorch and about 3.2 GB of weights on disk")
+            raise RuntimeError(self._failed) from exc
+        self._engine = engine
+        return engine
+
+    def speak(self, text: str) -> None:
+        engine = self._load()
+        sound = engine.generate(text, language_id=self.language)
+        handle, path = tempfile.mkstemp(suffix=".wav", prefix="assistant-chatterbox-")
+        os.close(handle)
+        try:
+            write_wav(path, sound.detach().cpu().numpy().squeeze(),
+                      int(getattr(engine, "sr", 24000)))
+            play_wav(path, self.volume)
+        finally:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+
+
+class ChatterboxApiBackend(Backend):
+    """The hosted Chatterbox, for a machine that cannot run the weights.
+
+    Same model, reached over the network with a key, and paid for by the
+    character. It answers with a file to fetch, so each piece is fetched and
+    played in turn.
+    """
+
+    name = "chatterbox-api"
+
+    def __init__(self, rate: int = 0, volume: int = 100, key: str = "",
+                 language: str = "en", exaggeration: float = 0.5,
+                 cfg: float = 0.5, opener=None) -> None:
+        self.rate = int(rate)
+        self.volume = int(volume)
+        self.key = (key or "").strip()
+        self.language = chatterbox_language_code(language) or "en"
+        self.exaggeration = float(exaggeration)
+        self.cfg = float(cfg)
+        self._open = opener or urllib.request.urlopen
+        self.available = False
+        self.problem = ""
+        if not self.key:
+            self.problem = ("no Chatterbox API key is set (chatterbox_api_key). A key comes "
+                            "from https://fal.ai/dashboard/keys, and it is charged by the "
+                            "character: 0.025 dollars for 1000 characters")
+            return
+        self.available = True
+
+    def _ask(self, piece: str) -> str:
+        payload = {
+            "text": piece,
+            "voice": chatterbox_language_name(self.language),
+            "exaggeration": self.exaggeration,
+            "cfg_scale": self.cfg,
+        }
+        request = urllib.request.Request(
+            CHATTERBOX_API_URL,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Authorization": "Key " + self.key,
+                     "Content-Type": "application/json",
+                     "Accept": "application/json"},
+        )
+        try:
+            with self._open(request, timeout=90) as response:
+                body = response.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as exc:
+            if exc.code in (401, 403):
+                raise RuntimeError("the Chatterbox service refused the key") from exc
+            raise RuntimeError("the Chatterbox service answered with code "
+                               + str(exc.code)) from exc
+        except (urllib.error.URLError, OSError) as exc:
+            raise RuntimeError("nothing answered at the Chatterbox service: "
+                               + str(exc)) from exc
+        try:
+            data = json.loads(body)
+        except ValueError:
+            raise RuntimeError("the Chatterbox service answered with something unreadable")
+        audio = data.get("audio") if isinstance(data, dict) else None
+        url = audio.get("url") if isinstance(audio, dict) else ""
+        if not url:
+            raise RuntimeError("the Chatterbox service answered without a sound file")
+        return str(url)
+
+    def _fetch(self, url: str) -> str:
+        handle, path = tempfile.mkstemp(suffix=".wav", prefix="assistant-chatterbox-api-")
+        os.close(handle)
+        try:
+            with self._open(url, timeout=90) as response, open(path, "wb") as stream:
+                stream.write(response.read())
+        except Exception as exc:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+            raise RuntimeError("the sound file could not be fetched: " + str(exc)) from exc
+        return path
+
+    def speak(self, text: str) -> None:
+        pieces = chunks_for_api(text)
+        if not pieces:
+            return
+        for piece in pieces:
+            path = self._fetch(self._ask(piece))
+            try:
+                play_wav(path, self.volume)
+            finally:
+                try:
+                    os.unlink(path)
+                except OSError:
+                    pass
+
+
 def play_wav(path: str, volume: int = 100) -> None:
     """Play a WAV file on this machine and wait for it to finish."""
     if winutil.is_windows():
@@ -772,7 +1065,14 @@ BACKENDS = (
     "melotts",
     "styletts2",
     "parler",
+    "chatterbox",
+    "chatterbox-api",
 )
+
+#: Engines that are listed and can be chosen by name, but are never picked
+#: automatically: they are large or paid, so they run only when someone chooses
+#: one. Automatic choice keeps working exactly as it did before they existed.
+OPT_IN_BACKENDS = frozenset({"chatterbox", "chatterbox-api"})
 
 
 def _build_backend(name: str, rate: int, volume: int, voice: str,
@@ -782,7 +1082,9 @@ def _build_backend(name: str, rate: int, volume: int, voice: str,
                    qwen_tts_key: str = "", qwen_tts_model: str = "",
                    cosyvoice_model: str = "", melotts_language: str = "EN",
                    styletts2_model: str = "", styletts2_sample: str = "",
-                   parler_model: str = "", parler_description: str = "") -> Optional[Backend]:
+                   parler_model: str = "", parler_description: str = "",
+                   chatterbox_model: str = "", chatterbox_language: str = "en",
+                   chatterbox_t3: str = "v3", chatterbox_api_key: str = "") -> Optional[Backend]:
     if name == "piper":
         return piper_backend(piper_binary, piper_model, rate, volume)
     if name == "coqui":
@@ -801,6 +1103,11 @@ def _build_backend(name: str, rate: int, volume: int, voice: str,
         return StyleTTS2Backend(rate, volume, styletts2_model, styletts2_sample)
     if name == "parler":
         return ParlerTTSBackend(rate, volume, parler_model, parler_description)
+    if name == "chatterbox":
+        return ChatterboxBackend(rate, volume, chatterbox_model, chatterbox_language,
+                                 chatterbox_t3)
+    if name == "chatterbox-api":
+        return ChatterboxApiBackend(rate, volume, chatterbox_api_key, chatterbox_language)
     if name == "pico2wave":
         return PicoBackend(rate, volume, voice)
     if name == "flite":
@@ -841,16 +1148,23 @@ def detect_backend(rate: int = 0, volume: int = 100, voice: str = "",
                    preferred: str = "", kokoro_model: str = "",
                    kokoro_voices: str = "", piper_binary: str = "",
                    piper_model: str = "", coqui_model: str = "",
-                   f5tts_model: str = "") -> Backend:
+                   f5tts_model: str = "", chatterbox_model: str = "",
+                   chatterbox_language: str = "en", chatterbox_t3: str = "v3",
+                   chatterbox_api_key: str = "") -> Backend:
     """Pick the voice to use, trying the chosen one first."""
     order = list(BACKENDS)
     if preferred in order:
         order.remove(preferred)
         order.insert(0, preferred)
     for name in order:
+        if name in OPT_IN_BACKENDS and name != preferred:
+            continue
         backend = _build_backend(name, rate, volume, voice, kokoro_model,
                                  kokoro_voices, piper_binary, piper_model, coqui_model,
-                                 f5tts_model)
+                                 f5tts_model, chatterbox_model=chatterbox_model,
+                                 chatterbox_language=chatterbox_language,
+                                 chatterbox_t3=chatterbox_t3,
+                                 chatterbox_api_key=chatterbox_api_key)
         if backend is not None and backend.available:
             return backend
     return NullBackend()
@@ -1002,13 +1316,18 @@ def list_voices() -> List[str]:
 def describe_backends(rate: int = 0, volume: int = 100, voice: str = "",
                       kokoro_model: str = "", kokoro_voices: str = "",
                       piper_binary: str = "", piper_model: str = "",
-                      coqui_model: str = "", f5tts_model: str = "") -> List[Tuple[str, bool, str]]:
+                      coqui_model: str = "", f5tts_model: str = "",
+                      chatterbox_model: str = "", chatterbox_language: str = "en",
+                      chatterbox_t3: str = "v3", chatterbox_api_key: str = "") -> List[Tuple[str, bool, str]]:
     """(name, available, reason) for every voice engine, for the settings screen."""
     rows: List[Tuple[str, bool, str]] = []
     for name in BACKENDS:
         backend = _build_backend(name, rate, volume, voice, kokoro_model,
                                  kokoro_voices, piper_binary, piper_model, coqui_model,
-                                 f5tts_model)
+                                 f5tts_model, chatterbox_model=chatterbox_model,
+                                 chatterbox_language=chatterbox_language,
+                                 chatterbox_t3=chatterbox_t3,
+                                 chatterbox_api_key=chatterbox_api_key)
         if backend is None:
             rows.append((name, False, "unknown engine"))
             continue
@@ -1063,10 +1382,13 @@ class Speaker:
                  preferred: str = "", kokoro_model: str = "",
                  kokoro_voices: str = "", piper_binary: str = "",
                  piper_model: str = "", coqui_model: str = "",
-                 f5tts_model: str = "") -> None:
+                 f5tts_model: str = "", chatterbox_model: str = "",
+                 chatterbox_language: str = "en", chatterbox_t3: str = "v3",
+                 chatterbox_api_key: str = "") -> None:
         self.backend = backend if backend is not None else detect_backend(
             rate, volume, voice, preferred, kokoro_model, kokoro_voices,
             piper_binary, piper_model, coqui_model, f5tts_model,
+            chatterbox_model, chatterbox_language, chatterbox_t3, chatterbox_api_key,
         )
         self.enabled = bool(enabled) and self.backend.available
         self._queue: "queue.Queue[Optional[str]]" = queue.Queue()

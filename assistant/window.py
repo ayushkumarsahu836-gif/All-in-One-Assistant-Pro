@@ -1573,6 +1573,10 @@ if AVAILABLE:
             piper_model=str(config.get("piper_model") or ""),
             coqui_model=str(config.get("coqui_model") or ""),
             f5tts_model=str(config.get("f5tts_model") or ""),
+            chatterbox_model=str(config.get("chatterbox_model") or ""),
+            chatterbox_language=str(config.get("chatterbox_language") or "en"),
+            chatterbox_t3=str(config.get("chatterbox_t3") or "v3"),
+            chatterbox_api_key=str(config.get("chatterbox_api_key") or ""),
         )
         context = Context(
             config=config,

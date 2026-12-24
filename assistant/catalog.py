@@ -64,6 +64,10 @@ DEPENDENCIES = {
     "parler": ("the parler-tts package, which fetches its model through transformers on first use", "about 6 GB", "about 3 GB"),
     "f5tts": ("the f5-tts package from https://github.com/SWivid/F5-TTS, which also needs PyTorch and its weights",
               "about 4 GB", "about 2 GB per model"),
+    "chatterbox": ("the chatterbox-tts package, which brings PyTorch, and about 3.2 GB of weights it fetches on first use",
+                   "about 2 to 4 GB while it speaks", "about 3.2 GB of weights, and about 1.5 GB for PyTorch"),
+    "chatterbox-api": ("nothing to install: a key from https://fal.ai/dashboard/keys, set as chatterbox_api_key",
+                       "none here", "none: 0.025 dollars per 1000 characters"),
     "pyttsx3": ("the pyttsx3 package", "under 100 MB", "under 10 MB"),
     "espeak-ng": ("the espeak-ng package from your system", "under 100 MB", "about 20 MB"),
     "espeak": ("the espeak package from your system", "under 100 MB", "about 15 MB"),
@@ -707,6 +711,8 @@ SPEECH_LINES = {
     "say": "the voice built into macOS",
     "coqui": "Coqui TTS, the open source Python text-to-speech library, from a model you name",
     "f5tts": "F5-TTS, an MIT licensed open speech model from https://github.com/SWivid/F5-TTS",
+    "chatterbox": "Chatterbox Multilingual, Resemble AI's MIT licensed voice model, 23 languages including Hindi",
+    "chatterbox-api": "the same Chatterbox Multilingual, over the internet with a fal.ai key, for a machine that cannot run it",
     "qwen-tts": "Qwen's own voice at Alibaba, which needs a key of your own and runs on a small laptop",
     "cosyvoice": "CosyVoice, Alibaba's open voice model, which runs here once its package and weights are installed",
     "bark": "Bark, the open model that laughs and pauses; slow without a GPU",
@@ -819,17 +825,22 @@ LANGUAGES = {
     "festival": "English mainly, with other voices available",
     "mimic3": "several, through its voices",
     "f5tts": "English and Chinese in the released models",
+    "chatterbox": "23 languages, Hindi among them, with voice cloning from a short sample",
+    "chatterbox-api": "the same 23 languages, over the internet with a fal.ai key",
 }
 
 
 def speech_rows(rate: int = 0, volume: int = 100, voice: str = "",
                 kokoro_model: str = "", kokoro_voices: str = "",
                 piper_binary: str = "", piper_model: str = "",
-                coqui_model: str = "", f5tts_model: str = "") -> List[Tuple[str, bool, str, str]]:
+                coqui_model: str = "", f5tts_model: str = "",
+                chatterbox_model: str = "", chatterbox_language: str = "en",
+                chatterbox_t3: str = "v3", chatterbox_api_key: str = "") -> List[Tuple[str, bool, str, str]]:
     """(engine, ready, what it is for, why not) for every voice engine here."""
     rows = speech.describe_backends(rate, volume, voice, kokoro_model,
                                     kokoro_voices, piper_binary, piper_model, coqui_model,
-                                    f5tts_model)
+                                    f5tts_model, chatterbox_model, chatterbox_language,
+                                    chatterbox_t3, chatterbox_api_key)
     return [(name, bool(ready), SPEECH_LINES.get(name, "a voice engine"),
              "" if ready else reason) for name, ready, reason in rows]
 
@@ -922,6 +933,10 @@ def report(config, timeout: float = ai.MODELS_TIMEOUT) -> str:
         piper_model=str(config.get("piper_model") or ""),
         coqui_model=str(config.get("coqui_model") or ""),
         f5tts_model=str(config.get("f5tts_model") or ""),
+        chatterbox_model=str(config.get("chatterbox_model") or ""),
+        chatterbox_language=str(config.get("chatterbox_language") or "en"),
+        chatterbox_t3=str(config.get("chatterbox_t3") or "v3"),
+        chatterbox_api_key=str(config.get("chatterbox_api_key") or ""),
     ):
         if ready:
             lines.append("  " + name + " - " + note + " Languages: " + LANGUAGES.get(name, "unknown")

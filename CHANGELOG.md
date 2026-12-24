@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Chatterbox Multilingual, Resemble AI's MIT licensed voice model, as two more
+  engines in the list. `chatterbox` runs it on this computer from about 3.2 GB
+  of weights, fetched on the first sentence, in 23 languages including Hindi.
+  `chatterbox-api` reaches the same model at fal.ai with a key, at 0.025 dollars
+  per 1000 characters, for a machine that cannot run the weights; a reply over
+  300 characters is split into pieces the service accepts.
+- Both are opt-in: they are listed and can be chosen by name, but automatic
+  choice skips them, because one is large and the other is paid.
+- A memory guard: below 3.5 GB of memory the local engine refuses in words and
+  points at the hosted one, instead of being killed by the system while loading.
+
+### Not tested
+
+- The local engine has not produced a sound yet: this build machine has 1.9 GB
+  of memory, and the model is killed while loading. The download (3.21 GB), the
+  engine's availability, the language codes and the refusal were all exercised;
+  the synthesis itself was not.
+- The hosted engine was exercised against a local stand-in for the service, not
+  against fal itself, and no key was used.
+
 All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.

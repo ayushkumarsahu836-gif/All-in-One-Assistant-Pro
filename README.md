@@ -948,7 +948,7 @@ test checks that code which would create a file does not create one.
 
 ## Voice engines
 
-Twenty-one engines can speak, and every extra one is optional: nothing is
+Twenty-three engines can speak, and every extra one is optional: nothing is
 downloaded by the assistant, and an engine that is not installed says so and the
 assistant falls back to the next one. Coqui TTS (the open source Python
 library), F5-TTS (MIT, from https://github.com/SWivid/F5-TTS), Piper, pico2wave,
@@ -971,6 +971,17 @@ your own and therefore works on a small laptop, CosyVoice, Alibaba's open model,
 and Bark, MeloTTS, StyleTTS2 and Parler-TTS, which speak here once their
 packages and weights are installed. Each of those says on its line what it needs
 and how big it is, and none of them downloads anything by itself.
+
+Chatterbox Multilingual is the newest, Resemble AI's MIT licensed model in 23
+languages including Hindi, and it comes in two forms, both in the engine list.
+`chatterbox` runs it on this computer: about 3.2 GB of weights, fetched on the
+first sentence, plus PyTorch, and about 4 GB of memory while it speaks.
+`chatterbox-api` reaches the same model over the internet with a fal.ai key at
+0.025 dollars per 1000 characters, for a machine that cannot run the weights.
+Neither is ever chosen automatically, because one is large and the other costs
+money: automatic choice skips them, and they run only when `speech_backend`
+names one. On a machine with less than 3.5 GB of memory the local one refuses in
+words, and says to use the hosted one, instead of being killed while it loads.
 
 The last five are programs that are already on the machine: nothing is
 downloaded and nothing is installed. If a program is not there, that engine
@@ -998,6 +1009,8 @@ them today. Nothing is downloaded and no weights are in this project.
 | Bark | many, including Hindi | yes, once its package and weights are installed |
 | StyleTTS2 | English mainly | yes, once its folder and a reference voice are set |
 | MeloTTS | English, Spanish, French, Chinese, Japanese, Korean | yes, once its package and weights are installed |
+| Chatterbox Multilingual | 23 languages, Hindi among them | yes, once its package and weights are installed, on a machine with about 4 GB to spare |
+| Chatterbox, hosted | the same 23 languages | yes, with a fal.ai key and nothing installed |
 | Parler-TTS | English mainly | yes, once its package is installed |
 | Microsoft Hemant and Kalpana | Hindi | yes, through the Windows voice |
 | Microsoft David, Zira, Mark | English and the languages Windows adds | yes, through the Windows voice |
@@ -1025,6 +1038,10 @@ is spoken, not printed and left silent.
 
 The Piper engine needs two paths in the settings file, `piper_binary` and
 `piper_model`, and the Kokoro engine needs `kokoro_model` and `kokoro_voices`.
+Chatterbox needs `chatterbox_language`, a code or a name such as `hi` or
+`hindi`, and `chatterbox_api_key` for the hosted form; `chatterbox_model` points
+at weights already downloaded, and `chatterbox_t3` asks for v3 or v2 where the
+installed package offers a choice.
 No model weights are included in this project and nothing is fetched for you.
 On the machine this was written on, none of the five program-based engines
 except the fake ones used in the tests was installed, so what is proven is that

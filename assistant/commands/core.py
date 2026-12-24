@@ -223,7 +223,7 @@ def cmd_version(ctx, args):
 #: Settings whose value is a key or a token. The listing says whether one is set
 #: and never reads it out: this program speaks its answers aloud, and a key read
 #: aloud is a key given away.
-SECRET_SETTINGS = ("ai_key", "openclo_token", "openclaw_hosted_key", "stt_api_key",
+SECRET_SETTINGS = ("chatterbox_api_key", "ai_key", "openclo_token", "openclaw_hosted_key", "stt_api_key",
                    "qwen_tts_key")
 
 
@@ -241,7 +241,7 @@ SETTING_HELP = {
     "speech_voice": "The name of the voice to use. Empty means the Windows default.",
     "speech_rate": "Voice speed from minus 10 to 10. Restart to apply.",
     "speech_volume": "Voice volume from 0 to 100. Restart to apply.",
-    "speech_backend": "Which voice engine to use: windows-sapi, windows-powershell, pyttsx3, kokoro, coqui, piper, pico2wave, espeak-ng, espeak, spd-say, say, flite, festival or mimic3. Empty means automatic.",
+    "speech_backend": "Which voice engine to use: windows-sapi, windows-powershell, pyttsx3, kokoro, coqui, piper, pico2wave, espeak-ng, espeak, spd-say, say, flite, festival, mimic3, chatterbox or chatterbox-api. Empty means automatic.",
     "kokoro_model": "Path to the Kokoro model file, if you installed Kokoro. Empty until then.",
     "kokoro_voices": "Path to the Kokoro voices file, if you installed Kokoro. Empty until then.",
     "piper_binary": "The Piper program, if you installed Piper. Empty until then.",
@@ -281,6 +281,10 @@ SETTING_HELP = {
     "melotts_language": "Which language MeloTTS speaks: EN, ES, FR, ZH, JP or KR. EN by default.",
     "styletts2_model": "The folder holding a StyleTTS2 model, if you installed one. Empty until then.",
     "styletts2_sample": "The voice sample file StyleTTS2 copies, if you use it. Empty means the voice it comes with.",
+    "chatterbox_model": "A folder holding Chatterbox weights already downloaded. Empty means it fetches about 3.2 GB the first time it speaks.",
+    "chatterbox_language": "The language Chatterbox speaks, as a code or a name such as hi or hindi. en by default.",
+    "chatterbox_t3": "Which Chatterbox multilingual model to ask for: v3 or v2. Empty means whatever the installed package ships, which is v2 in chatterbox-tts 0.1.7.",
+    "chatterbox_api_key": "The key for the hosted Chatterbox at fal.ai. Kept in the settings file and shown masked.",
     "parler_model": "The Parler-TTS model name, if you installed that package. parler-tts/parler-tts-mini-v1 by default.",
     "parler_description": "How Parler-TTS should sound, in plain words, such as a clear, calm voice at a normal pace.",
     "allow_model_commands": "Let a model run the assistant's safe read-and-add commands, such as time, battery, disk, note add, timer, app, folder and find. It can never reach anything that deletes, changes a setting or shuts down.",

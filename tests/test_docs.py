@@ -73,7 +73,7 @@ class ShortcutReachabilityTests(unittest.TestCase):
 
 class CountClaimTests(unittest.TestCase):
     def test_the_voice_engine_claim_matches_the_code(self):
-        self.assertEqual(len(catalog.SPEECH_LINES), 21)
+        self.assertEqual(len(catalog.SPEECH_LINES), 23)
         self.assertIn("twenty-one engines", readme())
 
     def test_the_provider_claim_matches_the_code(self):

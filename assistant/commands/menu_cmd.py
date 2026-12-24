@@ -174,6 +174,10 @@ def _choose_engine(ctx) -> str:
         piper_model=str(ctx.config.get("piper_model") or ""),
         coqui_model=str(ctx.config.get("coqui_model") or ""),
         f5tts_model=str(ctx.config.get("f5tts_model") or ""),
+        chatterbox_model=str(ctx.config.get("chatterbox_model") or ""),
+        chatterbox_language=str(ctx.config.get("chatterbox_language") or "en"),
+        chatterbox_t3=str(ctx.config.get("chatterbox_t3") or "v3"),
+        chatterbox_api_key=str(ctx.config.get("chatterbox_api_key") or ""),
     )
     lines = ["Voice engines. Type the number you want, or 0 for automatic."]
     for index, (name, available, reason) in enumerate(rows, start=1):
@@ -466,6 +470,10 @@ def cmd_voices(ctx, args):
         piper_model=str(ctx.config.get("piper_model") or ""),
         coqui_model=str(ctx.config.get("coqui_model") or ""),
         f5tts_model=str(ctx.config.get("f5tts_model") or ""),
+        chatterbox_model=str(ctx.config.get("chatterbox_model") or ""),
+        chatterbox_language=str(ctx.config.get("chatterbox_language") or "en"),
+        chatterbox_t3=str(ctx.config.get("chatterbox_t3") or "v3"),
+        chatterbox_api_key=str(ctx.config.get("chatterbox_api_key") or ""),
     )
     lines = ["Voice engines on this machine:"]
     for name, available, reason in rows:
