@@ -4,6 +4,22 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.6.18 - 2026-12-24
+
+### Added
+
+- The credential scrubber from the Freefall project, used as it is under its MIT
+  licence: a provider sometimes echoes the request back, key and all, and that
+  text is now cleaned before it is shown or written down. The licence text and a
+  notice of exactly what was taken travel inside every build, and `licence third`
+  shows them.
+- `plan` is now given the program's own command list, so a model that would
+  otherwise invent "check disk space" answers with `disk`. A plan with a name
+  that is not a command is sent back once, with the reason, and never mapped onto
+  a command by guesswork. A plan may also chain the screen commands - numbers,
+  then click, then press - so one instruction can do something on the screen
+  itself, not only call the program's own functions.
+
 ## 6.6.17 - 2026-12-24
 
 ### Added

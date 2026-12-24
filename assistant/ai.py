@@ -18,7 +18,8 @@ all of them:
 
 The key is kept in the settings file, is never written to the log, and is
 masked wherever it is shown. Nothing here uses anything outside the standard
-library.
+library, apart from one MIT-licensed module from the Freefall project that
+scrubs credentials out of a provider's own words (third_party/freefall).
 """
 from __future__ import annotations
 
@@ -26,6 +27,8 @@ import json
 import urllib.error
 import urllib.request
 from typing import Any, Dict, List, Optional
+
+from .thirdparty import freefall_redact
 
 GITHUB_BASE = "https://models.github.ai/inference"
 OPENROUTER_BASE = "https://openrouter.ai/api/v1"
@@ -223,7 +226,9 @@ def _request(url: str, payload: Optional[Dict[str, Any]] = None, timeout: float 
             detail = ""
         message = "the provider answered with code " + str(exc.code)
         if detail:
-            message += ": " + detail
+            # A provider sometimes echoes the request back, key and all, so the
+            # text is scrubbed before it is shown or written down.
+            message += ": " + freefall_redact.redact(detail, [key] if key else [])
         raise AIError(message) from exc
     except (urllib.error.URLError, OSError):
         raise AIError("nothing answered at " + url) from None

@@ -836,13 +836,12 @@ def cmd_plan(ctx, args):
         return fail("What should I do? For example: plan open chrome and tell me the weather")
     if not getattr(ctx, "ask", None):
         return fail("A plan needs an answer from you before it runs, and this copy cannot ask.")
-    try:
-        answer = ai.ask(planner.INSTRUCTIONS + "\n\nThe instruction: " + instruction,
-                        ctx.config)
-    except ai.AIError as exc:
-        return fail("I could not plan that: " + str(exc) + ". Nothing was done.")
-    plan = planner.parse_answer(answer, instruction)
-    problems = list(plan.problems) + planner.check(plan, registry)
+    plan = planner.make_plan(
+        instruction, lambda question: ai.ask(question, ctx.config), registry)
+    problems = list(plan.problems)
+    if problems and problems[0].startswith("the model could not be asked"):
+        return fail("I could not plan that: "
+                    + problems[0].split(": ", 1)[-1] + ". Nothing was done.")
     if problems:
         return fail("I cannot run that plan:\n  " + "\n  ".join(problems)
                     + "\nNothing was done.")

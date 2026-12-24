@@ -12,10 +12,10 @@ Three rules, in the order they matter:
 * a stop is checked between steps, never in the middle of one, so a stop cannot
   leave half an action done.
 
-This is our own work. The shape of it - a bounded list of steps, a gate before
-it runs, a check between steps - follows what the open-source Freefall project
-does, and the README credits that project for the design. No code is taken from
-it.
+This is our own work, apart from one MIT-licensed module from the Freefall
+project that keeps keys out of error text (third_party/freefall). The shape of
+the runner - a bounded list of steps, a gate before it runs, a check between
+steps - follows what Freefall does, and the README credits that project.
 """
 from __future__ import annotations
 
@@ -42,6 +42,50 @@ INSTRUCTIONS = (
     "Answer with JSON only, of the form {\"steps\": [\"command one\", \"command two\"], "
     "\"why\": \"one short sentence\"}."
 )
+
+#: Commands that may never be a step, whatever the model says: they end the
+#: session, restart the machine, or delete something. A plan is a sequence of
+#: ordinary actions, not a way to do those without asking.
+NEVER_A_STEP = frozenset({
+    "exit", "quit", "shutdown", "restart", "sleep", "lock", "delete", "install",
+    "uninstall", "settings", "apikey", "pull", "download", "setup", "update",
+    "propose", "skills", "openclo",
+})
+
+#: How many commands are named to the model. The whole list fits, and a model
+#: that is not told what exists invents names like "get current time".
+MAX_LISTED = 200
+
+
+def instructions_for(registry) -> str:
+    """The instructions, with the real command list, so nothing is invented.
+
+    The list is the app's own: a model cannot plan with a command that is not
+    there, and telling it every command is what makes one instruction into
+    several real steps instead of several guesses.
+    """
+    lines = []
+    if registry is not None:
+        try:
+            commands = registry.all()
+        except Exception:
+            commands = []
+        for command in commands:
+            name = getattr(command, "name", "")
+            if not name or name in NEVER_A_STEP:
+                continue
+            summary = " ".join(str(getattr(command, "summary", "") or "").split())
+            lines.append("- " + name + (": " + summary if summary else ""))
+            if len(lines) >= MAX_LISTED:
+                break
+    if not lines:
+        return INSTRUCTIONS
+    return (INSTRUCTIONS + "\n\nThe commands that exist, and nothing else may be used:\n"
+            + "\n".join(lines)
+            + "\n\nFor something that has to be done on the screen itself, use the screen "
+              "commands in the order they must happen: numbers first to number what is on "
+              "screen, then click by number, then press keys or type. Those steps only work "
+              "on a machine that can show a window, and they run after the plan is agreed.")
 
 
 @dataclass(frozen=True)
@@ -139,15 +183,38 @@ def run(plan: Plan, run_line: Callable[[str], object],
     return True, "Done, " + str(total) + " steps:\n" + "\n".join(done)
 
 
-def make_plan(instruction: str, ask_model: Callable[[str], str], registry) -> Plan:
-    """Ask the model for a plan, then check every step against the app itself."""
+def make_plan(instruction: str, ask_model: Callable[[str], str], registry,
+              attempts: int = 2) -> Plan:
+    """Ask the model for a plan, check every step, and say plainly what was wrong.
+
+    A model that is not told what exists invents names like "check disk space".
+    So a plan whose steps are not commands is sent back once, with the words it
+    used and the command list, and the second answer is the one that counts.
+    Nothing is ever mapped onto a command by guesswork: a step either is a
+    command this program has, or it is not run.
+    """
     instruction = (instruction or "").strip()
     if not instruction:
         return Plan("", (), problems=("there was nothing to plan",))
-    try:
-        answer = ask_model(INSTRUCTIONS + "\n\nThe instruction: " + instruction)
-    except Exception as exc:
-        return Plan(instruction, (), problems=("the model could not be asked: " + str(exc),))
-    plan = parse_answer(answer, instruction)
-    problems = list(plan.problems) + check(plan, registry)
-    return Plan(instruction, plan.steps, plan.why, tuple(problems))
+    rules = instructions_for(registry)
+    question = rules + "\n\nThe instruction: " + instruction
+    plan = Plan(instruction, (), problems=("the model was not asked",))
+    for attempt in range(max(1, attempts)):
+        try:
+            answer = ask_model(question)
+        except Exception as exc:
+            return Plan(instruction, (), problems=("the model could not be asked: " + str(exc),))
+        plan = parse_answer(answer, instruction)
+        problems = list(plan.problems) + check(plan, registry)
+        if not problems:
+            return Plan(instruction, plan.steps, plan.why, ())
+        plan = Plan(instruction, plan.steps, plan.why, tuple(problems))
+        if attempt + 1 >= max(1, attempts):
+            break
+        question = (rules + "\n\nThe instruction: " + instruction
+                    + "\n\nYou answered with these steps: " + repr(list(plan.steps))
+                    + "\nThese are the problems: " + "; ".join(problems)
+                    + "\nAnswer again with steps that are commands from the list above, "
+                      "each written as the command and its words, for example: disk. "
+                      "JSON only.")
+    return plan

@@ -132,7 +132,7 @@ Generated from the code with `python tools/make_command_list.py`.
   Also: `commands`, `?`
 
 - `licence`
-  Shows the licence this program is released under, and where the full text is.
+  Shows the licence this program is released under. licence third shows the notices for the one module taken from another project.
   Also: `license`
 
 - `phrases`

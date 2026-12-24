@@ -586,12 +586,21 @@ def cmd_feedback(ctx, args):
 
 @registry.command(
     "licence",
-    "Shows the licence this program is released under, and where the full text is.",
+    "Shows the licence this program is released under. licence third shows the "
+    "notices for the one module taken from another project.",
     "licence",
     category="help",
     aliases=("license",),
 )
 def cmd_licence(ctx, args):
+    wanted = " ".join(args).strip().lower()
+    if wanted in {"third", "third party", "third-party", "other", "notices"}:
+        notices = _document("THIRD-PARTY-NOTICES")
+        if notices:
+            ctx.emit(notices)
+            return ok("The third-party notices are on the screen. The one module taken "
+                      "from another project is Freefall's, under the MIT licence.")
+        return ok("Nothing here comes from another project.")
     text = _document("LICENSE")
     if text:
         ctx.emit(text)

@@ -70,11 +70,20 @@ refused, and the reason is said plainly.
 
 The safety gate that decides what a step may do, and the idea of recording a task
 as a bounded list of steps, are modelled on the open-source
-[Freefall](https://github.com/walidboulanouar/freefall) project (MIT), which is
-credited here for that design. None of its code is used.
+[Freefall](https://github.com/walidboulanouar/freefall) project, which is
+credited here for that design.
+
+One module from that project is used as it is: its credential scrubber, which
+takes keys, tokens and passwords out of a provider's own error text before the
+program shows or writes it down. Freefall is MIT licensed, its licence text
+travels inside every build, and `licence third` shows the notice. What was taken
+and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
+- **6.6.18** uses Freefall's MIT-licensed credential scrubber, with its licence
+  inside every build, and gives `plan` the real command list so a step is never an
+  invented name.
 - **6.6.17** adds `plan`, which turns one instruction into a short list of steps
   and runs it after showing what it will do; it makes the update check say plainly
   whether there is an update, names the version when there is one, shows real
@@ -1213,7 +1222,7 @@ always printed.
   Also: `commands`, `?`
 
 - `licence`
-  Shows the licence this program is released under, and where the full text is.
+  Shows the licence this program is released under. licence third shows the notices for the one module taken from another project.
   Also: `license`
 
 - `phrases`
