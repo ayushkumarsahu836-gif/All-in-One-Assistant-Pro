@@ -210,6 +210,100 @@ class WindowTests(unittest.TestCase):
             dialog.focusNextChild()
             self.assertIs(dialog.focusWidget(), dialog.privacy_button)
 
+    def test_nothing_is_spoken_while_the_microphone_is_open(self):
+        # The rule, in one place: while the microphone is open the voice says
+        # nothing at all, and the words still appear on the screen.
+        spoken = []
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            context.speaker.say = spoken.append
+            win._mic_open = True
+            win.say("This must not be heard.")
+            win._mic_open = False
+            win.say("This may be heard.")
+            text = win.answers.toPlainText()
+        self.assertEqual(spoken, ["This may be heard."])
+        self.assertIn("This must not be heard.", text)
+
+    def test_a_phrase_that_did_not_come_through_is_not_spoken_while_listening(self):
+        # "I do not hear that", said while he is speaking, is the defect he
+        # reported twice. It is now written, never spoken.
+        spoken = []
+        failed = mock.Mock(ok=False, level=0, text="", error="", describe=lambda: "")
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            context.speaker.say = spoken.append
+            win._listening = True
+            win.handle_audio(failed)
+            text = win.answers.toPlainText()
+        self.assertEqual(spoken, [])
+        self.assertIn("did not come through", text)
+
+    def test_starting_to_listen_says_nothing_aloud(self):
+        spoken = []
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            context.speaker.say = spoken.append
+            with mock.patch.object(window.hearing, "hear", side_effect=KeyboardInterrupt), \
+                 mock.patch.object(window.listening, "available", return_value=True):
+                win.start_listening()
+                win.stop_listening()
+        self.assertEqual(spoken, [])
+
+    def test_stopping_the_microphone_says_nothing_aloud(self):
+        spoken = []
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            context.speaker.say = spoken.append
+            win._listening = True
+            win.stop_listening()
+        self.assertEqual(spoken, [])
+        self.assertIn("microphone is closed", win.answers.toPlainText())
+
+    def test_the_order_is_hear_then_convert_then_act_with_silence_between(self):
+        # The sequence he asked for, proved by the order of events: the
+        # microphone opens, the phrase is converted, the command runs, and
+        # nothing is spoken until the microphone is closed.
+        events = []
+        spoken = []
+
+        def hear(config):
+            events.append("hear starts")
+            self.assertTrue(win._mic_open)
+            events.append("hear ends")
+            return mock.Mock(ok=True, level=40, text="time", unsure=False, error="",
+                             describe=lambda: "I heard: time")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            context.speaker.say = lambda line: (spoken.append(line), events.append("spoken"))
+            win._answering = __import__("threading").Event()
+            win.run_command = lambda words: events.append("ran " + words)
+            with mock.patch.object(window.hearing, "hear", side_effect=hear):
+                win._listening = True
+                stop = __import__("threading").Event()
+                win._stop_listening = stop
+
+                def loop_once():
+                    # One turn of the listening loop, as the thread runs it.
+                    if win._answering is not None:
+                        win._answering.wait(1.0)
+                    win._mic_open = True
+                    try:
+                        result = window.hearing.hear(win.context.config)
+                    finally:
+                        win._mic_open = False
+                    win.audio.emit(result)
+
+                loop_once()
+                app.processEvents()
+                stop.set()
+        self.assertIn("hear starts", events)
+        self.assertLess(events.index("hear ends"), events.index("ran time"))
+        # Nothing was spoken before the command ran.
+        before = events[:events.index("ran time")]
+        self.assertNotIn("spoken", before)
+
 
 @needs_window
 class ListeningInTheWindowTests(unittest.TestCase):
@@ -279,7 +373,10 @@ class ListeningInTheWindowTests(unittest.TestCase):
         self.assertIn("microphone is open", joined)
         self.assertIn("microphone is closed", joined)
         self.assertIn("Windows speech recognition", joined)
-        self.assertIn("silent for a long time", joined)
+        # A long silence is written, not spoken: he is the one being listened
+        # to, and a line about the silence would talk over him.
+        self.assertNotIn("silent for a long time", joined)
+        self.assertIn("silent for a long time", win.answers.toPlainText())
 
     def test_the_microphone_can_be_switched_off_from_the_settings(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -690,11 +787,12 @@ class CloseAndDictateTests(unittest.TestCase):
                                              confidence=0.9, level=50))
             win.run_typed_command()
             self.assertEqual(ran, ["read the time"])
-            # One short word invites the next turn. The invitation is not a
-            # sentence any more, and his words are not read back to him: the
-            # window shows them, and only an unsure phrase is spoken.
-            self.assertIn("Listening.", spoken)
-            self.assertNotIn("I heard: read the time", spoken)
+            # Nothing at all is said between turns now: no "Listening.", no
+            # reading his words back. The microphone reopens in silence, which
+            # is what he asked for twice.
+            self.assertEqual(spoken, [])
+            self.assertNotIn("I heard: read the time", win.answers.toPlainText()
+                             .replace("I heard: read the time", ""))
 
     def test_a_doubtful_phrase_is_sent_only_after_one_warning(self):
         from assistant import hearing

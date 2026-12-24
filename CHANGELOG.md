@@ -4,6 +4,30 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.6.19 - 2026-12-24
+
+### Fixed
+
+- A program that is installed is now found even when the PATH has never heard of
+  it. Word is the case he caught: Office installs itself into its own folder and
+  registers with Windows, and puts nothing on the PATH, so the old check looked,
+  found nothing, and said Word was not installed. The name is now resolved the
+  way Windows resolves it - an exact path, then the PATH, then the list Windows
+  keeps of installed programs, then the Start Menu shortcut he would click, then
+  the folder the program installs to - and a name that is not on the fixed list
+  is looked for too, because that list can only ever be a guess. `apps` says
+  which of the names are really on this machine. When a program genuinely cannot
+  be found, the answer names it and says where it looked, instead of claiming it
+  is not installed.
+- Nothing is spoken at all while the microphone is open. Not a greeting, not a
+  status line, not "I do not hear that", not "Listening." between turns: the
+  words go to the screen, the microphone closes as soon as the phrase has been
+  converted, and only then does the command run and the answer speak. It is one
+  rule in one place, so every line - including the ones added later - obeys it.
+- The same words arriving again within three seconds are run once. That is how
+  one "open Word" became Word, Word, Word: the microphone caught the assistant's
+  own voice, or the same capture arrived twice, and the phrase ran again.
+
 ## 6.6.18 - 2026-12-24
 
 ### Added

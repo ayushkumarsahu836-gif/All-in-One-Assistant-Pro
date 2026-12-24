@@ -95,6 +95,8 @@ class OpenFileExplorerTests(unittest.TestCase):
 
     def test_explorer_is_started_as_a_program_not_a_document(self):
         with mock.patch("assistant.winutil.is_windows", return_value=True), \
+             mock.patch("assistant.winutil.find_program",
+                        side_effect=lambda n: "explorer.exe" if "explorer" in n.lower() else ""), \
              mock.patch("assistant.winutil.start_process",
                         return_value=(True, "Started explorer.exe")) as started, \
              mock.patch("os.startfile", create=True) as document:

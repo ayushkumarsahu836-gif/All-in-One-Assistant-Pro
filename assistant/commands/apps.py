@@ -34,34 +34,64 @@ KNOWN_APPS = {
 
 
 def open_app(name: str):
-    """Start a program by name. Returns (worked, message)."""
-    key = (name or "").strip().lower()
+    """Start a program by name. Returns (worked, message).
+
+    A program that is installed is not necessarily a program the PATH knows:
+    Office installs itself into its own folder and registers with Windows, not
+    with the PATH. So the name is resolved properly first (see
+    winutil.find_program), and a name that is not on the fixed list is looked
+    for too, because the list can only ever be a guess about what people have.
+    """
+    key = " ".join((name or "").split()).strip().lower()
     if not key:
         return False, "Which program?"
-    if key not in KNOWN_APPS:
-        return False, "I do not know a program called " + name + ". Type apps to see the list."
     if not winutil.is_windows():
         return False, "Opening programs by name needs Windows. This machine is " + os.name + "."
-    target, label = KNOWN_APPS[key]
-    if winutil.looks_like_url(target):
-        return winutil.open_target(target)
-    # A program is started by its own name. File Explorer in particular does
-    # not open through the document handler, which is why asking for it used to
-    # fail: explorer.exe is a program, not a document.
-    if target.lower().endswith(".exe") or target.lower() in ("winword", "excel",
-                                                            "powerpnt", "msedge"):
-        worked, message = winutil.start_process([target])
+    known = KNOWN_APPS.get(key)
+    label = known[1] if known else name.strip()
+    if known and winutil.looks_like_url(known[0]):
+        return winutil.open_target(known[0])
+
+    # The names to try, best first: what this program calls it, then what he
+    # called it. "word" is winword.exe; "microsoft word" is not.
+    candidates = []
+    if known:
+        candidates.append(known[0])
+    candidates.append(name.strip())
+    if known and known[1]:
+        candidates.append(known[1])
+    for candidate in list(candidates):
+        if " " in candidate.strip():
+            candidates.append(candidate.replace(" ", ""))
+
+    tried = []
+    for candidate in candidates:
+        text = candidate.strip()
+        if not text or text in tried:
+            continue
+        tried.append(text)
+        found = winutil.find_program(text)
+        if not found:
+            continue
+        # A shortcut is opened the way a person opens it, by double-clicking.
+        if found.lower().endswith(".lnk"):
+            try:
+                os.startfile(found)  # type: ignore[attr-defined]
+                return True, "Opening " + label + ", from its shortcut."
+            except (AttributeError, OSError):
+                pass
+        worked, message = winutil.start_process([found])
         if worked:
-            return True, "Opening " + label + "."
-        return False, "Could not open " + label + ". " + message
-    try:
-        os.startfile(target)  # type: ignore[attr-defined]
-        return True, "Opening " + label + "."
-    except (AttributeError, OSError):
-        worked, message = winutil.start_process([target])
-        if worked:
-            return True, "Opening " + label + "."
-        return False, "Could not open " + label + ". " + message
+            how = winutil.how_it_was_found(text)
+            return True, "Opening " + label + ("." if not how else ", found " + how + ".")
+        return False, "I found " + label + " at " + found + " but could not start it. " + message
+
+    if known:
+        return False, "I could not find " + label + " on this machine. " + winutil.not_found_message(
+            known[0])
+    return False, ("I could not find a program called " + name.strip() + " on this machine. "
+                   + winutil.not_found_message(name.strip())
+                   + " Type apps to see the programs this assistant knows by name.")
 
 
 @registry.command(
@@ -87,8 +117,27 @@ def cmd_app(ctx, args):
     aliases=("programs",),
 )
 def cmd_apps(ctx, args):
+    """The names this assistant knows, and which of them are really here."""
     names = sorted({name for name in KNOWN_APPS})
-    return ok("Programs you can open: " + ", ".join(names) + ". Use app followed by one of these names.")
+    if not winutil.is_windows():
+        return ok("Programs you can open: " + ", ".join(names)
+                  + ". Use app followed by one of these names. Opening programs by name "
+                    "needs Windows, and this machine is " + os.name + ".")
+    here, missing = [], []
+    for name in names:
+        target = KNOWN_APPS[name][0]
+        if winutil.looks_like_url(target) or winutil.find_program(target) or winutil.find_program(name):
+            here.append(name)
+        else:
+            missing.append(name)
+    lines = ["Programs you can open: " + ", ".join(names) + "."]
+    if here:
+        lines.append("Found on this machine: " + ", ".join(here) + ".")
+    if missing:
+        lines.append("Not found on this machine: " + ", ".join(missing)
+                     + ". Any other program can still be opened by its name, or by the full "
+                       "path to it.")
+    return ok(" ".join(lines))
 
 
 def _program_in(words: str) -> str:
