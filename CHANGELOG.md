@@ -19,7 +19,7 @@ Semantic Versioning.
 - `sendlog` puts its zip in that same folder, which is the folder it names out
   loud, instead of the Desktop, which may not exist or may be redirected.
 
-
+## 6.6.21 - 2026-12-24
 
 ### Added
 
