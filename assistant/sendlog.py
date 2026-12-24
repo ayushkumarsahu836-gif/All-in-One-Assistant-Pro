@@ -8,7 +8,8 @@ that only opens one can do nothing and look broken. What happens instead:
 2. the full path is said out loud and shown on screen;
 3. the folder is opened with that zip already selected, so it is a matter of
    pressing Send in whatever he uses;
-4. if a mail program is there, it is offered as well, with the address filled in.
+4. nothing is offered to send it: the file is his to attach to a message to
+   whoever is helping him, and the program never sends or uploads it itself.
 
 Nothing is ever uploaded. The file leaves the machine only when he sends it.
 """
@@ -54,7 +55,11 @@ def bundle(folder, when: str) -> Tuple[Optional[Path], str]:
         target_folder.mkdir(parents=True, exist_ok=True)
     except OSError:
         target_folder = Path(str(folder))
-    name = "all-in-one-assistant-log-" + when + ".zip"
+    from . import __version__
+
+    # The version and the date in the name, so two logs sent days apart can be
+    # told apart without opening them.
+    name = "all-in-one-assistant-log-" + str(__version__) + "-" + when + ".zip"
     target = target_folder / name
     try:
         with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:

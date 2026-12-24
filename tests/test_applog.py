@@ -91,6 +91,20 @@ class SendingTests(unittest.TestCase):
         path, said = sendlog.bundle(self.folder, "2026-12-24-1600")
         self.assertIn(str(path), said)
 
+    def test_the_file_name_carries_the_version_and_the_date(self):
+        from assistant import __version__
+
+        path, _said = sendlog.bundle(self.folder, "2026-12-24-1600")
+        self.assertIn(str(__version__), path.name)
+        self.assertIn("2026-12-24-1600", path.name)
+
+    def test_nothing_is_sent_or_uploaded_by_the_program(self):
+        with mock.patch("assistant.proc.popen", side_effect=AssertionError("started a program")):
+            with mock.patch("urllib.request.urlopen", side_effect=AssertionError("network used")):
+                path, said = sendlog.bundle(self.folder, "2026-12-24-1600")
+        self.assertIsNotNone(path)
+        self.assertIn("stays on this machine", said)
+
     def test_it_says_plainly_that_nothing_was_sent(self):
         _path, said = sendlog.bundle(self.folder, "2026-12-24-1600")
         self.assertIn("stays on this machine", said)

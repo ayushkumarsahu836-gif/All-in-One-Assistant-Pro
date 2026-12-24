@@ -110,7 +110,7 @@ def cmd_report(ctx, args):
 @registry.command(
     "sendlog",
     "Puts the log in one file on the Desktop, says the full path, and opens the "
-    "folder with it selected. Nothing is sent anywhere until you send it.",
+    "folder with it selected. Nothing is sent anywhere, ever.",
     "sendlog",
     category="help",
     aliases=("log", "send log", "sharelog"),
@@ -135,5 +135,6 @@ def cmd_sendlog(ctx, args):
         said += (" Open that folder to find it: it is named " + path.name + ".")
     said += (" It holds what you said, what the assistant understood, what ran, and any "
              "error, so a bug can be read back instead of remembered. It has not been sent "
-             "anywhere. Send it to " + CONTACT_EMAIL + " if you want it looked at.")
+             "anywhere, and this program never sends it: it is one file you can attach to a "
+             "message to whoever is helping you.")
     return ok(said)
