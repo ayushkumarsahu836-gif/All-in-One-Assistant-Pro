@@ -13,19 +13,15 @@ send it.
 from __future__ import annotations
 
 import json
-import logging
-import logging.handlers
+import os
 import platform
 import sys
 from pathlib import Path
-from typing import Optional
 
 #: One megabyte per file, three older ones kept: a few days of ordinary use.
 MAX_BYTES = 1_000_000
 BACKUPS = 3
 NAME = "assistant.log"
-
-_loggers: dict = {}
 
 
 def log_path(folder) -> Path:
@@ -33,39 +29,9 @@ def log_path(folder) -> Path:
     return Path(str(folder)) / NAME
 
 
-def get(folder) -> logging.Logger:
-    """The log for this settings folder, set up once per folder."""
-    key = str(Path(str(folder)))
-    if key in _loggers:
-        return _loggers[key]
-    logger = logging.getLogger("assistant:" + key)
-    logger.setLevel(logging.INFO)
-    logger.propagate = False
-    target = log_path(folder)
-    try:
-        target.parent.mkdir(parents=True, exist_ok=True)
-        handler = logging.handlers.RotatingFileHandler(
-            str(target), maxBytes=MAX_BYTES, backupCount=BACKUPS, encoding="utf-8")
-        handler.setFormatter(logging.Formatter("%(asctime)s %(message)s"))
-        logger.addHandler(handler)
-    except OSError:
-        # A machine where the folder cannot be written must still run: the log
-        # is a convenience, not a condition.
-        logger.addHandler(logging.NullHandler())
-    _loggers[key] = logger
-    return logger
-
-
 def reset() -> None:
-    """Forget every log that was set up, so a test can use its own folder."""
-    for logger in list(_loggers.values()):
-        for handler in list(logger.handlers):
-            try:
-                handler.close()
-            except Exception:
-                pass
-            logger.removeHandler(handler)
-    _loggers.clear()
+    """Kept so a caller that reset the old handler still works."""
+    return
 
 
 def _line(event: str, **fields) -> str:
@@ -80,12 +46,45 @@ def _line(event: str, **fields) -> str:
     return " ".join(parts)
 
 
-def record(folder, event: str, **fields) -> None:
-    """Write one line about something that happened."""
+def _rotate(base: Path) -> None:
+    """Move the old files along, oldest last, so the log cannot grow forever."""
     try:
-        get(folder).info(_line(event, **fields))
-    except Exception:
+        if not base.exists() or base.stat().st_size < MAX_BYTES:
+            return
+    except OSError:
+        return
+    oldest = Path(str(base) + "." + str(BACKUPS))
+    try:
+        if oldest.exists():
+            oldest.unlink()
+        for number in range(BACKUPS - 1, 0, -1):
+            older = Path(str(base) + "." + str(number))
+            if older.exists():
+                os.replace(str(older), str(base) + "." + str(number + 1))
+        os.replace(str(base), str(base) + ".1")
+    except OSError:
         pass
+
+
+def record(folder, event: str, **fields) -> None:
+    """Write one line about something that happened.
+
+    The file is opened, written and closed every time, never held open. On
+    Windows an open file cannot be deleted or moved, and a log that locks a
+    folder is worse than no log.
+    """
+    base = log_path(folder)
+    try:
+        base.parent.mkdir(parents=True, exist_ok=True)
+        _rotate(base)
+        from datetime import datetime
+
+        with base.open("a", encoding="utf-8") as stream:
+            stream.write(datetime.now().isoformat(timespec="seconds") + " "
+                         + _line(event, **fields) + "\n")
+    except OSError:
+        # A machine where the folder cannot be written must still run.
+        return
 
 
 def started(folder, version: str) -> None:
