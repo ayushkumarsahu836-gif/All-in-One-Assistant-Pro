@@ -106,6 +106,12 @@ def dispatch(name: str, args: Sequence[str], context: Context) -> Result:
         raise
     except Exception as exc:  # never let one command take the assistant down
         log_path = log_error(context, command.name, exc)
+        try:
+            from . import applog
+
+            applog.failed(context.config.path.parent, command.name, exc)
+        except Exception:
+            pass
         message = "The command " + command.name + " failed: " + str(exc) + ". Nothing else was changed."
         if log_path:
             message += " The details were written to " + log_path + "."
@@ -182,6 +188,13 @@ def run_line(line: str, context: Context) -> Result:
     if not name:
         return Result(text="", speak="")
     name, args = resolve(name, list(args), raw, context)
+    try:
+        from . import applog
+
+        applog.said(context.config.path.parent, line,
+                    understood=(name + (" " + " ".join(args) if args else "")))
+    except Exception:
+        pass
     # Every task says what it is about to do, in its own words: "OK sir,
     # opening Notepad." A command with no name of its own keeps the plain line.
     action = ""
@@ -194,6 +207,12 @@ def run_line(line: str, context: Context) -> Result:
         except Exception:
             action = ""
     result = dispatch(name, args, context)
+    try:
+        from . import applog
+
+        applog.ran(context.config.path.parent, name, bool(result.ok), result.text or result.spoken)
+    except Exception:
+        pass
     if action and result.ok and name in ("app", "open"):
         # Those two have just said "opening Notepad" and will say "Notepad is
         # open", so their own "Opening Notepad." would be the same thing twice.

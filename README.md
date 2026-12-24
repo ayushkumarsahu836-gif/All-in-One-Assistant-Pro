@@ -81,6 +81,10 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
+- **6.6.21** understands a plain sentence by its words rather than one exact
+  phrasing, keeps a rotating log on this machine of what was said, what was
+  understood, what ran and any error, and `sendlog` puts that log in one file on
+  the Desktop and says where it is. Nothing is ever uploaded.
 - **6.6.20** finds a program that is installed even when the PATH does not know
   it, says where it looked when it cannot find one, speaks nothing at all while
   the microphone is open, runs a repeated phrase once, and keeps answering while
@@ -1245,6 +1249,10 @@ always printed.
   Builds a short report about a problem, ready to paste into a GitHub issue.
   Also: `problem`, `bug`, `bugreport`
 
+- `sendlog`
+  Puts the log in one file on the Desktop, says the full path, and opens the folder with it selected. Nothing is sent anywhere until you send it.
+  Also: `log`, `send log`, `sharelog`
+
 - `shortcuts`
   Lists the keyboard shortcuts that work in the prompt, and reads them aloud.
   Also: `hotkeys`
@@ -1464,7 +1472,7 @@ always printed.
   Says the weather now, here or in a city you name.
   Also: `mausam`, `temperature`
 
-Total: 88 commands.
+Total: 89 commands.
 
 ## The window
 

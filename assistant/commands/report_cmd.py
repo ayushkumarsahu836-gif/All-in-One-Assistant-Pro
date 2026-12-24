@@ -12,9 +12,10 @@ from pathlib import Path
 from typing import List
 
 from .. import __version__, updates
+from ..commands.core import CONTACT_EMAIL
 from ..commands.doctor_cmd import checks
 from ..registry import registry
-from ..result import ok
+from ..result import fail, ok
 
 MAX_ANSWER = 300
 MAX_ERROR_LINES = 25
@@ -104,3 +105,35 @@ def cmd_report(ctx, args):
         text,
         speak="The problem report is on the screen. The first line says where to write what happened.",
     )
+
+
+@registry.command(
+    "sendlog",
+    "Puts the log in one file on the Desktop, says the full path, and opens the "
+    "folder with it selected. Nothing is sent anywhere until you send it.",
+    "sendlog",
+    category="help",
+    aliases=("log", "send log", "sharelog"),
+    example="sendlog",
+)
+def cmd_sendlog(ctx, args):
+    """One file he can hand over, found without help."""
+    from datetime import datetime
+
+    from .. import sendlog
+
+    folder = ctx.config.path.parent
+    when = datetime.now().strftime("%Y-%m-%d-%H%M")
+    path, said = sendlog.bundle(folder, when)
+    if path is None:
+        return fail(said)
+    ctx.emit(said)
+    opened = sendlog.reveal(path)
+    if opened:
+        said += " The folder is open with it selected."
+    else:
+        said += (" Open that folder to find it: it is named " + path.name + ".")
+    said += (" It holds what you said, what the assistant understood, what ran, and any "
+             "error, so a bug can be read back instead of remembered. It has not been sent "
+             "anywhere. Send it to " + CONTACT_EMAIL + " if you want it looked at.")
+    return ok(said)

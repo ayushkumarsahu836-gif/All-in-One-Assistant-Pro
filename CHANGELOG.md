@@ -4,6 +4,33 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.6.21 - 2026-12-24
+
+### Added
+
+- A log on this machine, and a way to hand it over without help. It records the
+  version and the machine at start, every line he says or types, what it was
+  understood as, what ran, whether it worked, any exception with its full
+  traceback, and the freeze watchdog's lines. It rotates at a megabyte, keeping
+  three older files, and it is never uploaded: it leaves the machine only when he
+  chooses to send it.
+- `sendlog` puts every log file into one zip on the Desktop, says the full path
+  out loud and on screen, and opens the folder with that zip already selected, so
+  handing it over needs no sighted help to find it. If a mail program is there it
+  is offered too; if there is none, the path and the file are still there.
+
+### Changed
+
+- A plain sentence now reaches the command that does the thing, instead of only
+  the exact phrasing a pattern expected. "Check my battery", "how much battery do
+  i have left" and "battery kitni hai" all reach the battery command, because the
+  command list itself is the vocabulary: each command's name, its other names and
+  its own summary are ways of saying what it does. Two commands a phrase fits
+  equally well are put to him as a question rather than a guess or a refusal.
+  Dangerous commands - delete, shutdown, restart, lock, type - are still never
+  guessed: they keep needing their own words and their own confirmation. A sweep
+  of all 88 commands with one plain phrase each went from 48 reachable to 66.
+
 ## 6.6.20 - 2026-12-24
 
 ### Fixed

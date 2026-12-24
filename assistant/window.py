@@ -873,12 +873,18 @@ if AVAILABLE:
             # written down with what was running, so the next report is a fact
             # and not a guess.
             self._watchdog = watchdog.Watchdog(
-                path_of=lambda: self.context.config.path.parent / "errors.log",
+                path_of=lambda: self.context.config.path.parent / "assistant.log",
                 what=lambda: self._busy)
             self._watchdog.start()
             self._beat = QTimer(self)
             self._beat.timeout.connect(self._watchdog.beat)
             self._beat.start(500)
+            try:
+                from . import applog
+
+                applog.started(self.context.config.path.parent, __version__)
+            except Exception:
+                pass
             if opens_by_itself:
                 self.start_listening(quiet=True)
 

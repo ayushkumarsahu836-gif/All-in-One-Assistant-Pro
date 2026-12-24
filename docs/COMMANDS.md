@@ -151,6 +151,10 @@ Generated from the code with `python tools/make_command_list.py`.
   Builds a short report about a problem, ready to paste into a GitHub issue.
   Also: `problem`, `bug`, `bugreport`
 
+- `sendlog`
+  Puts the log in one file on the Desktop, says the full path, and opens the folder with it selected. Nothing is sent anywhere until you send it.
+  Also: `log`, `send log`, `sharelog`
+
 - `shortcuts`
   Lists the keyboard shortcuts that work in the prompt, and reads them aloud.
   Also: `hotkeys`
@@ -370,4 +374,4 @@ Generated from the code with `python tools/make_command_list.py`.
   Says the weather now, here or in a city you name.
   Also: `mausam`, `temperature`
 
-Total: 88 commands.
+Total: 89 commands.

@@ -4,14 +4,14 @@ Every option and feature in this app must exist in the app on every
 operating system: Windows, macOS, Linux and Android. Only the
 architecture, the structure and the code differ; what a person can do
 must not. This file is that list, generated from the Windows app at
-version 6.6.20 by `tools/make_parity.py`, so it is never a
+version 6.6.21 by `tools/make_parity.py`, so it is never a
 description of an older build.
 
 A platform app is at parity when every command below exists there with
 the same meaning, and every capability below behaves the same way. The
 words may be adapted to the platform; the outcomes may not.
 
-## Commands (88)
+## Commands (89)
 
 ### ai
 
@@ -96,7 +96,7 @@ words may be adapted to the platform; the outcomes may not.
 - `help [command | all]` - Lists every command, or explains one command.
   Aliases: commands, ?.
   Example: `help battery`.
-- `licence` - Shows the licence this program is released under, and where the full text is.
+- `licence` - Shows the licence this program is released under. licence third shows the notices for the one module taken from another project.
   Aliases: license.
 - `phrases` - Lists the sentences you can say instead of commands.
   Aliases: sentences, whatcanisay.
@@ -107,6 +107,9 @@ words may be adapted to the platform; the outcomes may not.
 - `report` - Builds a short report about a problem, ready to paste into a GitHub issue.
   Aliases: problem, bug, bugreport.
   Example: `report`.
+- `sendlog` - Puts the log in one file on the Desktop, says the full path, and opens the folder with it selected. Nothing is sent anywhere until you send it.
+  Aliases: log, send log, sharelog.
+  Example: `sendlog`.
 - `shortcuts` - Lists the keyboard shortcuts that work in the prompt, and reads them aloud.
   Aliases: hotkeys.
 - `version` - Shows the version, the voice in use and where the settings live.
