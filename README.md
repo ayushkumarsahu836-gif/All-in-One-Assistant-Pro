@@ -75,7 +75,11 @@ credited here for that design. None of its code is used.
 
 ## What changed recently
 
-- **6.6.16** fixes dictation on Windows. Every phrase used to fail with "open()
+- **6.6.17** adds `plan`, which turns one instruction into a short list of steps
+  and runs it after showing what it will do; it makes the update check say plainly
+  whether there is an update, names the version when there is one, shows real
+  download progress, and says "Updated to version X." when the new copy starts.
+  It fixes dictation on Windows. Every phrase used to fail with "open()
   got an unexpected keyword argument 'metadata_errors'", which comes from the
   hearing engine's own audio decoder asking PyAV for an argument PyAV 19 removed;
   the sound is now read here and the decoder is not used at all. It also stops the
@@ -1075,6 +1079,10 @@ always printed.
   Downloads a model onto this computer. Only for the local provider, and it asks first.
   Also: `pullmodel`
 
+- `plan <what you want done>`
+  Turns one instruction into a short list of steps, shows the plan, and runs it on a yes.
+  Also: `steps`, `chain`
+
 - `setup [again | ollama]`
   Chooses where the model runs and sets it up: a small one here, or a provider with a key.
   Also: `firstrun`, `getstarted`
@@ -1443,7 +1451,7 @@ always printed.
   Says the weather now, here or in a city you name.
   Also: `mausam`, `temperature`
 
-Total: 87 commands.
+Total: 88 commands.
 
 ## The window
 

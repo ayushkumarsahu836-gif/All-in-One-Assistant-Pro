@@ -456,21 +456,24 @@ def samples_from_wav(wav: bytes):
     argument 'metadata_errors'". Reading the samples here takes that whole path
     out of the way, whatever version of PyAV happens to be installed.
     """
-    import numpy
-
     with wave.open(io.BytesIO(wav), "rb") as handle:
         channels = handle.getnchannels()
         width = handle.getsampwidth()
         rate = handle.getframerate()
         frames = handle.readframes(handle.getnframes())
+    # The shape of the sound is checked before anything else is imported, so a
+    # recording that is not the form this program makes is refused with a plain
+    # reason rather than an ImportError.
     if width != 2:
         raise ValueError("the sound is not in the 16-bit form this program records")
-    array = numpy.frombuffer(frames, dtype="int16").astype("float32") / 32768.0
-    if channels > 1:
-        array = array.reshape(-1, channels).mean(axis=1)
     if rate != SAMPLE_RATE:
         raise ValueError("the sound is at " + str(rate) + " samples a second, not "
                          + str(SAMPLE_RATE))
+    import numpy
+
+    array = numpy.frombuffer(frames, dtype="int16").astype("float32") / 32768.0
+    if channels > 1:
+        array = array.reshape(-1, channels).mean(axis=1)
     return array
 
 

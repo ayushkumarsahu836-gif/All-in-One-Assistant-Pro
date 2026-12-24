@@ -398,28 +398,40 @@ class OpeningCleanlyTests(unittest.TestCase):
             self.assertIn("working", dialog.result_text)
             self.assertTrue(dialog.download.isEnabled())
 
-    def test_a_newer_version_is_offered_for_download_and_installed_only_on_yes(self):
+    def test_no_update_says_so_and_offers_no_install_button(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            newest = mock.Mock(ok=True, spoken="", text="You have the newest version, 5.2.1.")
+            with mock.patch("assistant.commands.core.cmd_update", return_value=newest), \
+                 mock.patch.object(window.updates, "latest", return_value=("v5.2.1", "x")), \
+                 mock.patch.object(window.updates, "installer") as installer:
+                win.check_for_updates()
+            dialog = win.update_dialog
+            self.assertEqual(dialog.state, "none")
+            self.assertIn("No update available", dialog.status.text())
+            self.assertFalse(dialog.install_button.isVisible())
+            installer.assert_not_called()
+
+    def test_an_update_names_the_version_and_offers_the_button(self):
         with tempfile.TemporaryDirectory() as tmp:
             app, context, win = build(tmp)
             newer = mock.Mock(ok=True, spoken="",
                               text="A newer version is available: 9.9.9. You are on 5.2.1.")
             with mock.patch("assistant.commands.core.cmd_update", return_value=newer), \
-                 mock.patch.object(window.QMessageBox, "information"), \
-                 mock.patch.object(window.QMessageBox, "question",
-                                   return_value=window.QMessageBox.No) as asked, \
-                 mock.patch.object(window.updates, "installer") as installer:
+                 mock.patch.object(window.updates, "latest", return_value=("v9.9.9", "x")), \
+                 mock.patch.object(window.updates, "can_install_here", return_value=True):
                 win.check_for_updates()
-            asked.assert_called_once()
-            installer.assert_not_called()
+            dialog = win.update_dialog
+            self.assertEqual(dialog.state, "available")
+            self.assertEqual(dialog.status.text(), "Version 9.9.9 is available.")
+            self.assertIn("9.9.9", dialog.install_button.accessibleName())
 
-    def test_the_update_downloads_and_runs_the_setup_after_a_yes(self):
+    def test_pressing_install_downloads_and_runs_the_setup(self):
         with tempfile.TemporaryDirectory() as tmp:
             app, context, win = build(tmp)
             newer = mock.Mock(ok=True, spoken="", text="A newer version is available: 9.9.9.")
             with mock.patch("assistant.commands.core.cmd_update", return_value=newer), \
-                 mock.patch.object(window.QMessageBox, "information"), \
-                 mock.patch.object(window.QMessageBox, "question",
-                                   return_value=window.QMessageBox.Yes), \
+                 mock.patch.object(window.updates, "latest", return_value=("v9.9.9", "x")), \
                  mock.patch.object(window.QTimer, "singleShot"), \
                  mock.patch.object(window.updates, "can_install_here", return_value=True), \
                  mock.patch.object(window.updates, "file_for_this_machine",
@@ -428,16 +440,30 @@ class OpeningCleanlyTests(unittest.TestCase):
                  mock.patch.object(window.updates, "apply_update",
                                    return_value="Installing now.") as install:
                 win.check_for_updates()
+                win.update_dialog.install_button.click()
                 if win._update_thread is not None:
                     win._update_thread.join(5)
                 app.processEvents()
-            # The download itself is the update module's own work and is tested
-            # there; this test is about the window asking, then fetching the file
-            # for this machine and applying it.
             chooser.assert_called_once()
             install.assert_called_once()
             self.assertEqual(install.call_args[0][0], "https://example/setup.exe")
             self.assertEqual(install.call_args[0][1], "setup.exe")
+            # The dialog said what was happening, and the app is on its way out so
+            # the installer can replace it.
+            self.assertIn("Installing", win.update_dialog.status.text())
+
+    def test_a_copy_that_cannot_install_offers_the_page_instead(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            newer = mock.Mock(ok=True, spoken="", text="A newer version is available: 9.9.9.")
+            with mock.patch("assistant.commands.core.cmd_update", return_value=newer), \
+                 mock.patch.object(window.updates, "latest", return_value=("v9.9.9", "x")), \
+                 mock.patch.object(window.updates, "can_install_here", return_value=False), \
+                 mock.patch.object(window.updates, "installer") as installer:
+                win.check_for_updates()
+            self.assertEqual(win.update_dialog.state, "page")
+            self.assertFalse(win.update_dialog.install_button.isVisible())
+            installer.assert_not_called()
 
 
 @needs_window

@@ -279,13 +279,20 @@ class DecodeAndFailureTests(unittest.TestCase):
     """The sound is read here, and a failure is one plain sentence."""
 
     def wav(self, samples=16000, rate=16000, channels=1, width=2):
-        import numpy
+        """A WAV of a tone, built with the standard library so this runs anywhere."""
+        import array
+        import math
         import wave as wavemod
         import io
 
-        tone = (numpy.sin(numpy.arange(samples) * 0.05) * 8000).astype("int16")
+        values = array.array("h", (int(math.sin(index * 0.05) * 8000) for index in range(samples)))
         if channels == 2:
-            tone = numpy.repeat(tone, 2)
+            stereo = array.array("h")
+            for value in values:
+                stereo.append(value)
+                stereo.append(value)
+            values = stereo
+        tone = values
         buffer = io.BytesIO()
         with wavemod.open(buffer, "wb") as handle:
             handle.setnchannels(channels)

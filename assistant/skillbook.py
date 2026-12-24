@@ -117,7 +117,7 @@ def parse_definition(text: str) -> Definition:
                       version=str(data.get("version") or "").strip())
 
 
-def check_steps(definition: Definition, registry) -> List[str]:
+def check_steps(definition: Definition, registry, kind: str = "skill") -> List[str]:
     """Every step must be a command this app has, and none may be a dangerous one."""
     problems: List[str] = []
     for step in definition.steps:
@@ -135,7 +135,7 @@ def check_steps(definition: Definition, registry) -> List[str]:
             continue
         if getattr(command, "danger", False):
             problems.append("\"" + step + "\" is a command that needs your own words and a yes, "
-                            "so a skill may not run it")
+                            "so a " + kind + " may not run it")
     return problems
 
 

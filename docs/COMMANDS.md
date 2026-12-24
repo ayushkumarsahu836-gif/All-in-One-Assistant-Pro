@@ -40,6 +40,10 @@ Generated from the code with `python tools/make_command_list.py`.
   Checks OpenClaw, connects it, hands it a task, lists its channels, or sends a message.
   Also: `openclaw`, `claw`
 
+- `plan <what you want done>`
+  Turns one instruction into a short list of steps, shows the plan, and runs it on a yes.
+  Also: `steps`, `chain`
+
 - `pull <model name>`
   Downloads a model onto this computer. Only for the local provider, and it asks first.
   Also: `pullmodel`
@@ -366,4 +370,4 @@ Generated from the code with `python tools/make_command_list.py`.
   Says the weather now, here or in a city you name.
   Also: `mausam`, `temperature`
 
-Total: 87 commands.
+Total: 88 commands.

@@ -818,3 +818,45 @@ def cmd_use(ctx, args):
         said.append("A key for " + provider + " is needed; type apikey to open its page.")
     ctx.emit("\n".join(said))
     return ok("Using " + key + ", a " + which + " model, through " + provider + ".")
+
+@registry.command(
+    "plan",
+    "Turns one instruction into a short list of steps, shows the plan, and runs it on a yes.",
+    "plan <what you want done>",
+    category="ai",
+    aliases=("steps", "chain"),
+    example="plan open chrome and tell me the weather and the time",
+)
+def cmd_plan(ctx, args):
+    """One instruction, several real steps: shown first, run on a yes, stopped on a word."""
+    from .. import planner
+
+    instruction = " ".join(args).strip()
+    if not instruction:
+        return fail("What should I do? For example: plan open chrome and tell me the weather")
+    if not getattr(ctx, "ask", None):
+        return fail("A plan needs an answer from you before it runs, and this copy cannot ask.")
+    try:
+        answer = ai.ask(planner.INSTRUCTIONS + "\n\nThe instruction: " + instruction,
+                        ctx.config)
+    except ai.AIError as exc:
+        return fail("I could not plan that: " + str(exc) + ". Nothing was done.")
+    plan = planner.parse_answer(answer, instruction)
+    problems = list(plan.problems) + planner.check(plan, registry)
+    if problems:
+        return fail("I cannot run that plan:\n  " + "\n  ".join(problems)
+                    + "\nNothing was done.")
+    shown = planner.describe(plan, registry)
+    ctx.out(shown)
+    try:
+        reply = ctx.ask("Run this plan? yes or no: ")
+    except (EOFError, KeyboardInterrupt):
+        reply = ""
+    said = " ".join((reply or "").strip().lower().split())
+    if said not in {"yes", "y", "run", "run it", "yes please", "haan"}:
+        return fail("Not run. Nothing was done.")
+    from ..cli import run_line
+
+    stop = getattr(ctx, "should_stop", None)
+    worked, report = planner.run(plan, lambda line: run_line(line, ctx), should_stop=stop)
+    return ok(report) if worked else fail(report)

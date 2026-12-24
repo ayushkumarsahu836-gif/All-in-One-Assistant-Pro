@@ -30,8 +30,8 @@ try:
     from PySide6.QtWidgets import (
         QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
         QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-        QMainWindow, QMessageBox, QPushButton, QSpinBox, QTextEdit, QVBoxLayout,
-        QWidget,
+        QMainWindow, QMessageBox, QProgressBar, QPushButton, QSpinBox, QTextEdit,
+        QVBoxLayout, QWidget,
     )
     QT_MAJOR = 6
     AVAILABLE = True
@@ -45,8 +45,8 @@ if not AVAILABLE:
         from PySide2.QtWidgets import (
             QAction, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
             QFormLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget,
-            QListWidgetItem, QMainWindow, QMessageBox, QPushButton, QSpinBox,
-            QTextEdit, QVBoxLayout, QWidget,
+            QListWidgetItem, QMainWindow, QMessageBox, QProgressBar, QPushButton,
+            QSpinBox, QTextEdit, QVBoxLayout, QWidget,
         )
         QT_MAJOR = 5
         AVAILABLE = True
@@ -54,7 +54,7 @@ if not AVAILABLE:
         AVAILABLE = False
 
 from . import (__version__, ai, catalog, dictation, hearing, listening, proc, roles,
-               speech, updates, winutil)
+               speech, updateflow, updates, winutil)
 from .config import Config
 from .commands import load_all
 
@@ -154,6 +154,75 @@ if AVAILABLE:
             row.addWidget(self.close_button)
             layout.addLayout(row)
             self.text.setFocus()
+
+    class UpdateDialog(QDialog):
+        """The update, as three unmistakable states and one honest progress line.
+
+        A screen reader reads the state label and the version, so nobody has to
+        look at the window to know whether there is an update. The install button
+        exists only when there is something to install.
+        """
+
+        def __init__(self, parent, state: str, sentence: str, version: str = "") -> None:
+            super().__init__(parent)
+            self.setWindowTitle("Check for updates")
+            self.state = state
+            self.version = version
+            self.wants_install = False
+            layout = QVBoxLayout(self)
+            self.heading = QLabel("Check for updates")
+            self.heading.setAccessibleName("Check for updates")
+            layout.addWidget(self.heading)
+            self.status = QLabel(sentence)
+            self.status.setWordWrap(True)
+            self.status.setAccessibleName("Update status: " + sentence)
+            layout.addWidget(self.status)
+            self.progress = QProgressBar()
+            self.progress.setRange(0, 100)
+            self.progress.setValue(0)
+            self.progress.setTextVisible(True)
+            self.progress.setAccessibleName("Update progress")
+            self.progress.setVisible(False)
+            layout.addWidget(self.progress)
+            row = QHBoxLayout()
+            self.install_button = QPushButton("&Download and install")
+            self.install_button.setAccessibleName(
+                "Download and install version " + version if version else "Download and install")
+            self.install_button.setVisible(state == "available")
+            row.addWidget(self.install_button)
+            self.page_button = QPushButton("&Open the release page")
+            self.page_button.setAccessibleName("Open the release page in the browser")
+            self.page_button.setVisible(state == "page")
+            row.addWidget(self.page_button)
+            self.close_button = QPushButton("&Close")
+            self.close_button.setAccessibleName("Close the update window")
+            row.addWidget(self.close_button)
+            layout.addLayout(row)
+
+        def show_progress(self, text: str, percent: int) -> None:
+            """One honest line about the download, and the bar to match."""
+            self.progress.setVisible(True)
+            if percent >= 0:
+                self.progress.setValue(percent)
+            self.progress.setAccessibleName("Update progress: " + text)
+            self.status.setText(text)
+            self.status.setAccessibleName("Update status: " + text)
+            self.install_button.setVisible(False)
+
+        def show_installing(self, text: str) -> None:
+            self.status.setText(text)
+            self.status.setAccessibleName("Update status: " + text)
+            self.progress.setValue(100)
+            self.progress.setAccessibleName("Update progress: installed, restarting")
+            self.install_button.setVisible(False)
+            self.close_button.setText("&Close")
+
+        def show_failed(self, reason: str) -> None:
+            text = "The update did not finish: " + reason + ". Nothing was replaced."
+            self.status.setText(text)
+            self.status.setAccessibleName("Update status: " + text)
+            self.progress.setVisible(False)
+            self.install_button.setVisible(self.state == "available")
 
     class FeedbackDialog(QDialog):
         """Help and feedback: the address, the project, and the issues page."""
@@ -755,8 +824,14 @@ if AVAILABLE:
             opens_by_itself = (hearing.can_listen(context.config)
                                and bool(context.config.get("microphone_enabled", True))
                                and bool(context.config.get("listen_on_start", True)))
-            greeting = roles.greeting(context.config)
-            if opens_by_itself:
+            updated = updateflow.updated_since_last_run(context.config.path)
+            greeting = (updateflow.done_text(updated) if updated
+                        else roles.greeting(context.config))
+            if updated:
+                # One short line, said before the microphone opens, so he learns
+                # the update worked without having to look at anything.
+                self.say(greeting)
+            elif opens_by_itself:
                 self.show_words(greeting)
             else:
                 self.say(greeting)
@@ -1196,54 +1271,36 @@ if AVAILABLE:
             QMessageBox.information(self, "Every setting", "\n".join(lines))
 
         def check_for_updates(self) -> None:
+            """Check, then say one of three things plainly: none, an update, or the page."""
             from .commands.core import cmd_update
 
             result = cmd_update(self.context, [])
             if result.text:
                 self.show_words(result.text)
-            if result.spoken:
-                self.context.speaker.say(result.spoken)
-            QMessageBox.information(self, "Check for updates", result.text or "Done.")
+            tag, _link = "", ""
+            try:
+                tag, _link = updates.latest()
+            except Exception:
+                tag = ""
+            state, sentence = updateflow.check_state(result.text, tag,
+                                                     updates.can_install_here())
+            self.update_dialog = UpdateDialog(self, state, sentence, tag.lstrip("vV"))
+            self.update_dialog.install_button.clicked.connect(self._install_from_dialog)
+            self.update_dialog.page_button.clicked.connect(self._open_release_page)
+            self.update_dialog.close_button.clicked.connect(self.update_dialog.close)
+            self.update_dialog.show()
+            self.context.speaker.say(sentence)
 
-            if "A newer version is available" not in (result.text or ""):
+            if state == "none":
                 return
-            if not updates.can_install_here():
+            if state == "page":
                 # A Mac or a Linux copy cannot swap itself out from inside the
-                # window, so offer the page instead of a 140 MB download that
-                # could never be run.
-                which = updates.PLATFORM_NAMES[updates.this_platform()]
-                answer = QMessageBox.question(
-                    self,
-                    "Open the page with the new version",
-                    "This is the " + which + " copy, and it cannot install over itself.\n\n"
-                    "The new version for this computer is on the release page. Open it?",
-                    QMessageBox.Yes | QMessageBox.No,
-                    QMessageBox.Yes,
-                )
-                if answer != QMessageBox.Yes:
-                    self.say("Nothing was downloaded. The release page has the new version "
-                             "when you want it: " + updates.RELEASES_PAGE)
-                    return
-                opened, said = winutil.open_target(updates.RELEASES_PAGE)
-                self.say(said if opened else "The page did not open: " + said
-                         + ". The address is " + updates.RELEASES_PAGE)
+                # window, so the page is offered instead of a download that could
+                # never be run from here.
+                self.say(sentence)
                 return
-            answer = QMessageBox.question(
-                self,
-                "Download and install the new version",
-                "Download the new version now and install it from here?\n\n"
-                "Nothing is downloaded unless you choose Yes. The setup file runs after it "
-                "has been downloaded and checked, and this copy closes when it starts.",
-                QMessageBox.Yes | QMessageBox.No,
-                QMessageBox.No,
-            )
-            if answer != QMessageBox.Yes:
-                self.say("Nothing was downloaded. The release page has the new version when you want it.")
-                return
-            self.say("Downloading the new version now. The window stays usable while it "
-                     "downloads.")
-            self._update_thread = threading.Thread(target=self._fetch_update, daemon=True)
-            self._update_thread.start()
+            self.say(sentence + " Press Download and install to get it, or Close to leave it "
+                                 "for later.")
 
         def keyPressEvent(self, event) -> None:
             """Enter presses the focused button, the same as Space does."""
@@ -1254,15 +1311,31 @@ if AVAILABLE:
                     return
             super().keyPressEvent(event)
 
+        def _install_from_dialog(self) -> None:
+            """The person asked for the update: download it, showing real progress."""
+            import threading
+
+            self.say("Downloading the new version now. The window stays usable while it "
+                     "downloads.")
+            self._announced = set()
+            self._update_thread = threading.Thread(target=self._fetch_update, daemon=True)
+            self._update_thread.start()
+
+        def _open_release_page(self) -> None:
+            opened, said = winutil.open_target(updates.RELEASES_PAGE)
+            self.say(said if opened else "The page did not open: " + said
+                     + ". The address is " + updates.RELEASES_PAGE)
+
         def _update_progress(self, written: int, expected: int) -> None:
-            """Say how far the download has got, at quarters, so nobody is guessing."""
-            if not expected:
-                return
-            percent = int(written * 100 / expected)
-            for step in (25, 50, 75):
-                if percent >= step and step not in self._announced:
-                    self._announced.add(step)
-                    self.hearing_said.emit("Downloading the update, " + str(step) + " percent.")
+            """Show how far the download has got, and say it at wide steps."""
+            percent = int(written * 100 / expected) if expected else -1
+            text = updateflow.progress_text(written, expected)
+            dialog = getattr(self, "update_dialog", None)
+            if dialog is not None:
+                dialog.show_progress(text, percent)
+            said = updateflow.announcement(written, expected, self._announced)
+            if said:
+                self.hearing_said.emit(said)
 
         def _fetch_update(self) -> None:
             """Background thread: download this computer's file and install it."""
@@ -1276,11 +1349,19 @@ if AVAILABLE:
 
         def finish_update(self, said: str) -> None:
             """The setup is running: say so, then close so it can replace this copy."""
-            self.say(said)
-            QTimer.singleShot(1500, self.close)
+            text = updateflow.installing_text()
+            dialog = getattr(self, "update_dialog", None)
+            if dialog is not None:
+                dialog.show_installing(text)
+            self.say(text)
+            # The installer replaces this copy's own file, so this copy has to be
+            # gone for that to happen; it starts the new one as it finishes.
+            QTimer.singleShot(2500, self.close)
 
         def update_went_wrong(self, reason: str) -> None:
-            QMessageBox.warning(self, "The update did not finish", reason)
+            dialog = getattr(self, "update_dialog", None)
+            if dialog is not None:
+                dialog.show_failed(reason)
             self.say("The update did not finish: " + reason + ". Nothing was replaced.")
 
         def open_feedback(self) -> None:

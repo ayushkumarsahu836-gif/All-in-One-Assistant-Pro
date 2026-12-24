@@ -4,14 +4,14 @@ Every option and feature in this app must exist in the app on every
 operating system: Windows, macOS, Linux and Android. Only the
 architecture, the structure and the code differ; what a person can do
 must not. This file is that list, generated from the Windows app at
-version 6.6.16 by `tools/make_parity.py`, so it is never a
+version 6.6.17 by `tools/make_parity.py`, so it is never a
 description of an older build.
 
 A platform app is at parity when every command below exists there with
 the same meaning, and every capability below behaves the same way. The
 words may be adapted to the platform; the outcomes may not.
 
-## Commands (87)
+## Commands (88)
 
 ### ai
 
@@ -38,6 +38,9 @@ words may be adapted to the platform; the outcomes may not.
 - `openclo [connect | ask <task> | channels | send <channel> <who> <text>]` - Checks OpenClaw, connects it, hands it a task, lists its channels, or sends a message.
   Aliases: openclaw, claw.
   Example: `openclo ask what is on my calendar tomorrow`.
+- `plan <what you want done>` - Turns one instruction into a short list of steps, shows the plan, and runs it on a yes.
+  Aliases: steps, chain.
+  Example: `plan open chrome and tell me the weather and the time`.
 - `pull <model name>` - Downloads a model onto this computer. Only for the local provider, and it asks first.
   Aliases: pullmodel.
   Example: `pull llama3.2`.

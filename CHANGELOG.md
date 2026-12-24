@@ -4,6 +4,37 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.6.17 - 2026-12-24
+
+### Added
+
+- The update check now says exactly one of three things, in the window and out
+  loud: "No update available. You have the newest version, X." with nothing to
+  download; "Version Y is available." with a Download and install button that
+  names the version to a screen reader; or, on a copy that cannot replace itself,
+  the release page. It used to read the running version back at him, which told
+  him nothing.
+- Downloading shows real progress, in the window and spoken at 10, 25, 50, 75 and
+  90 percent rather than on every tick. When the download is done it says it is
+  installing and closes so the installer can replace it, and the new copy says
+  "Updated to version X." on its way in, so he learns it worked without opening
+  anything.
+- `plan <instruction>` turns one instruction into a short list of steps and runs
+  it: the model chooses and orders this program's own commands, every step is
+  checked against the real command list before anything happens, a step that
+  needs his own words and a yes may not be in a plan at all, the plan is shown
+  with each command's own words and runs only on his yes, each step reports what
+  it did, and a stop is honoured between steps. This is our own work; the shape
+  follows the open-source Freefall project, which the README credits for the
+  design, and no code is taken from it.
+
+### Fixed
+
+- The 6.6.16 build stopped on one of its own tests, which asked for a library the
+  build machines do not install before it checked anything. The check no longer
+  needs that library, and a test may never depend on something the machines that
+  build this program do not have. Nothing he can see changed.
+
 ## 6.6.16 - 2026-12-24
 
 ### Fixed
