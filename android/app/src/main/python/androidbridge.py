@@ -134,6 +134,9 @@ def run(line: str) -> str:
 
     said = [str(item) for item in _state["out"] if str(item).strip()]
     text = result.text or ""
+    # A command that says the same sentence twice - once beside the answer and
+    # once as the answer - is read out twice on a phone, so say it once.
+    said = [item for item in said if item.strip() != text.strip()]
     if said:
         text = "\n".join(said + ([text] if text else []))
     return json.dumps({
