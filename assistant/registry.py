@@ -27,6 +27,9 @@ class Command:
     aliases: Tuple[str, ...] = ()
     danger: bool = False
     example: str = ""
+    #: True when the command talks to the network or a model, so it can take
+    #: seconds and must never be run on the thread that draws the window.
+    slow: bool = False
 
     def matches(self, word: str) -> bool:
         word = (word or "").strip().lower()
@@ -48,6 +51,7 @@ class Registry:
         aliases: Tuple[str, ...] = (),
         danger: bool = False,
         example: str = "",
+        slow: bool = False,
     ) -> Callable[[Callable[..., object]], Callable[..., object]]:
         """Decorator that registers the function it wraps."""
 
@@ -62,6 +66,7 @@ class Registry:
                     aliases=tuple(a.strip().lower() for a in aliases),
                     danger=danger,
                     example=example,
+                    slow=slow,
                 )
             )
             return func

@@ -115,6 +115,7 @@ def cmd_app(ctx, args):
     "apps",
     category="apps",
     aliases=("programs",),
+    slow=True,
 )
 def cmd_apps(ctx, args):
     """The names this assistant knows, and which of them are really here."""

@@ -37,6 +37,7 @@ def cmd_search(ctx, args):
     category="web",
     aliases=("mausam", "temperature"),
     example="weather Bhubaneswar",
+    slow=True,
 )
 def cmd_weather(ctx, args):
     from .. import weather
@@ -55,6 +56,7 @@ def cmd_weather(ctx, args):
     category="web",
     aliases=("headlines", "samachar"),
     example="news",
+    slow=True,
 )
 def cmd_news(ctx, args):
     from .. import news, style

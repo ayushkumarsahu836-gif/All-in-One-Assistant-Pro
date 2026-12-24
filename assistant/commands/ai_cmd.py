@@ -93,6 +93,7 @@ def _through_a_provider(ctx, question: str):
     category="ai",
     aliases=("question", "poocho"),
     example="ask what is a good way to practise typing",
+    slow=True,
 )
 def cmd_ask(ctx, args):
     question = " ".join(args).strip()
@@ -325,6 +326,7 @@ def _ask_suffix(ctx):
     category="ai",
     aliases=("talk", "baat"),
     example="chat how do I practise typing",
+    slow=True,
 )
 def cmd_chat(ctx, args):
     store = _chat_store(ctx)
@@ -436,6 +438,7 @@ def cmd_model(ctx, args):
     "models",
     category="ai",
     aliases=("aimodels", "llms"),
+    slow=True,
 )
 def cmd_models(ctx, args):
     text = catalog.report(ctx.config)

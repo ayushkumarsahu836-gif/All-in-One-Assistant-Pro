@@ -54,9 +54,10 @@ if not AVAILABLE:
         AVAILABLE = False
 
 from . import (__version__, ai, catalog, dictation, hearing, listening, proc, roles,
-               speech, updateflow, updates, winutil)
+               speech, updateflow, updates, watchdog, winutil)
 from .config import Config
 from .commands import load_all
+from .registry import registry
 
 #: The words that mean a phrase changes something. A phrase like one of these is
 #: read back and confirmed before it runs, because a misheard word must never
@@ -724,6 +725,9 @@ if AVAILABLE:
         heard = Signal(str)
         audio = Signal(object)
         dictated = Signal(object)
+        #: A command that was run off the window's thread, coming back with its
+        #: result so the window can show it.
+        answered = Signal(object)
         hearing_said = Signal(str)
         update_ready = Signal(str)
         update_failed = Signal(str)
@@ -851,10 +855,13 @@ if AVAILABLE:
             self._dictating = False
             self._mic_open = False
             self._last_phrase = ("", 0.0)
+            self._busy = ""
+            self._blocked_since = 0.0
             self._shutting_down = False
             self.heard.connect(self.handle_heard)
             self.audio.connect(self.handle_audio)
             self.dictated.connect(self.handle_dictated)
+            self.answered.connect(self.handle_answered)
             self.hearing_said.connect(self.say)
             self._warned_fallback = False
             self.update_ready.connect(self.finish_update)
@@ -862,6 +869,16 @@ if AVAILABLE:
             self._update_thread = None
             self._answering = None
             self._announced = set()
+            # A record of any freeze: a window that stops answering is
+            # written down with what was running, so the next report is a fact
+            # and not a guess.
+            self._watchdog = watchdog.Watchdog(
+                path_of=lambda: self.context.config.path.parent / "errors.log",
+                what=lambda: self._busy)
+            self._watchdog.start()
+            self._beat = QTimer(self)
+            self._beat.timeout.connect(self._watchdog.beat)
+            self._beat.start(500)
             if opens_by_itself:
                 self.start_listening(quiet=True)
 
@@ -1006,7 +1023,7 @@ if AVAILABLE:
                 self.show_words("Those were the same words again, so nothing was run twice.")
                 return
             self.show_words(listening.describe_step("heard", words))
-            self.run_command(words)
+            self.start_command(words)
 
         def handle_audio(self, result) -> None:
             """One measured phrase: the level, the words, and whether to act on them."""
@@ -1043,7 +1060,7 @@ if AVAILABLE:
                 return
             self.show_words("I heard: " + words)
             self.hold_the_microphone()
-            self.run_command(words)
+            self.start_command(words)
             # The words have run, so the field is emptied: pressing Send would
             # otherwise run the same phrase a second time.
             self.command.clear()
@@ -1279,7 +1296,70 @@ if AVAILABLE:
                          "or correct the words first.")
                 return
             self.command.clear()
-            self.run_command(line)
+            # Through the runner, so a command that talks to the network cannot
+            # stop the window drawing and leave him with "not responding".
+            self.start_command(line)
+
+        def start_command(self, line: str) -> None:
+            """Run one line without ever blocking the window for long.
+
+            A command that talks to the network or a model can take seconds, and
+            a window that stops drawing for that long is a window Windows calls
+            "not responding", which a person who cannot see it has no way to
+            read as merely busy. So those commands run on their own thread and
+            come back through a signal; everything else runs here, where it can
+            still ask him a question.
+            """
+            import threading
+            import time
+
+            from .registry import parse_line
+
+            name = ""
+            try:
+                name, _args, _raw = parse_line(line)
+            except Exception:
+                name = ""
+            command = registry.get(name) if name else None
+            slow = bool(getattr(command, "slow", False))
+            self.show_words("Working on it: " + line)
+            self.setWindowTitle(self.windowTitle().split(" - ")[0] + " - working")
+            self._busy = line
+            self._blocked_since = time.monotonic()
+            self.repaint()
+            if not slow:
+                try:
+                    self.run_command(line)
+                finally:
+                    self._busy = ""
+                    self.setWindowTitle(self.windowTitle().split(" - ")[0])
+                return
+
+            def work() -> None:
+                from .cli import run_line
+
+                try:
+                    result = run_line(line, self.context)
+                except Exception as exc:  # a command must never kill the window
+                    result = Result(ok=False, text="That could not be run: " + str(exc))
+                self.answered.emit(result)
+
+            threading.Thread(target=work, name="assistant-command", daemon=True).start()
+
+        def handle_answered(self, result) -> None:
+            """A command that ran off this thread has come back."""
+            self._busy = ""
+            self.setWindowTitle(self.windowTitle().split(" - ")[0])
+            if getattr(result, "text", ""):
+                self.show_words(result.text)
+            if getattr(result, "spoken", ""):
+                self.context.speaker.say(result.spoken)
+            if getattr(result, "exit_requested", False):
+                self.close()
+            # The microphone, if it was open, is opened again by its own path.
+            if self._listening and self._stop_listening is not None \
+                    and not self._stop_listening.is_set():
+                self.let_the_microphone_open_again()
 
         def run_command(self, line: str) -> Result:
             """Run one line exactly as the console would.

@@ -4,7 +4,7 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
-## 6.6.19 - 2026-12-24
+## 6.6.20 - 2026-12-24
 
 ### Fixed
 
@@ -27,6 +27,16 @@ Semantic Versioning.
 - The same words arriving again within three seconds are run once. That is how
   one "open Word" became Word, Word, Word: the microphone caught the assistant's
   own voice, or the same capture arrived twice, and the phrase ran again.
+- The window no longer stops answering. Every command used to run on the thread
+  that draws the window, so a command that talks to the network or a model froze
+  it for as long as the call took, and Windows put up its "not responding"
+  dialog. Those commands now run on their own thread and come back with their
+  answer; the window shows "Working on it" and keeps drawing meanwhile. A
+  command that asks him a question still runs where it can ask.
+- A freeze is written down. A small watchdog watches the window's own beat, and
+  when it stops for more than two seconds it writes the time, what was running
+  and the stack of the thread that draws the window to errors.log, so the next
+  report of a freeze is a fact rather than a guess.
 
 ## 6.6.18 - 2026-12-24
 

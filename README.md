@@ -81,9 +81,10 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
-- **6.6.19** finds a program that is installed even when the PATH does not know
+- **6.6.20** finds a program that is installed even when the PATH does not know
   it, says where it looked when it cannot find one, speaks nothing at all while
-  the microphone is open, and runs a repeated phrase once.
+  the microphone is open, runs a repeated phrase once, and keeps answering while
+  a slow command runs instead of freezing into Windows' "not responding".
 - **6.6.18** uses Freefall's MIT-licensed credential scrubber, with its licence
   inside every build, and gives `plan` the real command list so a step is never an
   invented name.
