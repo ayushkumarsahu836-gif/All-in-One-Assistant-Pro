@@ -286,6 +286,46 @@ def _open(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
     return Mapping("app", (target,), line)
 
 
+def _brightness(match: re.Match, line: str, original: str) -> Optional[Mapping]:
+    said = line
+    if any(word in said for word in ("down", "dimmer", "decrease", "lower")):
+        return Mapping("brightness", ("down",), original)
+    return Mapping("brightness", ("up",), original)
+
+
+def _pull(match: re.Match, line: str, original: str) -> Optional[Mapping]:
+    name = (match.group(1) or "").strip()
+    return Mapping("pull", (name,) if name else (), original)
+
+
+def _plan(match: re.Match, line: str, original: str) -> Optional[Mapping]:
+    wanted = (match.group(1) or "").strip()
+    return Mapping("plan", tuple(wanted.split()), original) if wanted else None
+
+
+def _files(match: re.Match, line: str, original: str) -> Optional[Mapping]:
+    folder = ""
+    for group in match.groups():
+        if group:
+            folder = group.strip()
+            break
+    return Mapping("files", (folder,) if folder else (), original)
+
+
+def _propose(match: re.Match, line: str, original: str) -> Optional[Mapping]:
+    wanted = (match.group(1) or "").strip()
+    return Mapping("propose", tuple(wanted.split()), original)
+
+
+def _calc(match: re.Match, line: str, original: str) -> Optional[Mapping]:
+    wanted = ""
+    for group in match.groups():
+        if group:
+            wanted = group.strip()
+            break
+    return Mapping("calc", tuple(wanted.split()), original) if wanted else None
+
+
 PATTERNS: Tuple[Tuple[re.Pattern, Callable[[re.Match, str], Optional[Mapping]]], ...] = (
     (re.compile(r"^(?:what(?:'s| is)? the (?:time|date)(?: now)?|what time is it|what(?:'s| is)? today(?:\'s date)?|(?:the )?(?:time|date)(?: now| please)?|current (?:time|date)|tell the time|kitne baje(?: hain?)?|samay kya hai)$"), _plain("time")),
     (re.compile(r"^(?:what(?:'s| is)? (?:the |my )?battery(?: level| percentage| status| charge)?(?: at| now)?|how much battery(?: is (?:left|remaining)| do i have(?: left)?| have i got(?: left)?| percentage| power)?(?: left| remaining)?|how(?:'s| is) (?:the |my )?battery(?: doing| level)?|battery(?: level| status| percentage| charge)?|battery kitni(?: hai| bachi)?)$"), _plain("battery")),
@@ -313,6 +353,21 @@ PATTERNS: Tuple[Tuple[re.Pattern, Callable[[re.Match, str], Optional[Mapping]]],
     (re.compile(r"^(?:set (?:a |the )?timer(?: for)?|start (?:a |the )?timer(?: for)?|timer for|remind me (?:in|after))\s*(.*)$"), _timer),
     (re.compile(r"^(?:(?:turn|put|make) (?:the )?(?:volume|sound) (up|down)|(increase|raise|boost|lower|reduce|decrease) (?:the )?(?:volume|sound)|(?:turn it|make it|make this|it|a bit|a little) (up|down|louder|quieter|softer)|(?:volume|sound) (up|down)|(louder|quieter|softer)|(mute|unmute)(?: the (?:volume|sound))?|awaaz (badhao|kam karo))$"), _volume),
     (re.compile(r"^(?:turn (?:the )?voice (on|off)|voice (on|off)|speak (on|off)|stop talking|be quiet)$"), _speak),
+    # The gaps a plain-English sweep of the whole command list found: each of
+    # these was a command a person could not reach by saying what they wanted.
+    (re.compile(r"^(?:make (?:the )?screen |screen |display |turn (?:the )?screen )?(?:brighter|dimmer|brightness (?:up|down)|up|down)$|^(?:increase|decrease|raise|lower) (?:the )?(?:screen )?brightness$"), _brightness),
+    (re.compile(r"^(?:check everything|check (?:the )?(?:machine|computer)|run (?:a )?checkup|self ?test|what works(?: here| on this machine)?|is everything working|checkup|doctor)$"), _plain("doctor")),
+    (re.compile(r"^(?:can you hear me|is the microphone (?:working|on)|microphone (?:check|status)|is my mic working|mic check|can this machine hear me)$"), _plain("mic")),
+    (re.compile(r"^(?:start listening|listen(?: to me)?|start the microphone|turn the microphone on|sunna shuru karo)$"), _plain("listen")),
+    (re.compile(r"^(?:what|which) (?:models?|ai models?)(?: are (?:there|available))?(?: can i use)?$|^(?:list|show) (?:the )?(?:models?|ai models?)$"), _plain("models")),
+    (re.compile(r"^(?:which|what) (?:ai )?model (?:am i|is) (?:using|set|chosen|active)|^(?:current|active) (?:ai )?model$"), _plain("aimodel")),
+    (re.compile(r"^(?:set ?up|set ?up the (?:model|assistant)|choose (?:a|the) model(?: set ?up)?|first ?time set ?up)$"), _plain("setup")),
+    (re.compile(r"^pull (?:a |the )?model(?: (.+))?$"), _pull),
+    (re.compile(r"^(?:plan|make a plan for|work out how to)\s+(.+)$"), _plan),
+    (re.compile(r"^(?:what is (?:in|inside) (?:this|my|the) folder(?: (.+))?|list (?:this|my|the) folder(?: (.+))?|what files are (?:here|there))$"), _files),
+    (re.compile(r"^(?:close|shut|band karo)\s+(?:the\s+|my\s+)?(.+?)(?: window)?$"), _close_window),
+    (re.compile(r"^(?:propose|write|suggest) (?:a |an )?(?:new )?skill(?: that)?(?: (.+))?$"), _propose),
+    (re.compile(r"^(?:calc(?:ulate)?|work out)\s+([0-9][0-9+\-*/(). ]*)$|^what is ([0-9][0-9+\-*/(). ]*[+\-*/][0-9+\-*/(). ]*)$"), _calc),
     (re.compile(r"^(?:open|start|launch|run|kholo)\s+(?:the\s+|my\s+)?(.+?)$"), _open),
     (re.compile(r"^(?:close|shut|band karo)\s+(?:the\s+|my\s+)?(.+?)$"), _close_window),
 )
@@ -371,3 +426,122 @@ def examples() -> List[Tuple[str, str]]:
         ("say that again", "repeat"),
         ("open settings", "menu"),
     ]
+
+
+#: Words too common to point at any one command. They are dropped before a
+#: phrase is scored, so "how much battery is there" and "battery" weigh the same.
+_COMMON = frozenset("""
+a an the is are was were be been being am do does did can could will would should
+i me my mine we us you your it its this that these those of to for in on at with
+about please what which who how much many now there here tell show give check get
+and or but so if then than as by from up down out off over just only also very
+hai hain kya mera meri mujhe kitna kitni batao bata kar karo kar do de dena chahiye
+""".split())
+
+
+def _keywords(text: str) -> set:
+    """The words of a phrase that could point at a command."""
+    words = re.findall(r"[a-z0-9]+", (text or "").lower())
+    kept = set()
+    for word in words:
+        if word in _COMMON or len(word) < 3:
+            continue
+        # A plural and its singular are the same word for this purpose.
+        if len(word) > 4 and word.endswith("s") and not word.endswith("ss"):
+            word = word[:-1]
+        kept.add(word)
+    return kept
+
+
+@dataclass(frozen=True)
+class Guess:
+    """One command a phrase might mean, and how strongly it points at it."""
+
+    command: str
+    score: int
+    because: str = ""
+
+
+def guess(phrase: str, registry, limit: int = 3) -> List["Guess"]:
+    """The commands a phrase could mean, best first.
+
+    The command list is the vocabulary: every name, every alias and every
+    summary is a way of saying what the command does. A phrase lands on the
+    command whose words it shares, which is what makes "how much battery" and
+    "check my battery" reach the battery command without a pattern for each
+    phrasing. Dangerous commands are never guessed: they still need their own
+    words, typed on purpose.
+    """
+    if registry is None:
+        return []
+    words = _keywords(phrase)
+    if not words:
+        return []
+    scored: List[Guess] = []
+    try:
+        commands = list(registry.all())
+    except Exception:
+        return []
+    for command in commands:
+        if getattr(command, "danger", False):
+            continue
+        name = str(getattr(command, "name", "") or "")
+        if not name or name in NEVER:
+            continue
+        name_words = _keywords(name.replace("_", " "))
+        alias_words = set()
+        for alias in getattr(command, "aliases", ()) or ():
+            alias_words |= _keywords(alias.replace("_", " "))
+        summary_words = _keywords(str(getattr(command, "summary", "") or ""))
+        score = 0
+        because = ""
+        if words & name_words:
+            score += 6 * len(words & name_words)
+            because = "its name"
+        if words & alias_words:
+            score += 5 * len(words & alias_words)
+            because = because or "another name for it"
+        if words & summary_words:
+            score += 2 * len(words & summary_words)
+            because = because or "what it does"
+        if score:
+            scored.append(Guess(name, score, because))
+    scored.sort(key=lambda guess_item: (-guess_item.score, guess_item.command))
+    return scored[:limit]
+
+
+def resolve(phrase: str, registry, ask: Optional[Callable[[str], str]] = None) -> Optional[Mapping]:
+    """Understand a phrase by its words when no pattern matched it.
+
+    One clear winner is taken. Two commands the phrase fits equally well are put
+    to him as a question - "Did you mean the battery, or the disk space?" - which
+    is better than either guessing or claiming the command does not exist. With
+    no way to ask, an equal match is left alone, so the caller's own message
+    still names both.
+    """
+    ranked = guess(phrase, registry)
+    if not ranked:
+        return None
+    best = ranked[0]
+    # A command's own name or another name for it is a strong sign; what it
+    # does, in its own words, is a weaker one. Either is enough when nothing
+    # else comes close, which is what makes "what is using my memory" reach
+    # processes without a pattern written for that sentence.
+    if best.score < 4:
+        return None
+    rivals = [item for item in ranked[1:] if item.score >= best.score - 1]
+    if not rivals:
+        return Mapping(best.command, (), phrase)
+    if ask is None:
+        return None
+    names = [best.command] + [item.command for item in rivals[:2]]
+    question = ("Did you mean " + ", ".join(names[:-1]) + " or " + names[-1] + "? "
+                "Say the name of the one you want: ")
+    try:
+        answer = str(ask(question) or "").strip().lower()
+    except Exception:
+        return None
+    for name in names:
+        if answer == name or answer == name.replace(" ", ""):
+            return Mapping(name, (), phrase)
+    return None

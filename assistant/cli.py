@@ -230,6 +230,15 @@ def resolve(name: str, args: List[str], raw: str, context: Context):
                 context.out("Understood as: " + understood.command + " " + " ".join(understood.args))
             return understood.command, list(understood.args)
     if registry.get(name) is None:
+        # Then by its words: the command list is the vocabulary, so a plain
+        # sentence reaches the command that does the thing even when it is
+        # phrased in a way no pattern anticipated.
+        by_words = nlu.resolve(raw, registry, ask=getattr(context, "ask", None))
+        if by_words is not None:
+            if context.debug:
+                context.out("Understood as: " + by_words.command)
+            return by_words.command, list(by_words.args)
+    if registry.get(name) is None:
         # The words Windows' own Voice Access understands, so the phrasing he
         # already knows from Windows works here too.
         plan = voiceaccess.resolve(raw)
