@@ -29,7 +29,12 @@ class WatchdogTests(unittest.TestCase):
                                     beat_seconds=0.05, blocked_seconds=0.2)
         watcher.start()
         try:
-            time.sleep(0.6)
+            # Wait for the write rather than sleeping a fixed time: the write is
+            # due after half a second, and a busy build machine can delay the
+            # watching thread past a fixed sleep that is only a tenth longer.
+            deadline = time.monotonic() + 5
+            while time.monotonic() < deadline and not watcher.written:
+                time.sleep(0.02)
         finally:
             watcher.stop()
         self.assertTrue(watcher.written, "nothing was written about a frozen window")
