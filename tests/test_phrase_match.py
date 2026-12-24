@@ -60,3 +60,97 @@ class LandingTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TheSweepTests(unittest.TestCase):
+    """Every command, asked the way a person would say it.
+
+    This is the list he will hit next, so it is a test and not a one-off sweep:
+    one plain phrase per command, and every one of them has to reach its command.
+    """
+
+    PHRASES = {
+        "aimodel": "which model am i using", "apikey": "where do i get a key",
+        "app": "start a program", "apps": "what programs are there",
+        "ask": "ask the model something", "battery": "how much battery is there",
+        "bolo": "say these words", "brightness": "make the screen brighter",
+        "browser": "open the browser", "calc": "work out twelve times eight",
+        "calculator": "open the calculator", "canceltimer": "cancel the timer",
+        "chat": "let us talk about my day", "clear": "clear the screen",
+        "click": "click number four", "closewindow": "close this window",
+        "code": "write me some code", "count": "count the words in this",
+        "delete": "delete that file", "disk": "how much space is left",
+        "doctor": "check what works here", "download": "download a model",
+        "excel": "open excel", "exit": "close the assistant",
+        "feedback": "how do i report a problem", "files": "what is in this folder",
+        "find": "find files called invoice", "folder": "open my downloads folder",
+        "hearing": "is the hearing engine installed", "help": "what can you do",
+        "install": "install this file", "intro": "who are you",
+        "ip": "what is my ip address", "keys": "where do keys come from",
+        "licence": "what licence is this", "listen": "start listening",
+        "lock": "lock the screen", "menu": "open the settings menu",
+        "mic": "can this machine hear me", "model": "which model would answer",
+        "models": "what models are there", "network": "am i on a network",
+        "news": "read me the news", "note": "add a note to buy milk",
+        "notepad": "open notepad", "numbers": "number everything on the screen",
+        "open": "open my documents", "openclo": "check openclaw",
+        "phrases": "what sentences can i say", "plan": "plan how to open chrome",
+        "powerpoint": "open powerpoint", "press": "press control s",
+        "preview": "let me hear a voice sample", "privacy": "what is the privacy policy",
+        "processes": "what is using my memory", "propose": "write a new skill",
+        "pull": "pull a model", "repeat": "say that again",
+        "report": "make a bug report", "restart": "restart the computer",
+        "role": "change my role", "scroll": "scroll down",
+        "search": "search the web for train times", "sendlog": "send me the log",
+        "settings": "show the settings", "setup": "set up the model",
+        "shortcuts": "what are the keyboard shortcuts", "shutdown": "shut down the computer",
+        "skills": "what skills are there", "sleep": "put the computer to sleep",
+        "speak": "turn the voice off", "stop": "stop",
+        "switchto": "switch to notepad", "taskmanager": "open task manager",
+        "time": "what is the time", "timer": "set a timer for ten minutes",
+        "timers": "what timers are running", "today": "what is today's date",
+        "todo": "add to my to-do list", "type": "type this text",
+        "update": "check for updates", "use": "use the light model",
+        "version": "which version is this", "voiceaccess": "what voice access words are there",
+        "voices": "what voices are there", "volume": "turn the volume up",
+        "weather": "what is the weather", "wifi": "turn the wifi off",
+        "word": "open word",
+    }
+
+    #: These are the same thing at this level: one is how the other is said.
+    ALSO_FINE = {
+        "folder": {"files"}, "today": {"time"}, "open": {"app"},
+        "calculator": {"app"}, "notepad": {"app"}, "excel": {"app"},
+        "powerpoint": {"app"}, "word": {"app"}, "taskmanager": {"app"},
+        "browser": {"app"}, "download": {"pull"},
+    }
+
+    def test_every_command_can_be_asked_for_in_plain_words(self):
+        missed = []
+        for command in sorted(registry.all(), key=lambda c: c.name):
+            phrase = self.PHRASES.get(command.name)
+            if not phrase:
+                missed.append((command.name, "no phrase written for it"))
+                continue
+            mapping = nlu.interpret(phrase, registry) or nlu.resolve(phrase, registry)
+            if mapping is None:
+                missed.append((command.name, "not understood at all"))
+                continue
+            if mapping.command == command.name:
+                continue
+            if mapping.command in self.ALSO_FINE.get(command.name, set()):
+                continue
+            missed.append((command.name, "went to " + mapping.command))
+        self.assertEqual(missed, [], "commands a person cannot reach by saying what they want")
+
+    def test_a_sum_said_in_words_is_worked_out(self):
+        mapping = nlu.interpret("work out twelve times eight", registry)
+        self.assertIsNotNone(mapping)
+        self.assertEqual(mapping.command, "calc")
+        self.assertIn("12", mapping.args)
+        self.assertIn("*", mapping.args)
+
+    def test_a_question_is_not_turned_into_a_sum(self):
+        self.assertIsNone(nlu.interpret("what is the weather", registry) and
+                          (nlu.interpret("what is the weather", registry).command == "calc"
+                           or None))

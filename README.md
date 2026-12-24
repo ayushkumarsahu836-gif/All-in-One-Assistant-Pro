@@ -81,6 +81,9 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
+- **6.6.24** makes every command reachable by saying what you want, including a
+  sum in words, and lets a gated command be reached when the sentence names it,
+  with its own confirmation still in the way.
 - **6.6.23** puts the log's zip in the log folder it names, makes the log folder
   on the phone at launch, and keeps the log and its zip readable only by you.
 - **6.6.22** records the log all the time from the first moment, in a plainly

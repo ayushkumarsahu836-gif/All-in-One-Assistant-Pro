@@ -4,6 +4,28 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
+## 6.6.24 - 2026-12-24
+
+### Changed
+
+- Every command can now be asked for in plain words. A sweep of the whole list
+  found the ones a person could not reach by saying what they wanted, and each is
+  fixed: a sum said in words ("work out twelve times eight") is worked out; "who
+  are you" reaches the introduction; "send me the log" reaches sendlog; "type
+  this" reaches typing; "add to my to-do list" reaches the list; "switch to
+  notepad" switches to it; "close this window" closes it; "open my documents"
+  opens the folder rather than looking for a program called documents; and the
+  rest of the list is now a test, so the next command added has to be reachable
+  too.
+- A gated command is reached when the sentence names it, and only then. "Shut
+  down the computer", "restart the computer", "lock the screen" and "delete that
+  file" now reach their own commands instead of being refused or, worse, running
+  something else. Each still asks for its own confirmation, exactly as before, and
+  a vague sentence ("make it go away", "get rid of everything") still never
+  reaches one.
+- When a phrase matches a command's own name and another command only by what it
+  does, the name wins instead of asking which was meant.
+
 ## 6.6.23 - 2026-12-24
 
 ### Fixed

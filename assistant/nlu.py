@@ -38,6 +38,10 @@ class Mapping:
     command: str
     args: Tuple[str, ...] = ()
     phrase: str = ""
+    #: True when the sentence named the command itself ("shut down", "delete
+    #: that file"). Those may be gated commands: the sentence asked for them by
+    #: name, and the command still asks for its own confirmation.
+    explicit: bool = False
 
 
 NUMBER_WORDS = {
@@ -260,9 +264,14 @@ def _weather(match: re.Match, line: str, original: str = "") -> Optional[Mapping
 
 def _close_window(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
     name = trim_polite(match.group(1) or "")
+    name = re.sub(r"\s+(?:window|app|program)$", "", name).strip()
+    if name.lower() in {"this", "that", "it", "the", "current", ""}:
+        # "Close this window" names no window; the command will say which one it
+        # closed, so it is still the right command to reach.
+        return Mapping("closewindow", (), line, explicit=True)
     if not name:
         return None
-    return Mapping("closewindow", tuple(name.split()), line)
+    return Mapping("closewindow", tuple(name.split()), line, explicit=True)
 
 
 def _open(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
@@ -276,6 +285,10 @@ def _open(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
 
     if lowered in KNOWN_APPS:
         return Mapping("app", (lowered,), line)
+    if lowered in {"documents", "downloads", "desktop", "pictures", "music", "videos",
+                   "my documents", "my downloads", "my pictures", "my music",
+                   "my videos", "home", "my files"}:
+        return Mapping("open", (lowered,), line)
     if re.search(r"\s+(folder|directory)$", lowered):
         name = re.sub(r"\s+(folder|directory)$", "", target).strip()
         return Mapping("files", (name,), line) if name else Mapping("files", (), line)
@@ -284,6 +297,56 @@ def _open(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
     if re.search(r"\.[a-z0-9]{2,4}$", lowered):
         return Mapping("open", (target,), line)
     return Mapping("app", (target,), line)
+
+
+def _explicit(command: str) -> Callable[..., Mapping]:
+    """A pattern that named the command itself, so a gated one may be returned."""
+
+    def handler(match: re.Match, line: str, original: str = "") -> Mapping:
+        args: Tuple[str, ...] = ()
+        if command == "delete":
+            target = trim_polite(match.group(1) or "")
+            if not target:
+                return Mapping(command, (), line, explicit=True)
+            args = tuple(target.split())
+        return Mapping(command, args, line, explicit=True)
+
+    return handler
+
+
+def _ask(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
+    question = (match.group(1) or "").strip()
+    return Mapping("ask", tuple(question.split()), line) if question else None
+
+
+def _bolo(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
+    words = (match.group(1) or "").strip()
+    return Mapping("bolo", tuple(words.split()), line) if words else None
+
+
+def _switchto(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
+    name = trim_polite(match.group(1) or "")
+    return Mapping("switchto", tuple(name.split()), line) if name else None
+
+
+def _type_out(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
+    words = ""
+    for group in match.groups():
+        if group:
+            words = group.strip()
+            break
+    return Mapping("type", tuple(words.split()), line, explicit=True)
+
+
+def _todo(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
+    words = ""
+    for group in match.groups():
+        if group:
+            words = group.strip()
+            break
+    if not words:
+        return Mapping("todo", ("list",), line)
+    return Mapping("todo", tuple(["add"] + words.split()), line)
 
 
 def _brightness(match: re.Match, line: str, original: str) -> Optional[Mapping]:
@@ -317,16 +380,51 @@ def _propose(match: re.Match, line: str, original: str) -> Optional[Mapping]:
     return Mapping("propose", tuple(wanted.split()), original)
 
 
+#: The words people say for the four operations.
+_OPERATIONS = (
+    ("multiplied by", "*"), ("times", "*"), ("multiply by", "*"), ("into", "*"),
+    ("divided by", "/"), ("divide by", "/"), ("over", "/"),
+    ("plus", "+"), ("added to", "+"), ("and", "+"),
+    ("minus", "-"), ("take away", "-"), ("less", "-"),
+)
+
+
+def _numbers_as_digits(text: str) -> str:
+    """"twelve times eight" becomes "12 * 8", so a spoken sum can be worked out."""
+    said = " " + text.lower().strip() + " "
+    for word, sign in _OPERATIONS:
+        said = said.replace(" " + word + " ", " " + sign + " ")
+    for word, value in sorted(NUMBER_WORDS.items(), key=lambda pair: -len(pair[0])):
+        said = re.sub(r"\b" + re.escape(word) + r"\b", str(value), said)
+    return " ".join(said.split())
+
+
 def _calc(match: re.Match, line: str, original: str) -> Optional[Mapping]:
     wanted = ""
     for group in match.groups():
         if group:
             wanted = group.strip()
             break
-    return Mapping("calc", tuple(wanted.split()), original) if wanted else None
+    if not wanted:
+        return None
+    spoken = _numbers_as_digits(wanted)
+    # Only a real sum is taken here: "what is the weather" must not become a sum.
+    if not re.search(r"[0-9]", spoken) or not re.search(r"[+\-*/]", spoken):
+        return None
+    return Mapping("calc", tuple(spoken.split()), original)
 
 
 PATTERNS: Tuple[Tuple[re.Pattern, Callable[[re.Match, str], Optional[Mapping]]], ...] = (
+    # Commands that name themselves, first: "shut down" is not "close", and a
+    # sentence that says the word must reach the command it names.
+    (re.compile(r"^(?:shut ?down|shutdown|power off)(?: (?:the )?(?:computer|pc|machine|system))?(?: karo)?$"), _explicit("shutdown")),
+    (re.compile(r"^(?:restart|reboot)(?: (?:the )?(?:computer|pc|machine|system))?(?: karo)?$"), _explicit("restart")),
+    (re.compile(r"^(?:lock(?: the)?(?: screen| computer)?|screen lock|lock karo)$"), _explicit("lock")),
+    (re.compile(r"^(?:sleep|go to sleep|put the computer to sleep|computer ko sleep karo)$"), _explicit("sleep")),
+    (re.compile(r"^(?:delete|remove|hatao)\s+(?:the\s+|this\s+|that\s+)?(.+)$"), _explicit("delete")),
+    (re.compile(r"^(?:exit|quit|close the assistant|assistant band karo)$"), _explicit("exit")),
+    (re.compile(r"^(?:type|type this|type that)(?:\s+(.+))?$"), _type_out),
+    (re.compile(r"^(?:add|put)\s+(?:it\s+)?(?:to\s+)?(?:my\s+)?(?:to-?do|todo|task)\s+list(?:\s+(.+))?$|^(?:to-?do|todo)\s+(?:add\s+)?(.+)$"), _todo),
     (re.compile(r"^(?:what(?:'s| is)? the (?:time|date)(?: now)?|what time is it|what(?:'s| is)? today(?:\'s date)?|(?:the )?(?:time|date)(?: now| please)?|current (?:time|date)|tell the time|kitne baje(?: hain?)?|samay kya hai)$"), _plain("time")),
     (re.compile(r"^(?:what(?:'s| is)? (?:the |my )?battery(?: level| percentage| status| charge)?(?: at| now)?|how much battery(?: is (?:left|remaining)| do i have(?: left)?| have i got(?: left)?| percentage| power)?(?: left| remaining)?|how(?:'s| is) (?:the |my )?battery(?: doing| level)?|battery(?: level| status| percentage| charge)?|battery kitni(?: hai| bachi)?)$"), _plain("battery")),
     (re.compile(r"^(?:how much (?:disk )?space(?: is (?:there )?(?:free|left))?|how much (?:free )?space(?: is (?:free|left))?|(?:free )?disk space|free space|storage(?: space)?)$"), _plain("disk")),
@@ -367,7 +465,18 @@ PATTERNS: Tuple[Tuple[re.Pattern, Callable[[re.Match, str], Optional[Mapping]]],
     (re.compile(r"^(?:what is (?:in|inside) (?:this|my|the) folder(?: (.+))?|list (?:this|my|the) folder(?: (.+))?|what files are (?:here|there))$"), _files),
     (re.compile(r"^(?:close|shut|band karo)\s+(?:the\s+|my\s+)?(.+?)(?: window)?$"), _close_window),
     (re.compile(r"^(?:propose|write|suggest) (?:a |an )?(?:new )?skill(?: that)?(?: (.+))?$"), _propose),
-    (re.compile(r"^(?:calc(?:ulate)?|work out)\s+([0-9][0-9+\-*/(). ]*)$|^what is ([0-9][0-9+\-*/(). ]*[+\-*/][0-9+\-*/(). ]*)$"), _calc),
+    (re.compile(r"^(?:calc(?:ulate)?|work out|how much is|what is)\s+(.+)$"), _calc),
+    (re.compile(r"^(?:what voice ?access (?:words|commands)(?: are there)?|which voice ?access words|voice ?access words|voice access)$"), _plain("voiceaccess")),
+    # The gaps a plain-English sweep of the whole command list found.
+    (re.compile(r"^(?:where (?:do|can) i get (?:an? )?(?:api )?key|api key(?: page)?|key page|how do i get (?:an? )?(?:api )?key|which key do i need)$"), _plain("apikey")),
+    (re.compile(r"^(?:ask (?:the )?(?:model|ai|assistant)|ask)\s+(.+)$"), _ask),
+    (re.compile(r"^(?:say|bolo|speak)\s+(?:this|ye|yeh)?\s*(.+)$"), _bolo),
+    (re.compile(r"^(?:who are you|what are you|what is this|introduce yourself|apna intro do|tum kaun ho)$"), _plain("intro")),
+    (re.compile(r"^(?:how do i (?:report|send) (?:a )?(?:problem|bug|feedback)|send feedback|give feedback|feedback)$"), _plain("feedback")),
+    (re.compile(r"^(?:run (?:a )?checkup|check what works(?: here)?|is everything working|self ?test|checkup|doctor)$"), _plain("doctor")),
+    (re.compile(r"^(?:stop|stop it|stop now|ruko|bas)$"), _plain("stop")),
+    (re.compile(r"^(?:switch to|focus|bring up)\s+(?:the\s+|my\s+)?(.+)$"), _switchto),
+    (re.compile(r"^(?:what|which) (?:is|are) my (?:api )?keys?$|^(?:list|show) (?:my )?(?:api )?keys$"), _plain("keys")),
     (re.compile(r"^(?:open|start|launch|run|kholo)\s+(?:the\s+|my\s+)?(.+?)$"), _open),
     (re.compile(r"^(?:close|shut|band karo)\s+(?:the\s+|my\s+)?(.+?)$"), _close_window),
 )
@@ -385,11 +494,16 @@ def interpret(line: str, registry=None) -> Optional[Mapping]:
         mapping = handler(match, lowered, original)
         if mapping is None:
             continue
-        if mapping.command in NEVER:
+        if mapping.command in NEVER and not mapping.explicit:
             continue
         if registry is not None:
             command = registry.get(mapping.command)
-            if command is None or command.danger:
+            if command is None:
+                continue
+            if command.danger and not mapping.explicit:
+                # A gated command reached by a pattern that did not name it is
+                # dropped: deleting, shutting down and locking still need their
+                # own words, and then their own confirmation.
                 continue
         return mapping
     return None
@@ -530,6 +644,12 @@ def resolve(phrase: str, registry, ask: Optional[Callable[[str], str]] = None) -
     if best.score < 4:
         return None
     rivals = [item for item in ranked[1:] if item.score >= best.score - 1]
+    if best.because == "its name":
+        # The command's own name is the strongest sign there is: a rival that
+        # only shares another name for it, or what it does, is not a tie.
+        rivals = [item for item in rivals if item.because == "its name"]
+    elif best.because == "another name for it":
+        rivals = [item for item in rivals if item.because in ("its name", "another name for it")]
     if not rivals:
         return Mapping(best.command, (), phrase)
     if ask is None:

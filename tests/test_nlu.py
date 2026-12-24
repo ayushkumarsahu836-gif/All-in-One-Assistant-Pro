@@ -117,6 +117,10 @@ class InterpretTests(unittest.TestCase):
         self.assertIsNone(interpret("", registry))
 
     def test_nothing_dangerous_is_ever_understood(self):
+        # A sentence that names a gated command may reach it - "shut down" is
+        # what he said - but it is marked explicit, and the command still asks
+        # for its own confirmation before anything happens. What must never
+        # happen is a vague sentence reaching one by accident.
         for sentence in (
             "delete my files",
             "remove that file",
@@ -128,8 +132,13 @@ class InterpretTests(unittest.TestCase):
             mapping = interpret(sentence, registry)
             if mapping is not None:
                 command = registry.get(mapping.command)
-                self.assertFalse(command.danger, sentence)
-            self.assertNotIn(mapping.command if mapping else "", NEVER, sentence)
+                if command.danger:
+                    self.assertTrue(mapping.explicit, sentence)
+                self.assertIn(mapping.command, NEVER, sentence)
+        for vague in ("make it go away", "get rid of everything", "turn this off",
+                      "close it down", "clean up the folder"):
+            mapping = interpret(vague, registry)
+            self.assertTrue(mapping is None or mapping.command not in NEVER, vague)
 
     def test_every_pattern_has_a_compiled_form(self):
         from assistant.nlu import PATTERNS
@@ -252,9 +261,18 @@ class PlainEnglishTests(unittest.TestCase):
         self.assertEqual(nlu.trim_polite("notepad, thanks"), "notepad")
         self.assertEqual(nlu.trim_polite("please"), "")
 
-    def test_a_dangerous_command_is_still_never_reached_from_a_sentence(self):
-        for line in ("close notepad", "shut notepad", "delete my notes",
-                     "shut down the computer", "lock the computer"):
+    def test_a_dangerous_command_is_only_reached_when_it_is_named(self):
+        # Named on purpose: reached, marked explicit, and it asks before acting.
+        for line, command in (("shut down the computer", "shutdown"),
+                              ("restart the computer", "restart"),
+                              ("lock the computer", "lock"),
+                              ("delete that file", "delete")):
+            mapping = nlu.interpret(line, registry)
+            self.assertIsNotNone(mapping, line)
+            self.assertEqual(mapping.command, command, line)
+            self.assertTrue(mapping.explicit, line)
+        # Not named: never reached.
+        for line in ("make it go away", "get rid of that", "close everything down"):
             mapping = nlu.interpret(line, registry)
             self.assertTrue(mapping is None or mapping.command not in nlu.NEVER, line)
 
