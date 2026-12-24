@@ -35,12 +35,13 @@ def log_files(folder) -> List[Path]:
 
 
 def place_for_bundle(folder) -> Path:
-    """Where to put the zip: the Desktop if there is one, else beside the settings."""
-    home = Path(os.path.expanduser("~"))
-    for name in ("Desktop", "OneDrive/Desktop", "Downloads"):
-        candidate = home / name
-        if candidate.is_dir():
-            return candidate
+    """Where to put the zip: in the log folder itself, which is a place he knows.
+
+    The Desktop was the old answer and it is a bad one for a blind person: on a
+    fresh machine it may not exist, and on a managed one it may be redirected.
+    The log folder is made at first launch, is named plainly, and is the folder
+    sendlog already tells him about.
+    """
     return Path(str(folder))
 
 

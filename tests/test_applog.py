@@ -60,12 +60,71 @@ class LoggingTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             context, _output, _scripted = make_context(tmp)
-            run_line("time", context)
+            with mock.patch.object(applog, "folder_for", return_value=pathlib.Path(tmp)):
+                run_line("time", context)
             path = pathlib.Path(tmp) / applog.NAME
             self.assertTrue(path.exists(), "nothing was written for a command that ran")
             text = path.read_text(encoding="utf-8")
         self.assertIn("heard", text)
         self.assertIn("ran", text)
+
+
+class ContinuousRecordingTests(unittest.TestCase):
+    """The log is written as things happen, so a kill cannot lose the last line."""
+
+    def test_the_log_folder_is_plainly_named_and_made_at_first_use(self):
+        with tempfile.TemporaryDirectory() as home:
+            with mock.patch.dict(os.environ, {"HOME": home, "USERPROFILE": home}):
+                folder = applog.folder_for()
+                self.assertTrue(folder.is_dir(), "the log folder was not made")
+                self.assertEqual(folder.name, "All-in-One-Assistant-Logs")
+                self.assertEqual(folder.parent, pathlib.Path(home))
+
+    def test_a_process_killed_outright_leaves_its_last_lines_on_disk(self):
+        # The real test of "written as it happens": a failure is provoked, then
+        # the process is killed with no chance to tidy up, and the file on disk
+        # must already hold the failure.
+        import subprocess
+        import sys
+
+        with tempfile.TemporaryDirectory() as home:
+            script = (
+                "import os, sys\n"
+                "sys.path.insert(0, " + repr(str(pathlib.Path(__file__).resolve().parent.parent)) + ")\n"
+                "from assistant import applog\n"
+                "folder = applog.folder_for()\n"
+                "applog.started(folder, '6.6.22')\n"
+                "applog.said(folder, 'check my battery', 'battery')\n"
+                "try:\n"
+                "    raise RuntimeError('the microphone is busy')\n"
+                "except RuntimeError as exc:\n"
+                "    applog.failed(folder, 'listen', exc)\n"
+                "os._exit(9)\n"
+            )
+            environment = dict(os.environ)
+            environment["HOME"] = home
+            environment["USERPROFILE"] = home
+            finished = subprocess.run([sys.executable, "-c", script], env=environment,
+                                      capture_output=True, text=True, timeout=60)
+            self.assertEqual(finished.returncode, 9, finished.stderr)
+            log_file = pathlib.Path(home) / "All-in-One-Assistant-Logs" / applog.NAME
+            self.assertTrue(log_file.exists(), "no log on disk after the process was killed")
+            text = log_file.read_text(encoding="utf-8")
+            self.assertIn("start", text)
+            self.assertIn("check my battery", text)
+            self.assertIn("microphone is busy", text)
+            self.assertIn("Traceback", text)
+
+    def test_sendlog_only_collects_what_is_already_there(self):
+        # Pressing the button must not be what starts the recording: with an
+        # empty folder it says there is no log rather than making one.
+        applog.reset()
+        with tempfile.TemporaryDirectory() as home:
+            with mock.patch.dict(os.environ, {"HOME": home, "USERPROFILE": home}):
+                folder = applog.folder_for()
+                path, said = sendlog.bundle(folder, "2026-12-24-1700")
+        self.assertIsNone(path)
+        self.assertIn("no log yet", said)
 
 
 class SendingTests(unittest.TestCase):

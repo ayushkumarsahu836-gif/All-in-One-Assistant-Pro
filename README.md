@@ -81,6 +81,9 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
+- **6.6.22** records the log all the time from the first moment, in a plainly
+  named folder in your home folder, so a crash leaves everything up to that point
+  on disk.
 - **6.6.21** understands a plain sentence by its words rather than one exact
   phrasing, keeps a rotating log on this machine of what was said, what was
   understood, what ran and any error, and `sendlog` puts that log in one file on

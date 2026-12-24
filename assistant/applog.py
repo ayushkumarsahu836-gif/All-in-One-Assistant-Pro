@@ -18,14 +18,42 @@ import platform
 import sys
 from pathlib import Path
 
+#: The folder the log lives in, named so it can be said out loud and found
+#: without help: "All-in-One-Assistant-Logs" in the home folder.
+FOLDER_NAME = "All-in-One-Assistant-Logs"
+
 #: One megabyte per file, three older ones kept: a few days of ordinary use.
 MAX_BYTES = 1_000_000
 BACKUPS = 3
 NAME = "assistant.log"
 
 
+def folder_for(config=None) -> Path:
+    """The log folder: plainly named, in the home folder, made at first use.
+
+    Not beside the settings: on a packaged build that is a path under a package
+    name, which nobody can be told over a voice interface and expect to find. The
+    home folder always exists and is the one place a person can be walked to.
+    """
+    home = Path(os.path.expanduser("~"))
+    candidate = home / FOLDER_NAME
+    try:
+        candidate.mkdir(parents=True, exist_ok=True)
+        return candidate
+    except OSError:
+        pass
+    if config is not None:
+        try:
+            fallback = Path(str(config.path.parent))
+            fallback.mkdir(parents=True, exist_ok=True)
+            return fallback
+        except Exception:
+            pass
+    return Path(str(home))
+
+
 def log_path(folder) -> Path:
-    """Where the log lives: beside his settings, never anywhere shared."""
+    """Where the log lives inside its folder."""
     return Path(str(folder)) / NAME
 
 

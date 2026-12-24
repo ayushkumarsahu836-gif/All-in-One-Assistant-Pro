@@ -4,7 +4,22 @@ All notable changes to this project are written here.
 The format follows Keep a Changelog, and the version numbers follow
 Semantic Versioning.
 
-## 6.6.21 - 2026-12-24
+## 6.6.22 - 2026-12-24
+
+### Changed
+
+- The log now records all the time, from the moment the program starts, and it
+  lives in a folder named plainly in the home folder: All-in-One-Assistant-Logs.
+  It used to sit beside the settings, which on a packaged build is a path under a
+  package name that nobody can be told and expected to find, and it was only
+  assembled when the send button was pressed, which is too late to hold the error
+  that came before. Every line is written as it happens, so a crash or a kill
+  leaves everything up to that moment on disk. The send button only collects what
+  is already there.
+- `sendlog` puts its zip in that same folder, which is the folder it names out
+  loud, instead of the Desktop, which may not exist or may be redirected.
+
+
 
 ### Added
 

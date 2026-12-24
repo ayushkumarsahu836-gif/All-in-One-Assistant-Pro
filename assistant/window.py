@@ -53,8 +53,8 @@ if not AVAILABLE:
     except Exception:  # neither toolkit: the console still works
         AVAILABLE = False
 
-from . import (__version__, ai, catalog, dictation, hearing, listening, proc, roles,
-               speech, updateflow, updates, watchdog, winutil)
+from . import (__version__, ai, applog, catalog, dictation, hearing, listening, proc,
+               roles, speech, updateflow, updates, watchdog, winutil)
 from .config import Config
 from .commands import load_all
 from .registry import registry
@@ -873,7 +873,7 @@ if AVAILABLE:
             # written down with what was running, so the next report is a fact
             # and not a guess.
             self._watchdog = watchdog.Watchdog(
-                path_of=lambda: self.context.config.path.parent / "assistant.log",
+                path_of=lambda: applog.log_path(applog.folder_for(self.context.config)),
                 what=lambda: self._busy)
             self._watchdog.start()
             self._beat = QTimer(self)
@@ -882,7 +882,7 @@ if AVAILABLE:
             try:
                 from . import applog
 
-                applog.started(self.context.config.path.parent, __version__)
+                applog.started(applog.folder_for(self.context.config), __version__)
             except Exception:
                 pass
             if opens_by_itself:

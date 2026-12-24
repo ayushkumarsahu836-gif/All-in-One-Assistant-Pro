@@ -109,7 +109,7 @@ def dispatch(name: str, args: Sequence[str], context: Context) -> Result:
         try:
             from . import applog
 
-            applog.failed(context.config.path.parent, command.name, exc)
+            applog.failed(applog.folder_for(context.config), command.name, exc)
         except Exception:
             pass
         message = "The command " + command.name + " failed: " + str(exc) + ". Nothing else was changed."
@@ -191,7 +191,7 @@ def run_line(line: str, context: Context) -> Result:
     try:
         from . import applog
 
-        applog.said(context.config.path.parent, line,
+        applog.said(applog.folder_for(context.config), line,
                     understood=(name + (" " + " ".join(args) if args else "")))
     except Exception:
         pass
@@ -210,7 +210,7 @@ def run_line(line: str, context: Context) -> Result:
     try:
         from . import applog
 
-        applog.ran(context.config.path.parent, name, bool(result.ok), result.text or result.spoken)
+        applog.ran(applog.folder_for(context.config), name, bool(result.ok), result.text or result.spoken)
     except Exception:
         pass
     if action and result.ok and name in ("app", "open"):
@@ -467,6 +467,14 @@ def main(argv: Optional[List[str]] = None) -> int:
     load_user_skills(config)
     set_window_title(config)
     context = build_context(config, debug=arguments.debug)
+    # Recording starts here, before a command can run or fail: whatever happens
+    # from this point is already on disk, so a crash cannot lose it.
+    try:
+        from . import applog
+
+        applog.started(applog.folder_for(config), __version__)
+    except Exception:
+        pass
     if first_run and not [word for word in arguments.command if word] and _interactive():
         _first_run(context)
 
