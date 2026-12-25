@@ -11,7 +11,7 @@ A platform app is at parity when every command below exists there with
 the same meaning, and every capability below behaves the same way. The
 words may be adapted to the platform; the outcomes may not.
 
-## Commands (90)
+## Commands (92)
 
 ### ai
 
@@ -110,8 +110,6 @@ words may be adapted to the platform; the outcomes may not.
 - `report` - Builds a short report about a problem, ready to paste into a GitHub issue.
   Aliases: problem, bug, bugreport.
   Example: `report`.
-- On the phone, the Chatterbox API voice speaks if it is chosen in Settings and a
-  fal.ai key is set; the downloaded Chatterbox cannot run on a phone, and says so.
 - `sendlog` - Puts the log in one file on the Desktop, says the full path, and opens the folder with it selected. Nothing is sent anywhere, ever.
   Aliases: log, send log, sharelog.
   Example: `sendlog`.
@@ -225,6 +223,9 @@ words may be adapted to the platform; the outcomes may not.
 - `closewindow <window name>` - Closes the window with that name, after a yes.
   Aliases: closeapp.
   Example: `closewindow notepad`.
+- `doubleclick <number or name>` - Double clicks a control by its number or name, which is how an item in a list is opened.
+  Aliases: dblclick.
+  Example: `doubleclick 4`.
 - `hearing [install | status]` - Says whether the hearing engine is installed, or installs its model.
   Aliases: installhearing.
   Example: `hearing install`.
@@ -238,6 +239,9 @@ words may be adapted to the platform; the outcomes may not.
 - `press <keys>` - Presses keys in the window that has focus, for example press control s.
   Aliases: hotkey.
   Example: `press control s`.
+- `rightclick <number or name>` - Right clicks a control by its number or name, which opens its menu.
+  Aliases: contextmenu.
+  Example: `rightclick 4`.
 - `scroll <up | down> [times]` - Scrolls the window that has focus, up or down.
   Example: `scroll down 3`.
 - `switchto <window name>` - Brings the window with that name to the front.

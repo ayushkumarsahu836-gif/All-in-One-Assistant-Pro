@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from assistant import __version__, updateflow
+from assistant import __version__, updateflow, updates
 
 
 class StateTests(unittest.TestCase):
@@ -73,6 +73,144 @@ class ComingBackUpdatedTests(unittest.TestCase):
             config = Path(tmp) / "config.json"
             updateflow.remember_version(config, "999.0.0")
             self.assertEqual(updateflow.updated_since_last_run(config), "")
+
+
+class FlowTests(unittest.TestCase):
+    """The whole check-download-install flow, with no toolkit and no network."""
+
+    def test_up_to_date_is_a_plain_answer_with_nothing_to_download(self):
+        outcome = updateflow.check(fetch=release("v0.0.1"), can_install=True)
+        self.assertEqual(outcome.state, "none")
+        self.assertIn("No update available", outcome.sentence)
+        self.assertIn(__version__, outcome.sentence)
+        self.assertFalse(outcome.has_file)
+
+    def test_an_update_names_the_version_and_the_file_it_would_download(self):
+        outcome = updateflow.check(fetch=release("v9.9.9"), can_install=True)
+        self.assertEqual(outcome.state, "available")
+        self.assertEqual(outcome.version, "9.9.9")
+        self.assertEqual(outcome.sentence, "Version 9.9.9 is available.")
+        self.assertTrue(outcome.has_file)
+        self.assertTrue(outcome.name)
+        self.assertTrue(outcome.url.startswith("https://"))
+        self.assertGreater(outcome.size, 0)
+
+    def test_a_copy_that_cannot_install_offers_the_page_and_no_download(self):
+        outcome = updateflow.check(fetch=release("v9.9.9"), can_install=False)
+        self.assertEqual(outcome.state, "page")
+        self.assertIn("cannot install over itself", outcome.sentence)
+        self.assertFalse(outcome.has_file)
+
+    def test_a_release_with_no_file_for_this_machine_offers_the_page(self):
+        def no_file(_fetch=None):
+            raise updates.NoInstaller("the newer release has no setup file attached to it")
+
+        outcome = updateflow.check(fetch=release("v9.9.9"), can_install=True,
+                                  machine_file=no_file)
+        self.assertEqual(outcome.state, "page")
+        self.assertIn("no setup file", outcome.sentence)
+        self.assertFalse(outcome.has_file)
+
+    def test_a_check_that_cannot_reach_github_is_an_error_and_downloads_nothing(self):
+        def offline(_url):
+            raise updates.UpdateError("the network could not be reached")
+
+        outcome = updateflow.check(fetch=offline, can_install=True)
+        self.assertEqual(outcome.state, "error")
+        self.assertIn("network", outcome.sentence)
+        self.assertFalse(outcome.has_file)
+
+    def test_the_download_runs_with_the_file_the_check_found(self):
+        outcome = updateflow.check(fetch=release("v9.9.9"), can_install=True)
+        asked = {}
+
+        def apply(url, name, size, progress=None):
+            asked.update(url=url, name=name, size=size, progress=progress)
+            return "The update is installing now, and the app will come back on the new version by itself."
+
+        done = updateflow.install(outcome, progress=lambda a, b: None, apply=apply)
+        self.assertEqual(done.state, "installing")
+        self.assertEqual(asked["url"], outcome.url)
+        self.assertEqual(asked["name"], outcome.name)
+        self.assertEqual(asked["size"], outcome.size)
+        self.assertIsNotNone(asked["progress"])
+        self.assertIn("installing now", done.sentence)
+
+    def test_a_download_that_fails_says_so_and_replaces_nothing(self):
+        outcome = updateflow.check(fetch=release("v9.9.9"), can_install=True)
+
+        def apply(_url, _name, _size, progress=None):
+            raise updates.UpdateError("the download failed: the network stopped")
+
+        done = updateflow.install(outcome, apply=apply)
+        self.assertEqual(done.state, "failed")
+        self.assertIn("did not finish", done.sentence)
+        self.assertIn("network stopped", done.sentence)
+        self.assertIn("Nothing was replaced", done.sentence)
+
+    def test_there_is_nothing_to_install_when_the_check_found_no_file(self):
+        outcome = updateflow.check(fetch=release("v0.0.1"), can_install=True)
+        done = updateflow.install(outcome, apply=lambda *a, **k: "should not run")
+        self.assertEqual(done.state, "failed")
+        self.assertIn("nothing to install", done.sentence.lower())
+
+
+class FakeWindow:
+    """A window with only the one thing the settings button needs."""
+
+    def __init__(self):
+        self.checks = 0
+
+    def check_for_updates(self):
+        self.checks += 1
+
+
+class SettingsButtonTests(unittest.TestCase):
+    """One flow, two buttons: the settings button must reach the window's check."""
+
+    def test_the_settings_button_calls_the_window_and_shows_no_box_of_its_own(self):
+        window = FakeWindow()
+        boxes = []
+
+        took_it = updateflow.open_from_settings(window, fallback=lambda: boxes.append("box"))
+
+        self.assertTrue(took_it)
+        self.assertEqual(window.checks, 1)
+        self.assertEqual(boxes, [], "the settings button must not report on its own")
+
+    def test_the_box_is_only_for_a_copy_with_no_window_behind_the_settings(self):
+        boxes = []
+
+        took_it = updateflow.open_from_settings(object(), fallback=lambda: boxes.append("box"))
+
+        self.assertFalse(took_it)
+        self.assertEqual(boxes, ["box"])
+
+
+def release(tag, assets=None):
+    """A fake GitHub reader: a release with a file for every platform."""
+    if assets is None:
+        assets = [
+            {"name": "All-in-One-Assistant-Pro-" + tag.lstrip("v") + "-x64-setup.exe",
+             "browser_download_url": "https://example.invalid/setup.exe", "size": 1000},
+            {"name": "All-in-One-Assistant-Pro-" + tag.lstrip("v") + "-macos-arm64.dmg",
+             "browser_download_url": "https://example.invalid/macos-arm64.dmg", "size": 1000},
+            {"name": "All-in-One-Assistant-Pro-" + tag.lstrip("v") + "-macos-universal.dmg",
+             "browser_download_url": "https://example.invalid/macos-universal.dmg", "size": 1000},
+            {"name": "All-in-One-Assistant-Pro-" + tag.lstrip("v") + "-macos-x64.dmg",
+             "browser_download_url": "https://example.invalid/macos-x64.dmg", "size": 1000},
+            {"name": "All-in-One-Assistant-Pro-" + tag.lstrip("v") + "-linux-x64.AppImage",
+             "browser_download_url": "https://example.invalid/linux-x64.AppImage", "size": 1000},
+        ]
+
+    def fetch(url):
+        if url == updates.RELEASES_URL:
+            return {"tag_name": tag,
+                    "html_url": "https://example.invalid/releases/tag/" + tag,
+                    "assets": assets}
+        raise updates.UpdateError("the network could not be reached")
+
+    return fetch
 
 
 if __name__ == "__main__":

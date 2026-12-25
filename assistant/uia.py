@@ -96,6 +96,9 @@ foreach ($item in $all) {
 """
 
 #: Finds one control by the words in its name, in the focused window.
+#: AIO_LOCATE=1 finds it and reports where it is without invoking it, which is
+#: what a right click and a double click need: a context menu is not an invoke,
+#: and a double click is two real clicks at the control.
 FIND_SCRIPT = r"""
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
@@ -119,11 +122,13 @@ foreach ($item in $all) {
 if ($null -eq $best) { [Console]::Out.Write("NOTFOUND"); exit 0 }
 $box = $best.Current.BoundingRectangle
 $invoked = $false
-try {
-  $pattern = $best.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
-  $pattern.Invoke()
-  $invoked = $true
-} catch { $invoked = $false }
+if ($env:AIO_LOCATE -ne '1') {
+  try {
+    $pattern = $best.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
+    $pattern.Invoke()
+    $invoked = $true
+  } catch { $invoked = $false }
+}
 if ($invoked) { [Console]::Out.Write("INVOKED|" + $best.Current.Name); exit 0 }
 $box = $best.Current.BoundingRectangle
 if ($box.IsEmpty) { [Console]::Out.Write("NOTHING"); exit 0 }
@@ -133,14 +138,29 @@ $y = [int]($box.Y + $box.Height / 2)
 """
 
 #: A click at a point, through the same messages the mouse sends.
+#: AIO_BUTTON is left, right or middle; AIO_COUNT is how many clicks in a row,
+#: which is how a double click is made: two down-and-up pairs, 40 ms apart.
 CLICK_SCRIPT = r"""
 $signature = '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);' +
              '[DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, int extra);'
 $mouse = Add-Type -MemberDefinition $signature -Name 'Mouse' -Namespace 'Win32' -PassThru
+$button = $env:AIO_BUTTON
+if ([string]::IsNullOrWhiteSpace($button)) { $button = 'left' }
+switch ($button) {
+  'right'  { $down = 0x0008; $up = 0x0010 }
+  'middle' { $down = 0x0020; $up = 0x0040 }
+  default  { $down = 0x0002; $up = 0x0004 }
+}
+$count = 1
+if (-not [string]::IsNullOrWhiteSpace($env:AIO_COUNT)) { $count = [int]$env:AIO_COUNT }
+if ($count -lt 1) { $count = 1 }
 $null = $mouse::SetCursorPos([int]$env:AIO_X, [int]$env:AIO_Y)
 Start-Sleep -Milliseconds 60
-$mouse::mouse_event(0x0002, 0, 0, 0, 0)
-$mouse::mouse_event(0x0004, 0, 0, 0, 0)
+for ($i = 0; $i -lt $count; $i++) {
+  $mouse::mouse_event($down, 0, 0, 0, 0)
+  $mouse::mouse_event($up, 0, 0, 0, 0)
+  if ($i -lt $count - 1) { Start-Sleep -Milliseconds 40 }
+}
 """
 
 #: Keys, sent to whatever window has focus, in the order they were asked for.
@@ -149,14 +169,19 @@ Add-Type -AssemblyName System.Windows.Forms
 [System.Windows.Forms.SendKeys]::SendWait($env:AIO_KEYS)
 """
 
-#: The mouse wheel, in the window that has focus.
+#: The mouse wheel, in the window that has focus. Up and down are the vertical
+#: wheel; left and right are the horizontal one, which is the same call with the
+#: other flag, so a wide page or a spreadsheet can be scrolled sideways.
 SCROLL_SCRIPT = r"""
 $signature = '[DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, int extra);'
 $mouse = Add-Type -MemberDefinition $signature -Name 'Wheel' -Namespace 'Win32' -PassThru
 $steps = [int]$env:AIO_STEPS
-$up = $env:AIO_DIRECTION -eq 'up'
+$way = $env:AIO_DIRECTION
+$forward = ($way -eq 'up') -or ($way -eq 'right')
+$flag = 0x0800
+if (($way -eq 'left') -or ($way -eq 'right')) { $flag = 0x1000 }
 for ($i = 0; $i -lt $steps; $i++) {
-  if ($up) { $mouse::mouse_event(0x0800, 0, 0, 120, 0) } else { $mouse::mouse_event(0x0800, 0, 0, -120, 0) }
+  if ($forward) { $mouse::mouse_event($flag, 0, 0, 120, 0) } else { $mouse::mouse_event($flag, 0, 0, -120, 0) }
   Start-Sleep -Milliseconds 60
 }
 """
@@ -229,13 +254,27 @@ def show_numbers(limit: int = MAX_NUMBERS) -> Tuple[List[Control], str]:
     return controls, ""
 
 
-def click_point(x: int, y: int) -> str:
-    """Click once at a point, for a control that was listed a moment ago."""
+#: What a click is called, in the words the person hears back.
+def click_verb(button: str = "left", count: int = 1) -> str:
+    if (button or "left").lower() == "right":
+        return "Right-clicked"
+    if (button or "left").lower() == "middle":
+        return "Middle-clicked"
+    return "Double-clicked" if int(count) > 1 else "Clicked"
+
+
+def click_point(x: int, y: int, button: str = "left", count: int = 1) -> str:
+    """Click at a point: once, twice, or with the right button.
+
+    For a control that was listed a moment ago, and for the click that opens an
+    item (twice) or its menu (right button).
+    """
     problem = _needs_windows()
     if problem:
         return problem
     try:
-        code, _out, err = _ps(CLICK_SCRIPT, timeout=20, x=str(int(x)), y=str(int(y)))
+        code, _out, err = _ps(CLICK_SCRIPT, timeout=20, x=str(int(x)), y=str(int(y)),
+                              button=(button or "left"), count=str(max(1, int(count))))
     except Exception as exc:
         return "The click could not be sent: " + str(exc)
     if code != 0:
@@ -243,16 +282,16 @@ def click_point(x: int, y: int) -> str:
     return ""
 
 
-def click_number(number: int) -> str:
+def click_number(number: int, button: str = "left", count: int = 1) -> str:
     """Click control number *number* from the last list that was read out."""
     if not _LAST:
         return "There are no numbers on screen yet. Say show numbers first."
     for control in _LAST:
         if control.number == int(number):
-            problem = click_point(control.x, control.y)
+            problem = click_point(control.x, control.y, button=button, count=count)
             if problem:
                 return problem
-            return "Clicked " + control.name + "."
+            return click_verb(button, count) + " " + control.name + "."
     return "There was no number " + str(number) + " in the list. Say show numbers again."
 
 
@@ -272,16 +311,23 @@ def name_of(number: int) -> str:
     return ""
 
 
-def click_name(name: str) -> str:
-    """Click the control whose name is *name*, or the closest name containing it."""
+def click_name(name: str, button: str = "left", count: int = 1) -> str:
+    """Click the control whose name is *name*, or the closest name containing it.
+
+    A plain left click lets Windows invoke the control, which is the surest way
+    to press a button. A double click or a right click cannot: a context menu is
+    not an invoke, and opening an item means two real clicks on it, so those
+    find where it is and click there.
+    """
     problem = _needs_windows()
     if problem:
         return problem
     wanted = (name or "").strip()
     if not wanted:
         return "Which control should I click?"
+    locate = "1" if ((button or "left").lower() != "left" or int(count) > 1) else ""
     try:
-        code, out, err = _ps(FIND_SCRIPT, timeout=30, target=wanted)
+        code, out, err = _ps(FIND_SCRIPT, timeout=30, target=wanted, locate=locate)
     except Exception as exc:
         return "The control could not be looked for: " + str(exc)
     if code != 0:
@@ -291,14 +337,14 @@ def click_name(name: str) -> str:
         return ("I could not find anything called " + wanted + " on screen. Say show numbers "
                 "to hear what is there.")
     if answer.startswith("INVOKED|"):
-        return "Clicked " + answer.split("|", 1)[1] + "."
+        return click_verb(button, count) + " " + answer.split("|", 1)[1] + "."
     if answer.startswith("AT|"):
         parts = answer.split("|")
         if len(parts) >= 4:
-            problem = click_point(int(parts[1]), int(parts[2]))
+            problem = click_point(int(parts[1]), int(parts[2]), button=button, count=count)
             if problem:
                 return problem
-            return "Clicked " + parts[3] + "."
+            return click_verb(button, count) + " " + parts[3] + "."
     return "I could not click " + wanted + "."
 
 
@@ -382,13 +428,13 @@ def press(keys: str) -> str:
 
 
 def scroll(direction: str, times: int = 3) -> str:
-    """Scroll the window that has focus, up or down."""
+    """Scroll the window that has focus: up, down, left or right."""
     problem = _needs_windows()
     if problem:
         return problem
     way = (direction or "").strip().lower()
-    if way not in ("up", "down"):
-        return "Say scroll up or scroll down."
+    if way not in ("up", "down", "left", "right"):
+        return "Say scroll up, scroll down, scroll left or scroll right."
     try:
         code, _out, err = _ps(SCROLL_SCRIPT, timeout=20, direction=way,
                               steps=str(max(1, min(30, int(times)))))

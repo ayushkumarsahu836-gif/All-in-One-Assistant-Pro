@@ -7,13 +7,19 @@ from unittest import mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from assistant import roles, window
+from assistant import roles, updateflow, window
 from assistant.commands import load_all
 from assistant.config import Config
 
 load_all()
 
 needs_window = unittest.skipUnless(window.AVAILABLE, "no window toolkit on this machine")
+
+
+def ready_to_install():
+    """The plan a check makes when there is a newer version and a file for it."""
+    return updateflow.Outcome("available", "Version 9.9.9 is available.", version="9.9.9",
+                              url="https://example/setup.exe", name="setup.exe", size=10)
 
 
 def build(tmpdir):
@@ -498,25 +504,21 @@ class OpeningCleanlyTests(unittest.TestCase):
     def test_no_update_says_so_and_offers_no_install_button(self):
         with tempfile.TemporaryDirectory() as tmp:
             app, context, win = build(tmp)
-            newest = mock.Mock(ok=True, spoken="", text="You have the newest version, 5.2.1.")
-            with mock.patch("assistant.commands.core.cmd_update", return_value=newest), \
-                 mock.patch.object(window.updates, "latest", return_value=("v5.2.1", "x")), \
-                 mock.patch.object(window.updates, "installer") as installer:
+            nothing = updateflow.Outcome(
+                "none", "No update available. You have the newest version, 5.2.1.")
+            with mock.patch.object(window.updateflow, "check", return_value=nothing), \
+                 mock.patch.object(window.updateflow, "install") as install:
                 win.check_for_updates()
             dialog = win.update_dialog
             self.assertEqual(dialog.state, "none")
             self.assertIn("No update available", dialog.status.text())
             self.assertFalse(dialog.install_button.isVisible())
-            installer.assert_not_called()
+            install.assert_not_called()
 
     def test_an_update_names_the_version_and_offers_the_button(self):
         with tempfile.TemporaryDirectory() as tmp:
             app, context, win = build(tmp)
-            newer = mock.Mock(ok=True, spoken="",
-                              text="A newer version is available: 9.9.9. You are on 5.2.1.")
-            with mock.patch("assistant.commands.core.cmd_update", return_value=newer), \
-                 mock.patch.object(window.updates, "latest", return_value=("v9.9.9", "x")), \
-                 mock.patch.object(window.updates, "can_install_here", return_value=True):
+            with mock.patch.object(window.updateflow, "check", return_value=ready_to_install()):
                 win.check_for_updates()
             dialog = win.update_dialog
             self.assertEqual(dialog.state, "available")
@@ -526,25 +528,21 @@ class OpeningCleanlyTests(unittest.TestCase):
     def test_pressing_install_downloads_and_runs_the_setup(self):
         with tempfile.TemporaryDirectory() as tmp:
             app, context, win = build(tmp)
-            newer = mock.Mock(ok=True, spoken="", text="A newer version is available: 9.9.9.")
-            with mock.patch("assistant.commands.core.cmd_update", return_value=newer), \
-                 mock.patch.object(window.updates, "latest", return_value=("v9.9.9", "x")), \
+            planned = ready_to_install()
+            done = updateflow.Outcome("installing", updateflow.installing_text(),
+                                      version=planned.version)
+            with mock.patch.object(window.updateflow, "check", return_value=planned), \
                  mock.patch.object(window.QTimer, "singleShot"), \
-                 mock.patch.object(window.updates, "can_install_here", return_value=True), \
-                 mock.patch.object(window.updates, "file_for_this_machine",
-                                   return_value=("v9.9.9", "setup.exe",
-                                                 "https://example/setup.exe", 10)) as chooser, \
-                 mock.patch.object(window.updates, "apply_update",
-                                   return_value="Installing now.") as install:
+                 mock.patch.object(window.updateflow, "install", return_value=done) as install:
                 win.check_for_updates()
                 win.update_dialog.install_button.click()
                 if win._update_thread is not None:
                     win._update_thread.join(5)
                 app.processEvents()
-            chooser.assert_called_once()
             install.assert_called_once()
-            self.assertEqual(install.call_args[0][0], "https://example/setup.exe")
-            self.assertEqual(install.call_args[0][1], "setup.exe")
+            # The flow is handed the plan the check made, so the download is the
+            # file the check found and not a second look at the release.
+            self.assertEqual(install.call_args[0][0], planned)
             # The dialog said what was happening, and the app is on its way out so
             # the installer can replace it.
             self.assertIn("Installing", win.update_dialog.status.text())
@@ -552,15 +550,42 @@ class OpeningCleanlyTests(unittest.TestCase):
     def test_a_copy_that_cannot_install_offers_the_page_instead(self):
         with tempfile.TemporaryDirectory() as tmp:
             app, context, win = build(tmp)
-            newer = mock.Mock(ok=True, spoken="", text="A newer version is available: 9.9.9.")
-            with mock.patch("assistant.commands.core.cmd_update", return_value=newer), \
-                 mock.patch.object(window.updates, "latest", return_value=("v9.9.9", "x")), \
-                 mock.patch.object(window.updates, "can_install_here", return_value=False), \
-                 mock.patch.object(window.updates, "installer") as installer:
+            page = updateflow.Outcome(
+                "page", "Version 9.9.9 is available. This copy cannot install over "
+                "itself, so the release page has the file.", version="9.9.9")
+            with mock.patch.object(window.updateflow, "check", return_value=page), \
+                 mock.patch.object(window.updateflow, "install") as install:
                 win.check_for_updates()
             self.assertEqual(win.update_dialog.state, "page")
             self.assertFalse(win.update_dialog.install_button.isVisible())
-            installer.assert_not_called()
+            install.assert_not_called()
+
+
+@needs_window
+class SettingsUpdateButtonTests(unittest.TestCase):
+    """The settings screen's button uses the window's flow, not a box of its own."""
+
+    def test_it_reaches_the_windows_check_and_shows_no_message_box(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            dialog = window.SettingsDialog(win, context)
+            with mock.patch.object(win, "check_for_updates") as check, \
+                 mock.patch.object(window.QMessageBox, "information") as box:
+                dialog._check_updates()
+            check.assert_called_once()
+            box.assert_not_called()
+
+    def test_both_buttons_reach_the_same_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            dialog = window.SettingsDialog(win, context)
+            nothing = updateflow.Outcome("none", "No update available.")
+            with mock.patch.object(window.updateflow, "check", return_value=nothing) as check, \
+                 mock.patch.object(window.QMessageBox, "information") as box:
+                dialog._check_updates()
+                win.check_for_updates()
+            self.assertEqual(check.call_count, 2)
+            box.assert_not_called()
 
 
 @needs_window

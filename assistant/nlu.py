@@ -338,6 +338,20 @@ def _type_out(match: re.Match, line: str, original: str = "") -> Optional[Mappin
     return Mapping("type", tuple(words.split()), line, explicit=True)
 
 
+def _pointer(command: str) -> Callable[..., Mapping]:
+    """A sentence that names what to click, for the click verbs beyond a plain click."""
+
+    def handler(match: re.Match, line: str, original: str = "") -> Mapping:
+        target = ""
+        for group in match.groups():
+            if group:
+                target = group.strip()
+                break
+        return Mapping(command, tuple(target.split()), line, explicit=True)
+
+    return handler
+
+
 def _todo(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
     words = ""
     for group in match.groups():
@@ -423,6 +437,10 @@ PATTERNS: Tuple[Tuple[re.Pattern, Callable[[re.Match, str], Optional[Mapping]]],
     (re.compile(r"^(?:sleep|go to sleep|put the computer to sleep|computer ko sleep karo)$"), _explicit("sleep")),
     (re.compile(r"^(?:delete|remove|hatao)\s+(?:the\s+|this\s+|that\s+)?(.+)$"), _explicit("delete")),
     (re.compile(r"^(?:exit|quit|close the assistant|assistant band karo)$"), _explicit("exit")),
+    (re.compile(r"^(?:double[ -]?click|double[ -]?tap) (?:number |on number )?(\d{1,3})$"), _pointer("doubleclick")),
+    (re.compile(r"^(?:double[ -]?click|double[ -]?tap) (?:on )?(?:the )?(.+)$"), _pointer("doubleclick")),
+    (re.compile(r"^(?:right[ -]?click|right[ -]?tap) (?:number |on number )?(\d{1,3})$"), _pointer("rightclick")),
+    (re.compile(r"^(?:right[ -]?click|right[ -]?tap) (?:on )?(?:the )?(.+)$"), _pointer("rightclick")),
     (re.compile(r"^(?:type|type this|type that)(?:\s+(.+))?$"), _type_out),
     (re.compile(r"^(?:add|put)\s+(?:it\s+)?(?:to\s+)?(?:my\s+)?(?:to-?do|todo|task)\s+list(?:\s+(.+))?$|^(?:to-?do|todo)\s+(?:add\s+)?(.+)$"), _todo),
     (re.compile(r"^(?:what(?:'s| is)? the (?:time|date)(?: now)?|what time is it|what(?:'s| is)? today(?:\'s date)?|(?:the )?(?:time|date)(?: now| please)?|current (?:time|date)|tell the time|kitne baje(?: hain?)?|samay kya hai)$"), _plain("time")),

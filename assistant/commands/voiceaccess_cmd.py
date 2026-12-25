@@ -42,6 +42,28 @@ def cmd_numbers(ctx, args):
               + "; ".join(lines))
 
 
+def _click_target(ctx, target: str, verb: str, button: str = "left", count: int = 1,
+                  note: str = ""):
+    """One click on a control by its number or its name, after saying what it does.
+
+    Every click of every kind comes through here, so the words, the gate's typed
+    word and the message afterwards cannot drift apart between a click, a double
+    click and a right click.
+    """
+    if not target:
+        return fail("What should I click? Say click 4, or click save.")
+    if not getattr(ctx, "gate_asked", False):
+        question = ("This " + verb + " " + target
+                    + " in the window that has focus right now." + note)
+        if not ctx.confirm(question):
+            return ok("Cancelled. Nothing was clicked.")
+    said = (uia.click_number(int(target), button=button, count=count) if target.isdigit()
+            else uia.click_name(target, button=button, count=count))
+    if said.lower().startswith(("i could not", "the click could not", "there was no")):
+        return fail(said)
+    return ok(said)
+
+
 @registry.command(
     "click",
     "Clicks a control by its number from numbers, or by its name.",
@@ -55,15 +77,40 @@ def cmd_click(ctx, args):
     if problem:
         return problem
     target = " ".join(args).strip()
-    if not target:
-        return fail("What should I click? Say click 4, or click save.")
-    if not getattr(ctx, "gate_asked", False):
-        if not ctx.confirm("This clicks " + target + " in the window that has focus right now."):
-            return ok("Cancelled. Nothing was clicked.")
-    said = uia.click_number(int(target)) if target.isdigit() else uia.click_name(target)
-    if said.lower().startswith(("i could not", "the click could not", "there was no")):
-        return fail(said)
-    return ok(said)
+    return _click_target(ctx, target, "clicks")
+
+
+@registry.command(
+    "doubleclick",
+    "Double clicks a control by its number or name, which is how an item in a list is opened.",
+    "doubleclick <number or name>",
+    category="voice",
+    aliases=("dblclick",),
+    example="doubleclick 4",
+)
+def cmd_doubleclick(ctx, args):
+    problem = _needs_windows()
+    if problem:
+        return problem
+    target = " ".join(args).strip()
+    return _click_target(ctx, target, "double clicks", count=2)
+
+
+@registry.command(
+    "rightclick",
+    "Right clicks a control by its number or name, which opens its menu.",
+    "rightclick <number or name>",
+    category="voice",
+    aliases=("contextmenu",),
+    example="rightclick 4",
+)
+def cmd_rightclick(ctx, args):
+    problem = _needs_windows()
+    if problem:
+        return problem
+    target = " ".join(args).strip()
+    return _click_target(ctx, target, "right clicks", button="right",
+                         note=" That opens its menu.")
 
 
 @registry.command(

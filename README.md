@@ -1412,6 +1412,10 @@ always printed.
   Closes the window with that name, after a yes.
   Also: `closeapp`
 
+- `doubleclick <number or name>`
+  Double clicks a control by its number or name, which is how an item in a list is opened.
+  Also: `dblclick`
+
 - `hearing [install | status]`
   Says whether the hearing engine is installed, or installs its model.
   Also: `installhearing`
@@ -1431,6 +1435,10 @@ always printed.
 - `press <keys>`
   Presses keys in the window that has focus, for example press control s.
   Also: `hotkey`
+
+- `rightclick <number or name>`
+  Right clicks a control by its number or name, which opens its menu.
+  Also: `contextmenu`
 
 - `scroll <up | down> [times]`
   Scrolls the window that has focus, up or down.
@@ -1461,7 +1469,7 @@ always printed.
   Says the weather now, here or in a city you name.
   Also: `mausam`, `temperature`
 
-Total: 90 commands.
+Total: 92 commands.
 
 ## The window
 
@@ -1878,6 +1886,13 @@ the newer setup program over the old one. Your settings, notes, timers and
 skills stay where they are, in `%APPDATA%\AllInOneAssistantPro`, which the
 uninstaller does not touch. `version` shows the version you are on and where
 the settings live.
+
+The button in the window, and item 11 on the settings screen, run that same
+check through one shared piece of code, so they cannot disagree. Both of them
+can go further than the typed command: when there is a newer version with a
+file for this machine, they offer Download and install, which downloads it,
+shows the progress, and starts it after you say yes. The typed `update` command
+only tells you what it found.
 
 ## What is built, for which machine
 
