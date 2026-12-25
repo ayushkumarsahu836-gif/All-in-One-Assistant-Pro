@@ -27,6 +27,33 @@ data class Settings(
     val baseUrl: String,
     val keySet: Boolean,
     val weight: String,
+    val voice: String = "android",
+    val voiceLanguage: String = "en",
+    val chatterboxKeySet: Boolean = false,
+)
+
+/** Which voice the phone speaks with, and what it needs to work. */
+data class VoiceInfo(
+    val engine: String,
+    val language: String,
+    val languageName: String,
+    val keySet: Boolean,
+    val languages: List<Pair<String, String>>,
+    val ratePer1000: Double,
+)
+
+/** One answer, cut into the pieces the hosted voice accepts. */
+data class VoicePlan(
+    val ok: Boolean,
+    val pieces: List<String>,
+    val language: String,
+    val characters: Int,
+    val cost: Double,
+    val keySet: Boolean,
+    val url: String,
+    val exaggeration: Double,
+    val cfgScale: Double,
+    val message: String,
 )
 
 /** One route to a model: a download here, or the provider's own name over an API. */
@@ -119,6 +146,9 @@ object Engine {
                     baseUrl = o.optString("base_url"),
                     keySet = o.optBoolean("key_set"),
                     weight = o.optString("weight", "light"),
+                    voice = o.optString("voice", "android"),
+                    voiceLanguage = o.optString("voice_language", "en"),
+                    chatterboxKeySet = o.optBoolean("chatterbox_key_set", false),
                 )
             } catch (t: Throwable) {
                 Settings("", "", "", false, "light")
@@ -185,6 +215,85 @@ object Engine {
                 // An empty list is honest: the screen says nothing could be read.
             }
             main.post { done(models, providers) }
+        }
+    }
+
+    fun voice(done: (VoiceInfo) -> Unit) {
+        val m = module
+        if (m == null) {
+            main.post { done(VoiceInfo("android", "en", "English", false, emptyList(), 0.025)) }
+            return
+        }
+        worker.execute {
+            val info = try {
+                val o = JSONObject(m.callAttr("voice").toString())
+                val languages = ArrayList<Pair<String, String>>()
+                val list = o.optJSONArray("languages") ?: JSONArray()
+                for (i in 0 until list.length()) {
+                    val item = list.getJSONObject(i)
+                    languages.add(Pair(item.optString("code"), item.optString("name")))
+                }
+                VoiceInfo(
+                    engine = o.optString("engine", "android"),
+                    language = o.optString("language", "en"),
+                    languageName = o.optString("language_name", "English"),
+                    keySet = o.optBoolean("key_set", false),
+                    languages = languages,
+                    ratePer1000 = o.optDouble("rate_per_1000", 0.025),
+                )
+            } catch (t: Throwable) {
+                VoiceInfo("android", "en", "English", false, emptyList(), 0.025)
+            }
+            main.post { done(info) }
+        }
+    }
+
+    fun voicePlan(text: String, done: (VoicePlan) -> Unit) {
+        val m = module
+        val empty = VoicePlan(false, emptyList(), "english", 0, 0.0, false, "", 0.5, 0.5,
+            "The assistant is still starting.")
+        if (m == null) {
+            main.post { done(empty) }
+            return
+        }
+        worker.execute {
+            val plan = try {
+                val o = JSONObject(m.callAttr("voice_plan", text).toString())
+                val pieces = ArrayList<String>()
+                val list = o.optJSONArray("pieces") ?: JSONArray()
+                for (i in 0 until list.length()) pieces.add(list.getString(i))
+                VoicePlan(
+                    ok = o.optBoolean("ok", false),
+                    pieces = pieces,
+                    language = o.optString("language", "english"),
+                    characters = o.optInt("characters", 0),
+                    cost = o.optDouble("cost", 0.0),
+                    keySet = o.optBoolean("key_set", false),
+                    url = o.optString("url"),
+                    exaggeration = o.optDouble("exaggeration", 0.5),
+                    cfgScale = o.optDouble("cfg_scale", 0.5),
+                    message = o.optString("message"),
+                )
+            } catch (t: Throwable) {
+                empty
+            }
+            main.post { done(plan) }
+        }
+    }
+
+    fun voiceKey(done: (String) -> Unit) {
+        val m = module
+        if (m == null) {
+            main.post { done("") }
+            return
+        }
+        worker.execute {
+            val key = try {
+                JSONObject(m.callAttr("voice_key").toString()).optString("key")
+            } catch (t: Throwable) {
+                ""
+            }
+            main.post { done(key) }
         }
     }
 

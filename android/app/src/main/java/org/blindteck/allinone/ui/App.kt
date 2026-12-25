@@ -59,7 +59,7 @@ import org.blindteck.allinone.Engine
 import org.blindteck.allinone.Listener
 import org.blindteck.allinone.Model
 import org.blindteck.allinone.Reply
-import org.blindteck.allinone.Talk
+import org.blindteck.allinone.Voice
 import org.json.JSONObject
 
 /** What ends the conversation loop when it is said on its own. */
@@ -91,6 +91,9 @@ fun AioRoot() {
             problem = error
             ready = Engine.ready
             version = Engine.version
+            // Which voice to speak with is a setting the engine reads, so it is
+            // asked for once the engine is up rather than guessed here.
+            if (error == null) Voice.start(context)
         }
     }
 
@@ -132,6 +135,12 @@ fun AioRoot() {
     }
 }
 
+/** A dollar amount in his terms: 0.025 dollars, or 0.04 dollars for a round one. */
+private fun money(value: Double, places: Int = 3): String {
+    val text = String.format(java.util.Locale.US, "%." + places + "f", value)
+    return text + " dollars"
+}
+
 @Composable
 private fun Heading(text: String) {
     Text(
@@ -156,6 +165,7 @@ private fun ChatScreen(
     var transcript by rememberSaveable { mutableStateOf("") }
     var working by remember { mutableStateOf(false) }
     var readAloud by rememberSaveable { mutableStateOf(false) }
+    var audioSpeaking by remember { mutableStateOf(false) }
     var status by rememberSaveable { mutableStateOf("") }
     var conversing by rememberSaveable { mutableStateOf(false) }
 
@@ -169,9 +179,9 @@ private fun ChatScreen(
         status = "I am listening."
         // The cue is said with the microphone still shut, and the microphone
         // opens only when the voice has finished, so nothing talks into it.
-        Talk.say("Tell me, I am listening.") {
+        Voice.say("Tell me, I am listening.") {
             if (!conversing) return@say
-            Talk.hold()
+            Voice.hold()
             ears.value?.start()
         }
     }
@@ -179,10 +189,10 @@ private fun ChatScreen(
     fun closeConversation(said: String) {
         conversing = false
         ears.value?.cancel()
-        Talk.release()
+        Voice.release()
         if (said.isNotBlank()) {
             status = said
-            Talk.say(said)
+            Voice.say(said)
         }
     }
 
@@ -207,7 +217,13 @@ private fun ChatScreen(
             val spoken = reply.spoken.ifBlank { reply.text }
             if (readAloud && spoken.isNotBlank()) {
                 // The answer, then straight back to listening: no button between turns.
-                Talk.say(spoken) { invite() }
+                // A hosted voice is heard, not read: the screen reader stays quiet
+                // so the answer is not said twice at once.
+                if (Voice.hosted()) audioSpeaking = true
+                Voice.say(spoken) {
+                    audioSpeaking = false
+                    invite()
+                }
             } else {
                 invite()
             }
@@ -221,7 +237,7 @@ private fun ChatScreen(
             ears.value = Listener(
                 context = context,
                 onHeard = { words ->
-                    Talk.release()
+                    Voice.release()
                     val said = words.trim()
                     if (isStop(said)) {
                         closeConversation("Closed. Nothing is listening now.")
@@ -247,7 +263,7 @@ private fun ChatScreen(
             conversing = false
             ears.value?.destroy()
             ears.value = null
-            Talk.release()
+            Voice.release()
         }
     }
 
@@ -261,7 +277,7 @@ private fun ChatScreen(
             conversing = false
             status = "The microphone is not allowed for this app, so the conversation cannot " +
                 "start. Typing and Dictate still work."
-            Talk.say(status)
+            Voice.say(status)
         }
     }
 
@@ -269,7 +285,7 @@ private fun ChatScreen(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         // The microphone is closed again, so the voice may speak.
-        Talk.release()
+        Voice.release()
         val words = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
         if (!words.isNullOrBlank()) {
             command = words
@@ -362,11 +378,11 @@ private fun ChatScreen(
                 }
                 // Silent while listening: the voice stops before the microphone
                 // opens and comes back once the words are in the field.
-                Talk.hold()
+                Voice.hold()
                 try {
                     dictate.launch(intent)
                 } catch (t: Throwable) {
-                    Talk.release()
+                    Voice.release()
                     status = "This phone has no speech recogniser set up, so typing is the way in."
                 }
             },
@@ -387,7 +403,10 @@ private fun ChatScreen(
         }
 
         Button(
-            onClick = { Talk.say(answer) },
+            onClick = {
+                if (Voice.hosted()) audioSpeaking = true
+                Voice.say(answer) { audioSpeaking = false }
+            },
             enabled = answer.isNotBlank(),
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
         ) { Text("Speak answer") }
@@ -398,7 +417,7 @@ private fun ChatScreen(
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier
                 .fillMaxWidth()
-                .semantics { liveRegion = LiveRegionMode.Polite },
+                .semantics { if (!audioSpeaking) liveRegion = LiveRegionMode.Polite },
         )
 
         if (status.isNotBlank()) {
@@ -452,6 +471,12 @@ private fun SettingsScreen(
     var keySet by rememberSaveable { mutableStateOf(false) }
     var message by rememberSaveable { mutableStateOf("") }
     var providers by remember { mutableStateOf(emptyList<Pair<String, String>>()) }
+    var voice by rememberSaveable { mutableStateOf("android") }
+    var voiceLanguage by rememberSaveable { mutableStateOf("en") }
+    var chatterboxKey by rememberSaveable { mutableStateOf("") }
+    var chatterboxKeySet by rememberSaveable { mutableStateOf(false) }
+    var languages by remember { mutableStateOf(emptyList<Pair<String, String>>()) }
+    var rate by remember { mutableStateOf(0.025) }
 
     LaunchedEffect(Unit) {
         Engine.settings { current ->
@@ -459,6 +484,14 @@ private fun SettingsScreen(
             model = current.model
             baseUrl = current.baseUrl
             keySet = current.keySet
+            voice = current.voice
+            voiceLanguage = current.voiceLanguage
+            chatterboxKeySet = current.chatterboxKeySet
+        }
+        Engine.voice { info ->
+            languages = info.languages
+            rate = info.ratePer1000
+            if (voiceLanguage.isBlank()) voiceLanguage = info.language
         }
         Engine.models { _, names -> providers = names }
     }
@@ -516,6 +549,79 @@ private fun SettingsScreen(
             modifier = Modifier.fillMaxWidth(),
         )
 
+        HorizontalDivider()
+        Text(text = "The voice", style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = "This phone's own voice speaks at once and sends nothing anywhere. " +
+                "Chatterbox over the internet sounds like the Chatterbox voice on the " +
+                "computer, and the answer is sent to fal.ai to be spoken.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        listOf(
+            "android" to "This phone's own voice",
+            "chatterbox-api" to "Chatterbox over the internet, paid per character",
+        ).forEach { entry ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectable(
+                        selected = voice == entry.first,
+                        role = Role.RadioButton,
+                        onClick = { voice = entry.first },
+                    )
+                    .heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = voice == entry.first, onClick = null)
+                Spacer(Modifier.width(8.dp))
+                Text(text = entry.second, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+
+        if (voice == "chatterbox-api") {
+            Text(
+                text = "It is paid by the character: " + money(rate) + " for a thousand. " +
+                    "A long answer of fifteen hundred characters costs about " +
+                    money(rate * 1.5, 2) + ". Nothing is spent unless you choose this voice.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                text = if (chatterboxKeySet) {
+                    "A Chatterbox key is saved."
+                } else {
+                    "No Chatterbox key is saved yet. Get one at fal.ai and put it here."
+                },
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            OutlinedTextField(
+                value = chatterboxKey,
+                onValueChange = { chatterboxKey = it },
+                label = { Text("Chatterbox key from fal.ai") },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(text = "The language it speaks", style = MaterialTheme.typography.titleSmall)
+            languages.forEach { entry ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .selectable(
+                            selected = voiceLanguage == entry.first,
+                            role = Role.RadioButton,
+                            onClick = { voiceLanguage = entry.first },
+                        )
+                        .heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = voiceLanguage == entry.first, onClick = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(text = entry.second, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+
         Button(
             onClick = {
                 val payload = JSONObject()
@@ -523,11 +629,19 @@ private fun SettingsScreen(
                 payload.put("model", model)
                 payload.put("base_url", baseUrl)
                 if (key.isNotBlank()) payload.put("key", key)
+                payload.put("voice", voice)
+                payload.put("voice_language", voiceLanguage)
+                if (chatterboxKey.isNotBlank()) payload.put("chatterbox_key", chatterboxKey)
                 Engine.saveSettings(payload.toString()) { ok, said ->
                     message = said
                     if (ok) {
                         keySet = keySet || key.isNotBlank()
                         key = ""
+                        chatterboxKeySet = chatterboxKeySet || chatterboxKey.isNotBlank()
+                        chatterboxKey = ""
+                        // The engine reads the voice setting, so it is told the
+                        // change now rather than at the next launch.
+                        Voice.refresh()
                     }
                 }
             },

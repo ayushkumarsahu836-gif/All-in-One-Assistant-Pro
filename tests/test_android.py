@@ -211,10 +211,18 @@ class AppTests(unittest.TestCase):
                / "allinone" / "ui" / "App.kt").read_text(encoding="utf-8")
         talk = (ANDROID / "app" / "src" / "main" / "java" / "org" / "blindteck"
                 / "allinone" / "Talk.kt").read_text(encoding="utf-8")
-        self.assertIn("Talk.hold()", app, "the voice is never stopped for dictation")
-        self.assertIn("Talk.release()", app, "the voice is never allowed back")
-        self.assertLess(app.find("Talk.hold()"), app.find("dictate.launch("),
+        # The app speaks through one door, Voice, so that is the door the rule
+        # is checked at: it must stop both voices, and it must be shut before the
+        # microphone opens.
+        voice = (ANDROID / "app" / "src" / "main" / "java" / "org" / "blindteck"
+                 / "allinone" / "Voice.kt").read_text(encoding="utf-8")
+        self.assertIn("Voice.hold()", app, "the voice is never stopped for dictation")
+        self.assertIn("Voice.release()", app, "the voice is never allowed back")
+        self.assertLess(app.find("Voice.hold()"), app.find("dictate.launch("),
                         "the voice must stop before the microphone opens")
+        self.assertIn("fun hold()", voice)
+        self.assertIn("Chatterbox.stop()", voice, "the hosted voice is not stopped")
+        self.assertIn("Talk.hold()", voice, "the phone's own voice is not stopped")
         self.assertIn("if (muted", talk,
                       "the phone's voice does not check whether the microphone is open")
 
@@ -229,13 +237,13 @@ class AppTests(unittest.TestCase):
         invite_at = app.find("fun invite()")
         self.assertGreater(invite_at, -1)
         cue = app.find("Tell me, I am listening.", invite_at)
-        hold = app.find("Talk.hold()", invite_at)
+        hold = app.find("Voice.hold()", invite_at)
         start = app.find("ears.value?.start()", invite_at)
         self.assertGreater(cue, -1)
         self.assertGreater(hold, cue, "the voice must stop after the cue, before the microphone")
         self.assertGreater(start, hold, "the microphone opens only after the voice is stopped")
-        self.assertIn("Talk.release()", app)
-        self.assertIn("Talk.say(spoken) { invite() }", app)
+        self.assertIn("Voice.release()", app)
+        self.assertIn("Voice.say(spoken) {", app)
         self.assertIn("isStop(", app)
         self.assertIn("Closed. Nothing is listening now.", app)
         self.assertIn("did not hear anything", app)

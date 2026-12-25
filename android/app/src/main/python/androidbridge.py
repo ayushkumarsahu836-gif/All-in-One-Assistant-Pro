@@ -179,6 +179,9 @@ def settings() -> str:
         "weight": str(config.get("model_weight") or "light"),
         "key_set": bool(str(config.get("ai_key") or "")),
         "speech_enabled": bool(config.get("speech_enabled")),
+        "voice": _voice_engine(),
+        "voice_language": _voice_language(config),
+        "chatterbox_key_set": bool(str(config.get("chatterbox_api_key") or "")),
     })
 
 
@@ -206,6 +209,29 @@ def save_settings(payload: str) -> str:
     if "key" in data and str(data["key"]).strip():
         config.set("ai_key", str(data["key"]).strip())
         saved.append("ai_key")
+    if "voice" in data:
+        chosen = str(data["voice"]).strip().lower()
+        if chosen not in VOICE_ENGINES:
+            return json.dumps({"ok": False,
+                               "message": "There is no voice called " + chosen + "."})
+        # Kept in the phone's own file, not in the assistant's settings: the
+        # desktop engine names would make the phone's Python try to speak, and
+        # on the phone it is Kotlin that speaks.
+        _save_voice(chosen)
+        saved.append("phone_voice")
+    if "voice_language" in data:
+        from assistant import speech
+
+        code = speech.chatterbox_language_code(str(data["voice_language"]))
+        if not code:
+            return json.dumps({"ok": False,
+                               "message": "Chatterbox does not speak that language. "
+                                          "It speaks 23, and Hindi is one of them."})
+        config.set("chatterbox_language", code)
+        saved.append("chatterbox_language")
+    if "chatterbox_key" in data and str(data["chatterbox_key"]).strip():
+        config.set("chatterbox_api_key", str(data["chatterbox_key"]).strip())
+        saved.append("chatterbox_api_key")
     try:
         config.save()
     except OSError as exc:
@@ -213,9 +239,139 @@ def save_settings(payload: str) -> str:
     return json.dumps({"ok": True, "message": "Saved.", "saved": saved})
 
 
+#: The voices the phone can actually speak with. Android's own voice is the
+#: default; the second is the hosted Chatterbox, fetched and played by Kotlin.
+VOICE_ENGINES = ("android", "chatterbox-api")
+
+#: What the hosted service charges, in dollars for a thousand characters, as it
+#: publishes it. Kept here so the settings screen can say the cost in his terms.
+CHATTERBOX_RATE_PER_1000 = 0.025
+
+
+def _voice_file() -> Path:
+    """Where the phone keeps its own voice choice.
+
+    Not in the assistant's settings file: that list belongs to every platform,
+    and a computer has no business carrying a phone's voice. This file sits in
+    the app's private folder, readable only by the app.
+    """
+    return Path(os.environ.get("HOME") or str(Path.home())) / "phone-voice.json"
+
+
+def _voice_saved() -> dict:
+    try:
+        loaded = json.loads(_voice_file().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return loaded if isinstance(loaded, dict) else {}
+
+
+def _voice_engine() -> str:
+    """Which voice the phone uses, ignoring anything it cannot do."""
+    chosen = str(_voice_saved().get("engine") or "android").strip().lower()
+    return chosen if chosen in VOICE_ENGINES else "android"
+
+
+def _save_voice(engine: str) -> None:
+    saved = _voice_saved()
+    saved["engine"] = engine
+    path = _voice_file()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(saved), encoding="utf-8")
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+
+
+def _voice_language(config) -> str:
+    """The Chatterbox language, as one of its own codes."""
+    from assistant import speech
+
+    return speech.chatterbox_language_code(str(config.get("chatterbox_language") or "en")) or "en"
+
+
+def voice() -> str:
+    """What the voice setting shows, and everything the player needs but the key.
+
+    The key itself never crosses the bridge; only whether one is set does. The
+    address, the character limit and the language come from the same table the
+    desktop uses, so the two lines cannot drift apart.
+    """
+    if _state["context"] is None:
+        return json.dumps({})
+    from assistant import speech
+
+    config = _state["context"].config
+    code = _voice_language(config)
+    return json.dumps({
+        "engine": _voice_engine(),
+        "language": code,
+        "language_name": speech.CHATTERBOX_LANGUAGES.get(code, "English"),
+        "languages": [{"code": key, "name": name} for key, name in
+                      sorted(speech.CHATTERBOX_LANGUAGES.items(), key=lambda item: item[1])],
+        "key_set": bool(str(config.get("chatterbox_api_key") or "")),
+        "url": speech.CHATTERBOX_API_URL,
+        "chunk": speech.CHATTERBOX_API_CHUNK,
+        "rate_per_1000": CHATTERBOX_RATE_PER_1000,
+        "exaggeration": 0.5,
+        "cfg_scale": 0.5,
+    })
+
+
+def voice_plan(text: str) -> str:
+    """One answer cut into pieces the hosted service accepts, and their cost.
+
+    The desktop's own splitting and language naming are used unchanged, so a
+    long reply is cut in the same places on the phone and on the computer.
+    """
+    if _state["context"] is None:
+        return json.dumps({"ok": False, "pieces": [], "language": "english",
+                           "characters": 0, "cost": 0.0,
+                           "message": "The assistant is still starting."})
+    from assistant import speech
+
+    config = _state["context"].config
+    pieces = speech.chunks_for_api(str(text or ""))
+    characters = sum(len(piece) for piece in pieces)
+    return json.dumps({
+        "ok": True,
+        "pieces": pieces,
+        "language": speech.chatterbox_language_name(_voice_language(config)),
+        "characters": characters,
+        "cost": round(characters / 1000.0 * CHATTERBOX_RATE_PER_1000, 4),
+        "key_set": bool(str(config.get("chatterbox_api_key") or "")),
+        # Everything the player needs, so it holds no copy of these rules.
+        "url": speech.CHATTERBOX_API_URL,
+        "chunk": speech.CHATTERBOX_API_CHUNK,
+        "exaggeration": 0.5,
+        "cfg_scale": 0.5,
+    })
+
+
+def voice_key() -> str:
+    """The hosted service key, for the player, and for nothing else.
+
+    It stays inside the app: it is never logged, never spoken, never put in a
+    message and never shown on a screen.
+    """
+    if _state["context"] is None:
+        return json.dumps({"key": ""})
+    return json.dumps({"key": str(_state["context"].config.get("chatterbox_api_key") or "")})
+
+
+#: What the phone says about the hosted voice, on the page of things it cannot do.
+PHONE_VOICE_LINES = (
+    "The downloaded Chatterbox voice cannot run on a phone: it needs PyTorch and "
+    "about 3.2 gigabytes of weights. The internet route works if you set a key.",
+    "With Chatterbox over the internet chosen, the answer is sent to fal.ai to be "
+    "spoken, and it is paid for by the character. The phone's own voice sends nothing.",
+)
+
+
 def limits() -> str:
     """What the phone cannot do, in the app's own words, for the About screen."""
-    return json.dumps(NOT_ON_THE_PHONE)
+    return json.dumps(list(NOT_ON_THE_PHONE) + list(PHONE_VOICE_LINES))
 
 
 def catalog() -> str:
