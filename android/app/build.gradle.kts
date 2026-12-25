@@ -11,7 +11,9 @@ val assistantInit = rootProject.file("../assistant/__init__.py")
 val appVersion: String = Regex("__version__ = \"([^\"]+)\"")
     .find(assistantInit.readText())?.groupValues?.get(1)
     ?: throw GradleException("The version could not be read from assistant/__init__.py")
-val versionParts = appVersion.split(".").map { it.toIntOrNull() ?: 0 }
+// A version with fewer than three parts is padded, so 7.1 gets 70100 and
+// still sorts above 6.6.24 (60624): a short number must not break the build.
+val versionParts = appVersion.split(".").map { it.toIntOrNull() ?: 0 } + listOf(0, 0)
 val appVersionCode = versionParts[0] * 10000 + versionParts[1] * 100 + versionParts[2]
 
 // The Python the build machine runs pip with. The CI sets BUILD_PYTHON.
