@@ -1,5 +1,32 @@
 # Changelog
 
+## 7.3 - 2026-12-25
+
+### Added
+
+- Voice Access: `double click` and `right click` work by number or by name, and
+  `scroll left` and `scroll right` scroll sideways. `select` and `insert` still
+  mean click and type, and are now covered by tests. A command that asks before
+  it acts still asks, whatever the verb: double clicking Delete, Send, Pay,
+  Sign in or Submit asks for the typed word.
+
+### Changed
+
+- Check for updates works from the settings screen. That button used to report
+  that a newer version existed and stop there; it now runs the same check,
+  download and install as the button in the main window, from one flow that
+  holds no window objects.
+- The window tests now run in the Windows build job. They used to skip there
+  because the toolkit was installed after the tests ran, so the settings dialog
+  and the updater were never exercised on the only job that can prove them.
+
+### Not tested
+
+- The pointer clicks are PowerShell that has been reasoned about and not run:
+  the two-click timing, the right-button flags and the horizontal wheel are
+  unproven until they are used on a real Windows machine.
+- No build of this has run on a phone.
+
 ## 7.2 - 2026-12-25
 
 ### Added

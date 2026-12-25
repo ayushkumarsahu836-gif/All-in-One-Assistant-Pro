@@ -4,7 +4,7 @@ Every option and feature in this app must exist in the app on every
 operating system: Windows, macOS, Linux and Android. Only the
 architecture, the structure and the code differ; what a person can do
 must not. This file is that list, generated from the Windows app at
-version 7.2 by `tools/make_parity.py`, so it is never a
+version 7.3 by `tools/make_parity.py`, so it is never a
 description of an older build.
 
 A platform app is at parity when every command below exists there with
@@ -288,3 +288,4 @@ words may be adapted to the platform; the outcomes may not.
 - Settings live in one place, are readable one by one, and every change is
   confirmed out loud.
 - Updates are checked in the app and installed from the app.
+- On the phone, the Chatterbox API voice speaks if it is chosen in Settings and a fal.ai key is set; the downloaded Chatterbox cannot run on a phone, and says so.

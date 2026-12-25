@@ -6,10 +6,10 @@ Regenerate this list with `python tools/make_manifest.py`.
 ## Top level
 
 - .gitignore (22 lines, 236 bytes): Files Git must never upload: caches, build output, and the settings the assistant writes.
-- CHANGELOG.md (2164 lines, 105891 bytes): What changed in each version.
+- CHANGELOG.md (2191 lines, 107057 bytes): What changed in each version.
 - CONTRIBUTING.md (99 lines, 3578 bytes): The rules for changes, and how to add a command.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
-- MANIFEST.md (222 lines, 14351 bytes): This file list.
+- MANIFEST.md (222 lines, 14352 bytes): This file list.
 - PRIVACY.md (90 lines, 4216 bytes)
 - README.md (2166 lines, 107082 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
 - ROADMAP.md (119 lines, 6963 bytes)
@@ -28,11 +28,36 @@ Regenerate this list with `python tools/make_manifest.py`.
 - .github/pull_request_template.md (14 lines, 404 bytes)
 - .github/workflows/build-installer.yml (396 lines, 16677 bytes): Builds the exe and the installer on Windows, and attaches it to a release.
 
+## .pytest_cache/
+
+- .pytest_cache/.gitignore (2 lines, 37 bytes)
+- .pytest_cache/CACHEDIR.TAG (4 lines, 191 bytes)
+- .pytest_cache/README.md (8 lines, 302 bytes)
+- .pytest_cache/v/cache/nodeids (35 lines, 2917 bytes)
+
 ## android/
 
 - android/.gitignore (9 lines, 285 bytes)
+- android/.gradle/8.11.1/checksums/checksums.lock (1 lines, 17 bytes)
+- android/.gradle/8.11.1/checksums/md5-checksums.bin (60 lines, 40947 bytes)
+- android/.gradle/8.11.1/checksums/sha1-checksums.bin (142 lines, 95441 bytes)
+- android/.gradle/8.11.1/executionHistory/executionHistory.bin (672 lines, 2675507 bytes)
+- android/.gradle/8.11.1/executionHistory/executionHistory.lock (1 lines, 17 bytes)
+- android/.gradle/8.11.1/expanded/expanded.lock (1 lines, 17 bytes)
+- android/.gradle/8.11.1/fileChanges/last-build.bin (1 lines, 1 bytes)
+- android/.gradle/8.11.1/fileHashes/fileHashes.bin (201 lines, 160833 bytes)
+- android/.gradle/8.11.1/fileHashes/fileHashes.lock (1 lines, 17 bytes)
+- android/.gradle/8.11.1/fileHashes/resourceHashesCache.bin (3 lines, 19041 bytes)
+- android/.gradle/8.11.1/gc.properties (0 lines, 0 bytes)
+- android/.gradle/buildOutputCleanup/buildOutputCleanup.lock (1 lines, 17 bytes)
+- android/.gradle/buildOutputCleanup/cache.properties (2 lines, 52 bytes)
+- android/.gradle/buildOutputCleanup/outputFiles.bin (7 lines, 22871 bytes)
+- android/.gradle/file-system.probe (1 lines, 8 bytes)
+- android/.gradle/vcs-1/gc.properties (0 lines, 0 bytes)
 - android/app/build.gradle.kts (117 lines, 3806 bytes)
 - android/app/src/main/AndroidManifest.xml (44 lines, 1741 bytes)
+- android/app/src/main/assets/THIRD-PARTY-NOTICES.md (50 lines, 2693 bytes)
+- android/app/src/main/assets/freefall-LICENSE.txt (21 lines, 1078 bytes)
 - android/app/src/main/java/org/blindteck/allinone/AioApp.kt (14 lines, 364 bytes)
 - android/app/src/main/java/org/blindteck/allinone/Chatterbox.kt (289 lines, 10541 bytes)
 - android/app/src/main/java/org/blindteck/allinone/Engine.kt (321 lines, 11722 bytes)
@@ -43,6 +68,71 @@ Regenerate this list with `python tools/make_manifest.py`.
 - android/app/src/main/java/org/blindteck/allinone/ui/App.kt (816 lines, 34028 bytes)
 - android/app/src/main/java/org/blindteck/allinone/ui/Theme.kt (52 lines, 1871 bytes)
 - android/app/src/main/python/androidbridge.py (580 lines, 25706 bytes)
+- android/app/src/main/python/assistant/__init__.py (9 lines, 277 bytes)
+- android/app/src/main/python/assistant/ai.py (583 lines, 23816 bytes)
+- android/app/src/main/python/assistant/applog.py (153 lines, 5429 bytes)
+- android/app/src/main/python/assistant/catalog.py (1063 lines, 58428 bytes)
+- android/app/src/main/python/assistant/cli.py (519 lines, 19689 bytes)
+- android/app/src/main/python/assistant/commands/__init__.py (43 lines, 880 bytes)
+- android/app/src/main/python/assistant/commands/ai_cmd.py (877 lines, 38981 bytes)
+- android/app/src/main/python/assistant/commands/appnote_cmd.py (65 lines, 2703 bytes)
+- android/app/src/main/python/assistant/commands/apps.py (210 lines, 8102 bytes)
+- android/app/src/main/python/assistant/commands/core.py (664 lines, 28578 bytes)
+- android/app/src/main/python/assistant/commands/doctor_cmd.py (197 lines, 7639 bytes)
+- android/app/src/main/python/assistant/commands/files_cmd.py (158 lines, 5785 bytes)
+- android/app/src/main/python/assistant/commands/install_cmd.py (239 lines, 9092 bytes)
+- android/app/src/main/python/assistant/commands/menu_cmd.py (489 lines, 19748 bytes)
+- android/app/src/main/python/assistant/commands/notes_cmd.py (68 lines, 2696 bytes)
+- android/app/src/main/python/assistant/commands/openclo_cmd.py (201 lines, 9990 bytes)
+- android/app/src/main/python/assistant/commands/report_cmd.py (142 lines, 5208 bytes)
+- android/app/src/main/python/assistant/commands/skills_cmd.py (207 lines, 8129 bytes)
+- android/app/src/main/python/assistant/commands/system.py (249 lines, 8075 bytes)
+- android/app/src/main/python/assistant/commands/text_cmd.py (62 lines, 2361 bytes)
+- android/app/src/main/python/assistant/commands/timers_cmd.py (121 lines, 3780 bytes)
+- android/app/src/main/python/assistant/commands/todo_cmd.py (58 lines, 2311 bytes)
+- android/app/src/main/python/assistant/commands/tools_cmd.py (401 lines, 13276 bytes)
+- android/app/src/main/python/assistant/commands/voiceaccess_cmd.py (276 lines, 8959 bytes)
+- android/app/src/main/python/assistant/commands/web.py (70 lines, 1932 bytes)
+- android/app/src/main/python/assistant/config.py (171 lines, 5494 bytes)
+- android/app/src/main/python/assistant/context.py (59 lines, 1903 bytes)
+- android/app/src/main/python/assistant/dictation.py (80 lines, 2747 bytes)
+- android/app/src/main/python/assistant/documents.py (175 lines, 8357 bytes)
+- android/app/src/main/python/assistant/gate.py (270 lines, 11384 bytes)
+- android/app/src/main/python/assistant/hearing.py (877 lines, 34556 bytes)
+- android/app/src/main/python/assistant/interrupt.py (362 lines, 13022 bytes)
+- android/app/src/main/python/assistant/listening.py (108 lines, 4123 bytes)
+- android/app/src/main/python/assistant/modeltools.py (212 lines, 8381 bytes)
+- android/app/src/main/python/assistant/news.py (61 lines, 2324 bytes)
+- android/app/src/main/python/assistant/nlu.py (669 lines, 32113 bytes)
+- android/app/src/main/python/assistant/notes.py (76 lines, 2384 bytes)
+- android/app/src/main/python/assistant/openclo.py (437 lines, 17999 bytes)
+- android/app/src/main/python/assistant/perapp.py (220 lines, 7690 bytes)
+- android/app/src/main/python/assistant/planner.py (220 lines, 9882 bytes)
+- android/app/src/main/python/assistant/proc.py (131 lines, 4682 bytes)
+- android/app/src/main/python/assistant/registry.py (155 lines, 5001 bytes)
+- android/app/src/main/python/assistant/result.py (33 lines, 943 bytes)
+- android/app/src/main/python/assistant/roles.py (132 lines, 5139 bytes)
+- android/app/src/main/python/assistant/safety.py (16 lines, 688 bytes)
+- android/app/src/main/python/assistant/sendlog.py (100 lines, 3981 bytes)
+- android/app/src/main/python/assistant/shortcuts.py (225 lines, 7990 bytes)
+- android/app/src/main/python/assistant/skillbook.py (279 lines, 12176 bytes)
+- android/app/src/main/python/assistant/skills.py (243 lines, 8817 bytes)
+- android/app/src/main/python/assistant/speech.py (1637 lines, 62277 bytes)
+- android/app/src/main/python/assistant/style.py (139 lines, 5013 bytes)
+- android/app/src/main/python/assistant/thirdparty/__init__.py (1 lines, 76 bytes)
+- android/app/src/main/python/assistant/thirdparty/config.py (18 lines, 730 bytes)
+- android/app/src/main/python/assistant/thirdparty/freefall_redact.py (353 lines, 15081 bytes)
+- android/app/src/main/python/assistant/timers.py (195 lines, 6850 bytes)
+- android/app/src/main/python/assistant/uia.py (475 lines, 18717 bytes)
+- android/app/src/main/python/assistant/understanding.py (124 lines, 4983 bytes)
+- android/app/src/main/python/assistant/updateflow.py (119 lines, 4596 bytes)
+- android/app/src/main/python/assistant/updates.py (479 lines, 18767 bytes)
+- android/app/src/main/python/assistant/voiceaccess.py (343 lines, 15002 bytes)
+- android/app/src/main/python/assistant/watchdog.py (103 lines, 3740 bytes)
+- android/app/src/main/python/assistant/weather.py (96 lines, 3823 bytes)
+- android/app/src/main/python/assistant/whatsnew.py (132 lines, 4652 bytes)
+- android/app/src/main/python/assistant/window.py (1611 lines, 77438 bytes)
+- android/app/src/main/python/assistant/winutil.py (388 lines, 15017 bytes)
 - android/app/src/main/res/drawable/ic_launcher_foreground.xml (15 lines, 620 bytes)
 - android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml (5 lines, 270 bytes)
 - android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml (5 lines, 270 bytes)
@@ -52,6 +142,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - android/app/src/main/res/values/themes.xml (8 lines, 360 bytes)
 - android/build.gradle.kts (7 lines, 339 bytes)
 - android/gradle.properties (4 lines, 136 bytes)
+- android/local.properties (1 lines, 29 bytes)
 - android/prepare.sh (16 lines, 783 bytes)
 - android/settings.gradle.kts (18 lines, 331 bytes)
 
@@ -219,4 +310,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_manifest.py (145 lines, 8847 bytes): Rebuilds this file.
 - tools/make_parity.py (91 lines, 3763 bytes)
 
-Total: 189 files, 42905 lines.
+Total: 277 files, 62795 lines.

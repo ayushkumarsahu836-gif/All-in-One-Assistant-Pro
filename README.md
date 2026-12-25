@@ -81,6 +81,11 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
+- 7.3: Check for updates works from the settings screen as well as the main
+  window, so an update can be found and installed from either one, and Voice
+  Access learns double click and right click by number or by name, plus
+  scrolling left and right.
+
 - 7.2: the Chatterbox API voice speaks on Android, chosen in Settings with a
   fal.ai key, and the phone's four commands that ask before they act refuse in
   plain words instead of naming Windows.

@@ -75,6 +75,9 @@ def build() -> str:
         "- Settings live in one place, are readable one by one, and every change is",
         "  confirmed out loud.",
         "- Updates are checked in the app and installed from the app.",
+        "- On the phone, the Chatterbox API voice speaks if it is chosen in"
+        " Settings and a fal.ai key is set; the downloaded Chatterbox cannot run"
+        " on a phone, and says so.",
         "",
     ])
     return "\n".join(lines)
