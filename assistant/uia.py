@@ -16,6 +16,8 @@ The rules this module keeps:
 from __future__ import annotations
 
 import os
+import pathlib
+import time
 from dataclasses import dataclass
 from typing import List, Optional, Tuple
 
@@ -217,6 +219,76 @@ MEDIA_KEY_CODES = {
     "previous": 0xB1, "previous track": 0xB1, "last track": 0xB1,
     "stop": 0xB2,
 }
+
+#: Reads the window that has focus: its title, then the name of every control
+#: on it, in the order they appear. This is Windows' own accessibility layer,
+#: the same one a screen reader uses, so a program that is usable by a screen
+#: reader can be read out here too.
+READ_WINDOW_SCRIPT = r"""
+Add-Type -AssemblyName UIAutomationClient
+Add-Type -AssemblyName UIAutomationTypes
+$root = [System.Windows.Automation.AutomationElement]::FocusedElement
+if ($root -eq $null) { exit 1 }
+$walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+$top = $root
+$guard = 0
+while ($top -ne $null -and $guard -lt 40) {
+  if ($top.Current.ControlType -eq [System.Windows.Automation.ControlType]::Window) { break }
+  $top = $walker.GetParent($top)
+  $guard = $guard + 1
+}
+if ($top -eq $null) { $top = $root }
+[Console]::Out.WriteLine("TITLE:" + $top.Current.Name)
+$limit = [int]$env:AIO_LIMIT
+if ($limit -lt 1) { $limit = 60 }
+$found = 0
+$node = $walker.GetFirstChild($top)
+while ($node -ne $null -and $found -lt $limit) {
+  $name = $node.Current.Name
+  $kind = $node.Current.ControlType.ProgrammaticName
+  if (-not [string]::IsNullOrWhiteSpace($name)) {
+    [Console]::Out.WriteLine($kind + ":" + $name)
+    $found = $found + 1
+  }
+  $child = $walker.GetFirstChild($node)
+  while ($child -ne $null -and $found -lt $limit) {
+    $childName = $child.Current.Name
+    if (-not [string]::IsNullOrWhiteSpace($childName)) {
+      [Console]::Out.WriteLine($child.Current.ControlType.ProgrammaticName + ":" + $childName)
+      $found = $found + 1
+    }
+    $child = $walker.GetNextSibling($child)
+  }
+  $node = $walker.GetNextSibling($node)
+}
+"""
+
+#: The window that has focus, as a picture, for showing to someone who can see.
+SCREENSHOT_SCRIPT = r"""
+$signature = '[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();' +
+             '[DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr handle, out RECT rect);' +
+             '[StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }'
+$window = Add-Type -MemberDefinition $signature -Name 'Shot' -Namespace 'Win32' -PassThru
+Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName System.Windows.Forms
+$whole = $env:AIO_WHOLE -eq '1'
+if ($whole) {
+  $bounds = [System.Windows.Forms.SystemInformation]::VirtualScreen
+  $x = $bounds.X; $y = $bounds.Y; $width = $bounds.Width; $height = $bounds.Height
+} else {
+  $rect = New-Object Win32.Shot+RECT
+  $null = $window::GetWindowRect($window::GetForegroundWindow(), [ref]$rect)
+  $x = $rect.Left; $y = $rect.Top
+  $width = $rect.Right - $rect.Left; $height = $rect.Bottom - $rect.Top
+}
+if ($width -le 0 -or $height -le 0) { exit 1 }
+$bitmap = New-Object System.Drawing.Bitmap $width, $height
+$graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+$graphics.CopyFromScreen($x, $y, 0, 0, (New-Object System.Drawing.Size $width, $height))
+$bitmap.Save($env:AIO_PATH, [System.Drawing.Imaging.ImageFormat]::Png)
+$graphics.Dispose()
+$bitmap.Dispose()
+"""
 
 #: The title of the window that has focus, so a command can name what it acts on.
 FOREGROUND_SCRIPT = r"""
@@ -506,6 +578,86 @@ def media(action: str) -> str:
     if status != 0:
         return "The media key could not be sent. " + (err or "").strip()
     return "Done."
+
+
+def read_window(limit: int = 60) -> Tuple[str, List[str], str]:
+    """(title, the names on the window, an error). Nothing is changed by reading."""
+    problem = _needs_windows()
+    if problem:
+        return "", [], problem
+    try:
+        status, out, err = _ps(READ_WINDOW_SCRIPT, timeout=25, limit=str(max(1, limit)))
+    except Exception as exc:
+        return "", [], "The window could not be read: " + str(exc)
+    if status != 0:
+        return "", [], "The window could not be read. " + (err or "").strip()
+    title = ""
+    names: List[str] = []
+    for line in (out or "").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if line.startswith("TITLE:"):
+            title = line[len("TITLE:"):].strip()
+            continue
+        kind, _sep, name = line.partition(":")
+        said = " ".join(name.split())
+        if said:
+            names.append(_readable_kind(kind) + said)
+    return title, names, ""
+
+
+#: The control kinds, said the way a person would say them.
+CONTROL_WORDS = {
+    "ControlType.Button": "button ",
+    "ControlType.Edit": "text field ",
+    "ControlType.Text": "",
+    "ControlType.MenuItem": "menu item ",
+    "ControlType.Menu": "menu ",
+    "ControlType.List": "list ",
+    "ControlType.ListItem": "item ",
+    "ControlType.ComboBox": "list of choices ",
+    "ControlType.CheckBox": "tick box ",
+    "ControlType.RadioButton": "choice ",
+    "ControlType.Tab": "tab strip ",
+    "ControlType.TabItem": "tab ",
+    "ControlType.Tree": "tree ",
+    "ControlType.TreeItem": "tree item ",
+    "ControlType.Hyperlink": "link ",
+    "ControlType.Document": "document ",
+    "ControlType.ToolBar": "toolbar ",
+    "ControlType.Pane": "",
+    "ControlType.Custom": "",
+    "ControlType.Window": "",
+}
+
+
+def _readable_kind(kind: str) -> str:
+    """The control kind as a word he can use, or nothing for plain text."""
+    return CONTROL_WORDS.get((kind or "").strip(), "")
+
+
+def screenshot(whole_screen: bool = False) -> str:
+    """Save a picture of the window in front, or of the whole screen."""
+    problem = _needs_windows()
+    if problem:
+        return problem
+    folder = pathlib.Path(os.path.expanduser("~")) / "Pictures" / "Assistant screenshots"
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        return "The picture could not be saved: " + str(exc)
+    stamp = time.strftime("%Y-%m-%d %H-%M-%S")
+    target = folder / ("screen " + stamp + ".png" if whole_screen
+                       else "window " + stamp + ".png")
+    try:
+        status, _out, err = _ps(SCREENSHOT_SCRIPT, timeout=25, path=str(target),
+                                whole="1" if whole_screen else "0")
+    except Exception as exc:
+        return "The picture could not be taken: " + str(exc)
+    if status != 0 or not target.exists():
+        return "The picture could not be taken. " + (err or "").strip()
+    return str(target)
 
 
 def foreground_title() -> str:

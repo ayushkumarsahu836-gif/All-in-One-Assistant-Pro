@@ -60,3 +60,17 @@ def cmd_type(ctx, args):
     except Exception as exc:
         return fail("Typing failed: " + str(exc))
     return ok("Typed " + str(len(text)) + " characters into the window that had focus.")
+
+
+@registry.command(
+    "typein",
+    "Types text and presses Enter, in one step, for a search box or a chat.",
+    "typein <text>",
+    category="voice",
+    aliases=("typeenter", "typeandenter"),
+    example="typein weather in baripada",
+)
+def cmd_typein(ctx, args):
+    # The line break is what presses Enter, so it goes through the same gate a
+    # typed line break does: in a message or an email that sends it.
+    return cmd_type(ctx, list(args) + ["\n"])

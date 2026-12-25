@@ -346,6 +346,22 @@ def _type_out(match: re.Match, line: str, original: str = "") -> Optional[Mappin
     return Mapping("type", tuple(words.split()), line, explicit=True)
 
 
+def _screenshot(match: re.Match, line: str, original: str = "") -> Mapping:
+    """A picture of the screen, or of the window in front."""
+    asked = (match.group(1) or "").strip().lower() if match.groups() else ""
+    if "window" in asked:
+        return Mapping("screenshot", ("window",), line)
+    return Mapping("screenshot", (), line)
+
+
+def _type_enter(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
+    """Type the words and press Enter, in one step."""
+    text = (match.group(1) or "").strip()
+    if not text:
+        return None
+    return Mapping("typein", tuple(text.split()), line)
+
+
 def _window(match: re.Match, line: str, original: str = "") -> Mapping:
     """The window itself: snapped, put back, the desktop, the task view."""
     action = (match.group(1) or "").strip().lower()
@@ -481,6 +497,7 @@ PATTERNS: Tuple[Tuple[re.Pattern, Callable[[re.Match, str], Optional[Mapping]]],
     (re.compile(r"^(?:media )?(play|pause|play pause|resume|next|next track|skip|previous|previous track|last track)(?: music| track| song)?$"), _media),
     (re.compile(r"^(?:media stop|stop the music)$"), _media),
     (re.compile(r"^(?:press|hit|send) (.+?) (\w+) times$"), _key_times),
+    (re.compile(r"^(?:type|write)(?: this| that)? (.+?) and (?:press |hit )?enter$"), _type_enter),
     (re.compile(r"^(?:type|type this|type that)(?:\s+(.+))?$"), _type_out),
     (re.compile(r"^(?:add|put)\s+(?:it\s+)?(?:to\s+)?(?:my\s+)?(?:to-?do|todo|task)\s+list(?:\s+(.+))?$|^(?:to-?do|todo)\s+(?:add\s+)?(.+)$"), _todo),
     (re.compile(r"^(?:what(?:'s| is)? the (?:time|date)(?: now)?|what time is it|what(?:'s| is)? today(?:\'s date)?|(?:the )?(?:time|date)(?: now| please)?|current (?:time|date)|tell the time|kitne baje(?: hain?)?|samay kya hai)$"), _plain("time")),
@@ -493,6 +510,10 @@ PATTERNS: Tuple[Tuple[re.Pattern, Callable[[re.Match, str], Optional[Mapping]]],
     (re.compile(r"^(?:what(?:'s| is)? the weather(?: like)?(?: today| outside| now)?|how(?:'s| is) the weather(?: like)?(?: today| outside)?|weather(?: today| report| forecast)?)(?: (?:in|at|for) (.+))?$"), _weather),
     (re.compile(r"^(?:my place is|i live in|set (?:my )?place(?: to)?|place)\s+(.+)$"), _place),
     (re.compile(r"^(?:where am i|what(?:'s| is)? my place|which place(?: is mine)?|my place|place|what place(?: is this)?)$"), _plain("place")),
+    (re.compile(r"^(?:what(?:'s| is)? in front|which window(?: is this| has focus)?|what window(?: is this)?|front)$"), _plain("front")),
+    (re.compile(r"^(?:read (?:out )?(?:the )?window(?: in front)?|read (?:what is )?on (?:the )?(?:screen|window)|read the screen)$"), _plain("readwindow")),
+    (re.compile(r"^(?:screenshot|screen ?shot|take a screenshot|take a picture)(?: of)?(?: (?:the )?(?:screen|whole screen|window|window in front))?$"), _screenshot),
+    (re.compile(r"^(?:read (?:the )?clipboard|what(?:'s| is)? (?:on )?the clipboard|what did i copy|what is copied)$"), _plain("clipboard")),
     (re.compile(r"^(?:everything(?: it can do)?|list everything|inventory|all commands|what have you got)$"), _plain("everything")),
     (re.compile(r"^(?:what can i say|what (?:sentences|phrases)(?: can i say| work)?|which sentences(?: work)?|list (?:the )?(?:sentences|phrases))$"), _plain("phrases")),
     (re.compile(r"^(?:check everything|run (?:a )?(?:checkup|self ?test)|what works(?: here| on this machine)?|self ?test|checkup)$"), _plain("doctor")),

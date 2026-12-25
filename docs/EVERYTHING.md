@@ -34,10 +34,15 @@ The same list is inside the app: say `everything` for the groups, and
 - `scroll <up | down> [times]` since 6.3.0. Scrolls the window that has focus, up or down.
 - `brightness <up | down> [steps]` since 6.3.0. Turns the screen brightness up or down.
 - `clear` since 1.2.0. Clears the screen and says so, so the next answer starts at the top.
+- `front` since 7.4. Says which window has focus, so you know where the next command acts.
+- `readwindow` since 7.4. Reads out the window that has focus: its title, then what is on it.
+- `screenshot [window]` since 7.4. Takes a picture of the screen, or of the window in front, and says where it is.
+- `clipboard` since 7.4. Reads out what was last copied.
 
 ## Typing and editing
 
 - `type <text>` since 1.2.0. Types text into the window that has focus. Off by default.
+- `typein <text>` since 7.4. Types text and presses Enter, in one step, for a search box or a chat.
 - `press <keys> [times]` since 6.3.0. Presses keys in the window that has focus, for example press control s.
 - `keyboard <show | hide>` since 7.4. Shows or hides the on-screen keyboard, for typing with the pointer.
 - `count <text>` since 1.3.0. Counts the words, characters and lines in what you type.

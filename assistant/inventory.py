@@ -27,10 +27,10 @@ GROUPS: Tuple[Tuple[str, Sequence[str]], ...] = (
     )),
     ("The screen and the pointer", (
         "numbers", "click", "doubleclick", "tripleclick", "rightclick", "scroll",
-        "brightness", "clear",
+        "brightness", "clear", "front", "readwindow", "screenshot", "clipboard",
     )),
     ("Typing and editing", (
-        "type", "press", "keyboard", "count", "calc",
+        "type", "typein", "press", "keyboard", "count", "calc",
     )),
     ("Speaking, hearing and sound", (
         "speak", "bolo", "stop", "voices", "preview", "volume", "media", "mic",

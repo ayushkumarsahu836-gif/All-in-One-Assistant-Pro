@@ -260,6 +260,10 @@ Generated from the code with `python tools/make_command_list.py`.
   Clears the screen and says so, so the next answer starts at the top.
   Also: `cls`, `clearscreen`
 
+- `clipboard`
+  Reads out what was last copied.
+  Also: `whatiscopied`, `readclipboard`
+
 - `disk`
   Shows how much space is free on the drive that holds your files.
   Also: `storage`, `space`
@@ -337,6 +341,10 @@ Generated from the code with `python tools/make_command_list.py`.
   Double clicks a control by its number or name, which is how an item in a list is opened.
   Also: `dblclick`
 
+- `front`
+  Says which window has focus, so you know where the next command acts.
+  Also: `infront`, `whichwindow`
+
 - `hearing [install | status]`
   Says whether the hearing engine is installed, or installs its model.
   Also: `installhearing`
@@ -365,9 +373,17 @@ Generated from the code with `python tools/make_command_list.py`.
   Presses keys in the window that has focus, for example press control s.
   Also: `hotkey`
 
+- `readwindow`
+  Reads out the window that has focus: its title, then what is on it.
+  Also: `readout`
+
 - `rightclick <number or name>`
   Right clicks a control by its number or name, which opens its menu.
   Also: `contextmenu`
+
+- `screenshot [window]`
+  Takes a picture of the screen, or of the window in front, and says where it is.
+  Also: `screengrab`
 
 - `scroll <up | down> [times]`
   Scrolls the window that has focus, up or down.
@@ -383,6 +399,10 @@ Generated from the code with `python tools/make_command_list.py`.
 - `type <text>`
   Types text into the window that has focus. Off by default.
   Also: `typeinto`
+
+- `typein <text>`
+  Types text and presses Enter, in one step, for a search box or a chat.
+  Also: `typeenter`, `typeandenter`
 
 - `voiceaccess`
   Lists the Voice Access words this assistant understands.
@@ -410,4 +430,4 @@ Generated from the code with `python tools/make_command_list.py`.
   Says the weather now, for your place or one you name.
   Also: `mausam`, `temperature`
 
-Total: 98 commands.
+Total: 103 commands.

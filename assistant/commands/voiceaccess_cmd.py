@@ -341,6 +341,87 @@ def cmd_keyboard(ctx, args):
 
 
 @registry.command(
+    "front",
+    "Says which window has focus, so you know where the next command acts.",
+    "front",
+    category="voice",
+    aliases=("infront", "whichwindow"),
+    example="front",
+)
+def cmd_front(ctx, args):
+    problem = _needs_windows()
+    if problem:
+        return problem
+    title = uia.foreground_title()
+    if not title:
+        return ok("I could not read the title of the window in front.")
+    return ok("In front: " + title + ".")
+
+
+@registry.command(
+    "readwindow",
+    "Reads out the window that has focus: its title, then what is on it.",
+    "readwindow",
+    category="voice",
+    aliases=("readout",),
+    example="readwindow",
+)
+def cmd_readwindow(ctx, args):
+    problem = _needs_windows()
+    if problem:
+        return problem
+    title, names, error = uia.read_window()
+    if error:
+        return fail(error)
+    if not title and not names:
+        return ok("There was nothing on that window I could read.")
+    said = ("The window in front is " + title + ". " if title else "The window in front. ")
+    if not names:
+        return ok(said + "There was nothing else on it I could read.")
+    return ok(said + "On it: " + "; ".join(names) + ".")
+
+
+@registry.command(
+    "screenshot",
+    "Takes a picture of the screen, or of the window in front, and says where it is.",
+    "screenshot [window]",
+    category="voice",
+    aliases=("screengrab",),
+    example="screenshot",
+)
+def cmd_screenshot(ctx, args):
+    problem = _needs_windows()
+    if problem:
+        return problem
+    asked = " ".join(args).strip().lower()
+    window_only = asked in ("window", "the window", "this window", "the window in front")
+    where = uia.screenshot(whole_screen=not window_only)
+    if where.lower().startswith(("the picture could not", "this needs windows")):
+        return fail(where)
+    return ok("Saved " + where + ".")
+
+
+@registry.command(
+    "clipboard",
+    "Reads out what was last copied.",
+    "clipboard",
+    category="system",
+    aliases=("whatiscopied", "readclipboard"),
+    example="clipboard",
+)
+def cmd_clipboard(ctx, args):
+    worked, said = winutil.read_clipboard()
+    if not worked:
+        return fail("I could not read the clipboard: " + said + ".")
+    text = " ".join((said or "").split())
+    if not text:
+        return ok("The clipboard is empty.")
+    if len(text) > 600:
+        text = text[:600] + ", and more"
+    return ok("On the clipboard: " + text)
+
+
+@registry.command(
     "brightness",
     "Turns the screen brightness up or down.",
     "brightness <up | down> [steps]",

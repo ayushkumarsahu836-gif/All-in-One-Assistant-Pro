@@ -120,6 +120,32 @@ def copy_text(text: str) -> Tuple[bool, str]:
     return False, "no clipboard program was found on this machine"
 
 
+def read_clipboard() -> Tuple[bool, str]:
+    """What is on the clipboard now, as text. Returns (worked, the words)."""
+    if is_windows():
+        try:
+            done = proc.run(
+                ["powershell", "-NoProfile", "-NonInteractive", "-Command", "Get-Clipboard -Raw"],
+                capture_output=True, text=True, timeout=15)
+        except (OSError, subprocess.SubprocessError):
+            return False, "the clipboard could not be read"
+        if done.returncode != 0:
+            return False, "the clipboard could not be read"
+        return True, (done.stdout or "").rstrip("\r\n")
+    for program, args in (("wl-paste", ["--no-newline"]), ("xclip", ["-selection", "clipboard", "-o"]),
+                          ("pbpaste", [])):
+        found = shutil.which(program)
+        if not found:
+            continue
+        try:
+            done = proc.run([found] + args, capture_output=True, text=True, timeout=15)
+        except (OSError, subprocess.SubprocessError):
+            continue
+        if done.returncode == 0:
+            return True, (done.stdout or "").rstrip("\r\n")
+    return False, "no clipboard program was found on this machine"
+
+
 def open_target(target: str) -> Tuple[bool, str]:
     """Open a file, folder or web address with the desktop default handler."""
     target = (target or "").strip()

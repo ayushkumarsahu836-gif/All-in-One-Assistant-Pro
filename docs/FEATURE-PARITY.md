@@ -11,7 +11,7 @@ A platform app is at parity when every command below exists there with
 the same meaning, and every capability below behaves the same way. The
 words may be adapted to the platform; the outcomes may not.
 
-## Commands (98)
+## Commands (103)
 
 ### ai
 
@@ -180,6 +180,9 @@ words may be adapted to the platform; the outcomes may not.
   Example: `brightness down`.
 - `clear` - Clears the screen and says so, so the next answer starts at the top.
   Aliases: cls, clearscreen.
+- `clipboard` - Reads out what was last copied.
+  Aliases: whatiscopied, readclipboard.
+  Example: `clipboard`.
 - `disk` - Shows how much space is free on the drive that holds your files.
   Aliases: storage, space.
 - `ip` - Shows this computer's address on the local network.
@@ -229,6 +232,9 @@ words may be adapted to the platform; the outcomes may not.
 - `doubleclick <number or name>` - Double clicks a control by its number or name, which is how an item in a list is opened.
   Aliases: dblclick.
   Example: `doubleclick 4`.
+- `front` - Says which window has focus, so you know where the next command acts.
+  Aliases: infront, whichwindow.
+  Example: `front`.
 - `hearing [install | status]` - Says whether the hearing engine is installed, or installs its model.
   Aliases: installhearing.
   Example: `hearing install`.
@@ -248,9 +254,15 @@ words may be adapted to the platform; the outcomes may not.
 - `press <keys> [times]` - Presses keys in the window that has focus, for example press control s.
   Aliases: hotkey.
   Example: `press control s`.
+- `readwindow` - Reads out the window that has focus: its title, then what is on it.
+  Aliases: readout.
+  Example: `readwindow`.
 - `rightclick <number or name>` - Right clicks a control by its number or name, which opens its menu.
   Aliases: contextmenu.
   Example: `rightclick 4`.
+- `screenshot [window]` - Takes a picture of the screen, or of the window in front, and says where it is.
+  Aliases: screengrab.
+  Example: `screenshot`.
 - `scroll <up | down> [times]` - Scrolls the window that has focus, up or down.
   Example: `scroll down 3`.
 - `switchto <window name>` - Brings the window with that name to the front.
@@ -261,6 +273,9 @@ words may be adapted to the platform; the outcomes may not.
   Example: `tripleclick 4`.
 - `type <text>` - Types text into the window that has focus. Off by default.
   Aliases: typeinto.
+- `typein <text>` - Types text and presses Enter, in one step, for a search box or a chat.
+  Aliases: typeenter, typeandenter.
+  Example: `typein weather in baripada`.
 - `voiceaccess` - Lists the Voice Access words this assistant understands.
   Aliases: vacommands.
 - `window <minimise | maximise | restore | snap left | snap right | task view | show desktop | switch>` - Minimises, maximises, restores, snaps, switches or shows the desktop.
