@@ -32,8 +32,12 @@ class WatchdogTests(unittest.TestCase):
             # Wait for the write rather than sleeping a fixed time: the write is
             # due after half a second, and a busy build machine can delay the
             # watching thread past a fixed sleep that is only a tenth longer.
+            # Wait for the file itself, not only for the record in memory: the
+            # line is remembered just before it is written, and reading the file
+            # at that moment is the race that made this test fail now and then.
             deadline = time.monotonic() + 5
-            while time.monotonic() < deadline and not watcher.written:
+            while time.monotonic() < deadline and not (
+                    watcher.written and os.path.exists(path)):
                 time.sleep(0.02)
         finally:
             watcher.stop()
