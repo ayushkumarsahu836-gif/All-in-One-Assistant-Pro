@@ -732,7 +732,13 @@ or nothing at all.
 **Long dictation** is the other way to talk to it, off until you turn it on: the
 microphone stays open while you say a whole instruction, a pause in the middle
 does not end it, and it finishes when you press Stop or say "stop". Then it runs
-what you said straight away, with no Send to press.
+what you said straight away, with no Send to press. It says the one word
+"Listening." as it opens the microphone, so you know it is listening without
+seeing the window, and it says nothing else until your words are done.
+
+The microphone stays open for the whole turn, up to two minutes, so anything said
+in the room while it is open becomes part of what you said. End the turn as soon
+as you have finished, with Stop or with the word "stop".
 
 Nothing the assistant does not understand is answered with "I cannot do that".
 A phrase it has no command for comes back as what it heard, the nearest

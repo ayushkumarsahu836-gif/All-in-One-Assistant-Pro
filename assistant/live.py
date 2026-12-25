@@ -229,6 +229,17 @@ class LiveSession:
                 return
 
 
+#: The one word said when a long turn starts. It is not commentary between
+#: commands: it is the only way a person who cannot see the window can tell that
+#: the microphone has opened, and it is said before the microphone opens.
+LONG_CUE = "Listening."
+
+
+def long_cue(config) -> str:
+    """The word a long turn starts with, or nothing at all when the mode is off."""
+    return LONG_CUE if bool(config.get("long_dictation")) else ""
+
+
 class LongTurn:
     """One long dictation, the way the reel does it: talk, stop it, it answers.
 
@@ -237,24 +248,50 @@ class LongTurn:
     once, with no Send to press. A pause in the middle is not the end of the turn,
     which is the difference between this and the door.
 
-    The voice is kept off while the microphone is open by the caller, the same
-    way a dictation does it, so the answer can never be spoken over him.
+    The turn opens with one word, `cue`, said through `say`, and `after_say` runs
+    before the first hearing: that is where the caller switches the voice off, so
+    the word is heard and nothing after it can talk over him. Both are optional
+    and the turn works without them.
+
+    Because the microphone is open for the whole turn, anything said in the room
+    joins the command. That is why the word exists and why the turn is meant to
+    be ended as soon as he has finished.
     """
 
     def __init__(self, hear: Callable[[], object], act: Callable[[str], object],
                  stop: Optional[Callable[[], bool]] = None,
                  is_stop: Optional[Callable[[str], bool]] = None,
                  clock: Callable[[], float] = time.monotonic,
-                 longest_seconds: float = 120.0) -> None:
+                 longest_seconds: float = 120.0,
+                 cue: str = "",
+                 say: Optional[Callable[[str], object]] = None,
+                 after_say: Optional[Callable[[], object]] = None) -> None:
         self.hear = hear
         self.act = act
         self.stop = stop or (lambda: False)
         self.is_stop = is_stop or (lambda text: " ".join(text.lower().split()) == "stop")
         self.clock = clock
         self.longest_seconds = longest_seconds
+        #: The one word at the start, and nothing at all when it is empty.
+        self.cue = cue
+        self.say = say
+        #: Runs after that word and before the first hearing, so the microphone
+        #: never opens while it is still being spoken.
+        self.after_say = after_say
+
+    def say_the_word(self) -> str:
+        """Say the word once, then do whatever has to happen before hearing."""
+        said = ""
+        if self.cue and self.say is not None:
+            self.say(self.cue)
+            said = self.cue
+        if self.after_say is not None:
+            self.after_say()
+        return said
 
     def run(self) -> str:
         """"acted" when there were words, "empty" when there were none."""
+        self.say_the_word()
         started = self.clock()
         words = []
         while not self.stop():

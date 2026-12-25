@@ -377,5 +377,51 @@ class LongTurnTests(unittest.TestCase):
         self.assertEqual(turn.run(), "acted")
 
 
+class LongTurnCueTests(unittest.TestCase):
+    """The one word at the start: how a man who cannot see it knows it is listening."""
+
+    def make(self, phrases, on=True):
+        heard = [Heard(phrase) for phrase in phrases]
+        events = []
+
+        def hear():
+            events.append("hear")
+            return heard.pop(0) if heard else Heard()
+
+        turn = live.LongTurn(
+            hear=hear,
+            act=lambda words: events.append("act:" + words),
+            stop=lambda: False,
+            cue=live.long_cue({"long_dictation": on}),
+            say=lambda words: events.append("say:" + words),
+            after_say=lambda: events.append("voice off"),
+        )
+        return turn, events
+
+    def test_the_word_listening_is_said_once_before_the_microphone_opens(self):
+        turn, events = self.make(["open notepad", "stop"])
+        turn.run()
+        self.assertEqual(events.count("say:Listening."), 1, events)
+        self.assertEqual(events[0], "say:Listening.")
+        self.assertEqual(events[1], "voice off")
+        self.assertEqual(events[2], "hear")
+
+    def test_the_microphone_opens_only_after_the_word_has_finished(self):
+        turn, events = self.make(["what is the weather", "stop"])
+        turn.run()
+        first_hear = events.index("hear")
+        self.assertLess(events.index("say:Listening."), events.index("voice off"))
+        self.assertLess(events.index("voice off"), first_hear,
+                        "the microphone must not open while the word is still being said")
+        self.assertEqual(events[-1], "act:what is the weather")
+
+    def test_no_word_when_long_dictation_is_off(self):
+        self.assertEqual(live.long_cue({}), "")
+        turn, events = self.make(["open notepad", "stop"], on=False)
+        turn.run()
+        self.assertEqual([event for event in events if event.startswith("say:")], [])
+        self.assertEqual(events[0], "voice off")
+
+
 if __name__ == "__main__":
     unittest.main()

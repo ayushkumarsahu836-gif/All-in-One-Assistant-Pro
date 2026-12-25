@@ -11,7 +11,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
 - MANIFEST.md (237 lines, 15155 bytes): This file list.
 - PRIVACY.md (90 lines, 4216 bytes)
-- README.md (2279 lines, 112672 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
+- README.md (2285 lines, 113062 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
 - ROADMAP.md (119 lines, 6963 bytes)
 - SECURITY.md (45 lines, 1911 bytes)
 - THIRD-PARTY-NOTICES.md (50 lines, 2693 bytes)
@@ -94,7 +94,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - assistant/interrupt.py (362 lines, 13022 bytes): Escape twice to stop, real input pausing the plan, and one assistant acting at a time.
 - assistant/inventory.py (131 lines, 4922 bytes)
 - assistant/listening.py (108 lines, 4123 bytes)
-- assistant/live.py (389 lines, 16000 bytes)
+- assistant/live.py (426 lines, 17578 bytes)
 - assistant/modeltools.py (212 lines, 8381 bytes)
 - assistant/news.py (61 lines, 2324 bytes)
 - assistant/nlu.py (751 lines, 37122 bytes): Understanding ordinary sentences and turning them into commands.
@@ -126,7 +126,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - assistant/watchdog.py (103 lines, 3740 bytes)
 - assistant/weather.py (111 lines, 4583 bytes)
 - assistant/whatsnew.py (132 lines, 4652 bytes)
-- assistant/window.py (1792 lines, 85903 bytes)
+- assistant/window.py (1815 lines, 87158 bytes)
 - assistant/winutil.py (414 lines, 16189 bytes): Safe wrappers around Windows: PowerShell, opening files, starting programs, the local address.
 
 ## docs/
@@ -173,7 +173,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/test_instant.py (112 lines, 4647 bytes): Tests for the instant commands that need no model.
 - tests/test_interrupt.py (168 lines, 6654 bytes): Tests for the stop, the pause and the acting lock.
 - tests/test_inventory.py (83 lines, 3696 bytes)
-- tests/test_live.py (381 lines, 15703 bytes)
+- tests/test_live.py (427 lines, 17621 bytes)
 - tests/test_macos_intel.py (140 lines, 6586 bytes)
 - tests/test_macos_run.py (168 lines, 7176 bytes)
 - tests/test_menu.py (286 lines, 14318 bytes): Tests for the settings screen and the voice list.
@@ -234,4 +234,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_manifest.py (145 lines, 8847 bytes): Rebuilds this file.
 - tools/make_parity.py (94 lines, 3959 bytes)
 
-Total: 204 files, 47282 lines.
+Total: 204 files, 47394 lines.

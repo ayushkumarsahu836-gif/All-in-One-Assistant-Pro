@@ -746,6 +746,9 @@ if AVAILABLE:
         audio = Signal(object)
         dictated = Signal(object)
         live_words = Signal(str)
+        #: A line spoken from a listening thread: the voice is asked for on that
+        #: thread, and only the screen is touched here, where the window lives.
+        saying = Signal(str)
         dictated_done = Signal(str)
         #: A command that was run off the window's thread, coming back with its
         #: result so the window can show it.
@@ -889,6 +892,7 @@ if AVAILABLE:
             self._shutting_down = False
             self.heard.connect(self.handle_heard)
             self.live_words.connect(self.handle_live_words)
+            self.saying.connect(self.show_words)
             self.dictated_done.connect(self.handle_dictated_done)
             self.audio.connect(self.handle_audio)
             self.dictated.connect(self.handle_dictated)
@@ -1089,6 +1093,9 @@ if AVAILABLE:
             session = live.LiveSession(
                 self._live_listener, hear=hear, act=act,
                 stop=lambda: stop.is_set() or self._shutting_down,
+                # Without this the line was built and then never given to anything
+                # that speaks: the tests passed because they hand in their own.
+                say=self.say_from_a_thread,
                 wake_line=style.wake_line(self.context.config),
                 # The microphone waits for the line to finish, so it never talks
                 # over the command it has just asked for.
@@ -1236,8 +1243,6 @@ if AVAILABLE:
             stop = threading.Event()
             self._long_stop = stop
             was_on = bool(getattr(self.context.speaker, "enabled", True))
-            self.context.speaker.stop()
-            self.context.speaker.enabled = False
 
             def hear():
                 if stop.is_set() or self._shutting_down:
@@ -1251,8 +1256,17 @@ if AVAILABLE:
             def act(words: str) -> None:
                 self.live_words.emit(words)
 
+            def mute_for_the_turn() -> None:
+                # The word has been said and finished; now the voice goes off for
+                # as long as the microphone is open, the rule a dictation follows.
+                self.context.speaker.stop()
+                self.context.speaker.enabled = False
+
             turn = live.LongTurn(hear=hear, act=act, stop=lambda: stop.is_set(),
-                                 is_stop=listening_module.is_stop)
+                                 is_stop=listening_module.is_stop,
+                                 cue=live.long_cue(self.context.config),
+                                 say=self.say_from_a_thread,
+                                 after_say=mute_for_the_turn)
 
             def work() -> None:
                 try:
@@ -1463,6 +1477,15 @@ if AVAILABLE:
             if getattr(self, "_mic_open", False):
                 return
             self.context.speaker.say(words)
+
+        def say_from_a_thread(self, words: str) -> None:
+            """Say one line from a listening thread, and put it on the screen.
+
+            The voice is safe to ask from any thread; a widget is not, so the
+            screen gets the words through a signal instead of being touched here.
+            """
+            self.context.speaker.say(words)
+            self.saying.emit(words)
 
         def show_words(self, words: str) -> None:
             self.answers.append(words)
