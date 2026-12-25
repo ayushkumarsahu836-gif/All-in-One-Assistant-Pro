@@ -9,7 +9,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - CHANGELOG.md (2164 lines, 105891 bytes): What changed in each version.
 - CONTRIBUTING.md (99 lines, 3578 bytes): The rules for changes, and how to add a command.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
-- MANIFEST.md (222 lines, 14351 bytes): This file list.
+- MANIFEST.md (222 lines, 14352 bytes): This file list.
 - PRIVACY.md (90 lines, 4216 bytes)
 - README.md (2166 lines, 107082 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
 - ROADMAP.md (119 lines, 6963 bytes)
@@ -106,7 +106,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - assistant/shortcuts.py (225 lines, 7990 bytes)
 - assistant/skillbook.py (279 lines, 12176 bytes)
 - assistant/skills.py (243 lines, 8817 bytes)
-- assistant/speech.py (1637 lines, 62277 bytes): The voice, its queue, and the fallbacks when no voice exists.
+- assistant/speech.py (1676 lines, 64175 bytes): The voice, its queue, and the fallbacks when no voice exists.
 - assistant/style.py (139 lines, 5013 bytes)
 - assistant/thirdparty/__init__.py (1 lines, 76 bytes)
 - assistant/thirdparty/config.py (18 lines, 730 bytes)
@@ -188,7 +188,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/test_shortcuts.py (196 lines, 8219 bytes)
 - tests/test_skillbook.py (172 lines, 7745 bytes)
 - tests/test_skills.py (344 lines, 15656 bytes)
-- tests/test_speech.py (221 lines, 7754 bytes): Tests for the voice queue and its fallbacks.
+- tests/test_speech.py (287 lines, 9943 bytes): Tests for the voice queue and its fallbacks.
 - tests/test_thirdparty.py (73 lines, 3167 bytes)
 - tests/test_timer_restore.py (160 lines, 6530 bytes): Tests for timers that survive a restart.
 - tests/test_timers.py (151 lines, 5678 bytes): Tests for timers and duration wording.
@@ -219,4 +219,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_manifest.py (145 lines, 8847 bytes): Rebuilds this file.
 - tools/make_parity.py (91 lines, 3763 bytes)
 
-Total: 189 files, 42905 lines.
+Total: 189 files, 43010 lines.

@@ -1533,6 +1533,7 @@ class Speaker:
         self._thread: Optional[threading.Thread] = None
         self._lock = threading.Lock()
         self._failures = 0
+        self._closed = False
         self.error: Optional[str] = None
 
     @property
@@ -1551,7 +1552,9 @@ class Speaker:
 
     def say(self, text: str) -> None:
         spoken = clean(text)
-        if not self.enabled or not spoken:
+        # Closed means closed: a sentence asked for after the window has gone must
+        # not start a voice process, because nothing would be left to stop it.
+        if self._closed or not self.enabled or not spoken:
             return
         self._start()
         self._idle.clear()
@@ -1570,6 +1573,9 @@ class Speaker:
             try:
                 if item is None:
                     return
+                if self._closed:
+                    # The voice was shut down while this sentence was waiting.
+                    return
                 self.backend.speak(item)
                 self._failures = 0
             except SpeechInterrupted:
@@ -1577,6 +1583,10 @@ class Speaker:
                 # to stop. Not a fault, and never counted as one.
                 self._failures = 0
             except Exception as exc:  # a broken voice must never stop the assistant
+                if self._closed:
+                    # A sentence cut off by the shutdown itself is not a fault, and
+                    # trying it again here would start a process nothing will stop.
+                    return
                 self._failures += 1
                 self.error = str(exc)
                 if self._failures == 1:
@@ -1627,11 +1637,40 @@ class Speaker:
         return thread is not None and thread.is_alive()
 
     def close(self) -> None:
-        if self._thread is not None and self._thread.is_alive():
+        """Shut the voice down for good, and leave nothing of it running.
+
+        Closing happens while a sentence may be half-spoken and while another one
+        may be queued, so the door is shut first and only then is the queue
+        emptied. Waiting on the queue alone was not enough: the sentence in
+        progress could still finish, or be retried after its process was stopped,
+        and either way a new voice process started after the window had already
+        swept up the children it knew about. That process was left running with
+        nothing to stop it. Nothing is spoken after this returns.
+        """
+        self._closed = True
+        while True:
+            try:
+                self._queue.get_nowait()
+            except queue.Empty:
+                break
+            else:
+                self._queue.task_done()
+        thread = self._thread
+        if thread is not None and thread.is_alive():
             self._queue.put(None)
-            self.wait(5.0)
+        try:
+            self.backend.stop()
+        except Exception:
+            pass
+        if thread is not None and thread.is_alive() and thread is not threading.current_thread():
+            thread.join(5.0)
+        if thread is not None and thread.is_alive():
+            # Still inside a sentence that would not stop. Take the voice away so
+            # that if it ever comes back it cannot start another one.
+            self.backend = NullBackend()
         try:
             self.backend.stop()
         except Exception:
             pass
         stop_sound()
+        self._idle.set()
