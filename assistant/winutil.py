@@ -12,7 +12,7 @@ import subprocess
 import sys
 import tempfile
 import webbrowser
-from typing import Optional, Sequence, Tuple
+from typing import List, Optional, Sequence, Tuple
 
 from . import proc
 
@@ -44,6 +44,32 @@ def run_powershell(script: str, timeout: int = 30) -> Tuple[int, str, str]:
     return done.returncode, done.stdout.strip(), done.stderr.strip()
 
 
+def powershell_speech_script(text: str, rate: int = 0, volume: int = 100,
+                             voice: str = "") -> Tuple[str, str]:
+    """The PowerShell that speaks *text*, and the temporary file it reads.
+
+    The caller owns the file and removes it. Split out of speak_with_powershell
+    so a voice backend can start the sentence as a child process and stop it in
+    the middle, which is what makes the microphone usable while the assistant
+    might still be talking.
+    """
+    handle, path = tempfile.mkstemp(suffix=".txt", prefix="assistant-speech-")
+    with os.fdopen(handle, "w", encoding="utf-8") as stream:
+        stream.write(text)
+    safe_path = path.replace("'", "''")
+    safe_voice = (voice or "").replace("'", "''")
+    script = (
+        "Add-Type -AssemblyName System.Speech;"
+        "$text = Get-Content -Raw -Encoding UTF8 -LiteralPath '" + safe_path + "';"
+        "$voice = New-Object System.Speech.Synthesis.SpeechSynthesizer;"
+        + ("try { $voice.SelectVoice('" + safe_voice + "') } catch { };" if safe_voice else "")
+        + "$voice.Rate = " + str(int(rate)) + ";"
+        "$voice.Volume = " + str(int(volume)) + ";"
+        "$voice.Speak($text);"
+    )
+    return script, path
+
+
 def speak_with_powershell(text: str, rate: int = 0, volume: int = 100, voice: str = "") -> bool:
     """Speak with the built-in Windows voice. No extra package needed.
 
@@ -52,21 +78,8 @@ def speak_with_powershell(text: str, rate: int = 0, volume: int = 100, voice: st
     """
     if not is_windows() or not text.strip():
         return False
-    handle, path = tempfile.mkstemp(suffix=".txt", prefix="assistant-speech-")
+    script, path = powershell_speech_script(text, rate, volume, voice)
     try:
-        with os.fdopen(handle, "w", encoding="utf-8") as stream:
-            stream.write(text)
-        safe_path = path.replace("'", "''")
-        safe_voice = (voice or "").replace("'", "''")
-        script = (
-            "Add-Type -AssemblyName System.Speech;"
-            "$text = Get-Content -Raw -Encoding UTF8 -LiteralPath '" + safe_path + "';"
-            "$voice = New-Object System.Speech.Synthesis.SpeechSynthesizer;"
-            + ("try { $voice.SelectVoice('" + safe_voice + "') } catch { };" if safe_voice else "")
-            + "$voice.Rate = " + str(int(rate)) + ";"
-            "$voice.Volume = " + str(int(volume)) + ";"
-            "$voice.Speak($text);"
-        )
         code, _out, _err = run_powershell(script, timeout=180)
         return code == 0
     finally:
@@ -267,13 +280,33 @@ def from_usual_folders(name: str) -> str:
     return ""
 
 
+def from_windows_folder(name: str) -> str:
+    """Programs that live in the Windows folder itself: explorer, notepad, calc.
+
+    Windows puts its own small programs there, and they are found through the
+    PATH only while the PATH still carries %SystemRoot%. A program started from
+    an installer, or with a shortened environment, can lose that - and then File
+    Explorer looked as if it was not installed at all.
+    """
+    root = (os.environ.get("SystemRoot") or os.environ.get("windir") or r"C:\Windows").strip()
+    stem = os.path.splitext(os.path.basename(name))[0]
+    if not stem:
+        return ""
+    for folder in (root, os.path.join(root, "System32")):
+        for candidate in (os.path.join(folder, stem + ".exe"), os.path.join(folder, stem)):
+            if os.path.exists(candidate):
+                return candidate
+    return ""
+
+
 def find_program(name: str) -> str:
     """Everything that could be this program, in the order Windows would try.
 
     Returns a full path to a program or a shortcut, or an empty string when it
     really is not here. The order is deliberate: an exact path first, then the
     PATH, then the registry Windows itself uses, then the Start Menu shortcut he
-    would click, then the folders an installer uses. The old check only looked
+    would click, then the folders an installer uses, then the Windows folder
+    itself. The old check only looked
     at the PATH, so an installed Microsoft Word was reported as not installed.
     """
     text = (name or "").strip().strip('"')
@@ -286,7 +319,7 @@ def find_program(name: str) -> str:
         return found
     # Asked in order, one at a time: each one can be slow, and the first that
     # answers is the answer.
-    for lookup in (from_registry, from_start_menu, from_usual_folders):
+    for lookup in (from_registry, from_start_menu, from_usual_folders, from_windows_folder):
         found = lookup(text)
         if found:
             return found
@@ -308,14 +341,17 @@ def how_it_was_found(name: str) -> str:
         return "from its Start Menu shortcut"
     if from_usual_folders(text):
         return "in the folder it installs to"
+    if from_windows_folder(text):
+        return "in the Windows folder"
     return ""
 
 
 def not_found_message(name: str) -> str:
     """What to say when a program cannot be found, without guessing why."""
     return ("I could not find " + str(name) + " on this machine. I looked for it on the PATH, "
-            "in the list Windows keeps of installed programs, in the Start Menu shortcuts, and "
-            "in the folders programs usually install to. If it is installed, say the full path "
+            "in the list Windows keeps of installed programs, in the Start Menu shortcuts, "
+            "in the folders programs usually install to, and in the Windows folder. If it is "
+            "installed, say the full path "
             "to it and I will start that instead.")
 
 

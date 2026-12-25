@@ -11,7 +11,7 @@ A platform app is at parity when every command below exists there with
 the same meaning, and every capability below behaves the same way. The
 words may be adapted to the platform; the outcomes may not.
 
-## Commands (89)
+## Commands (90)
 
 ### ai
 
@@ -55,6 +55,9 @@ words may be adapted to the platform; the outcomes may not.
 - `app <name>` - Opens a program by name, for example app notepad.
   Aliases: openapp, start.
   Example: `app word`.
+- `appnote add <app> <text> | appnote list | appnote remove <app> [n] | appnote clear` - Keeps instructions for one app only, followed while that app is in front.
+  Aliases: appnotes.
+  Example: `appnote add notepad sign with Best, Sam`.
 - `apps` - Lists the programs this assistant can open.
   Aliases: programs.
 - `browser` - Opens the web browser.

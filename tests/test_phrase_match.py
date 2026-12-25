@@ -71,7 +71,8 @@ class TheSweepTests(unittest.TestCase):
 
     PHRASES = {
         "aimodel": "which model am i using", "apikey": "where do i get a key",
-        "app": "start a program", "apps": "what programs are there",
+        "app": "start a program", "appnote": "what are my app notes",
+        "apps": "what programs are there",
         "ask": "ask the model something", "battery": "how much battery is there",
         "bolo": "say these words", "brightness": "make the screen brighter",
         "browser": "open the browser", "calc": "work out twelve times eight",

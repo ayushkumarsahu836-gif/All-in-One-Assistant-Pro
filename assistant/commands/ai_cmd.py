@@ -858,7 +858,18 @@ def cmd_plan(ctx, args):
     if said not in {"yes", "y", "run", "run it", "yes please", "haan"}:
         return fail("Not run. Nothing was done.")
     from ..cli import run_line
+    from .. import interrupt
 
     stop = getattr(ctx, "should_stop", None)
-    worked, report = planner.run(plan, lambda line: run_line(line, ctx), should_stop=stop)
+    watch = interrupt.Watch(ctx.config.path.parent / "acting.lock", extra_stop=stop)
+    with watch as ready:
+        if not ready:
+            return fail("Another copy of this assistant is already doing something on this "
+                        "screen, and two of them would fight over it. Nothing was done.")
+        ctx.emit(watch.describe_watching())
+        worked, report = planner.run(plan, lambda line: run_line(line, ctx),
+                                     should_stop=watch.should_stop)
+        why = watch.why()
+    if why:
+        report = report + "\n" + why
     return ok(report) if worked else fail(report)

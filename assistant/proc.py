@@ -109,12 +109,20 @@ def shutdown_children(timeout: float = 3.0) -> int:
 
 def powershell(script: str, timeout: float = 30.0, **kwargs: Any) -> subprocess.CompletedProcess:
     """PowerShell, silent and non-interactive, with no profile loaded."""
+    return run(powershell_argv(script), timeout=timeout, **kwargs)
+
+
+def powershell_argv(script: str) -> List[str]:
+    """The command line for a PowerShell script, so a caller can start it itself.
+
+    A voice that can be stopped in the middle needs the child process, and the
+    child process needs the same silent flags as every other one here.
+    """
     exe = _powershell_path()
     if not exe:
         raise OSError("PowerShell was not found on this machine")
-    arguments = [exe, "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
-                 "-Command", script]
-    return run(arguments, timeout=timeout, **kwargs)
+    return [exe, "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
+            "-Command", script]
 
 
 def _powershell_path() -> Optional[str]:

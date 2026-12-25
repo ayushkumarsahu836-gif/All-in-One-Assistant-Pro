@@ -439,6 +439,8 @@ PATTERNS: Tuple[Tuple[re.Pattern, Callable[[re.Match, str], Optional[Mapping]]],
     (re.compile(r"^(?:list (?:my )?timers|show (?:my )?timers|what timers(?: are running)?|timers? running|how (?:much|long) (?:time )?(?:is )?left(?: on (?:my|the) timers?)?|time left on (?:my|the) timers?|what(?:\'s| is)? left(?: on (?:my|the) timers?)?)$"), _plain("timers")),
     (re.compile(r"^(?:cancel|stop|delete) (?:the|my) timers?$"), _plain("canceltimer")),
     (re.compile(r"^(?:list (?:my )?notes|show (?:my )?notes|read (?:my )?notes|what are my notes|any notes)$"), _plain("note", ("list",))),
+    (re.compile(r"^(?:notes|app ?notes) for (?:the )?(.+?)(?: app)?$"), _plain("appnote", ("list",))),
+    (re.compile(r"^(?:what are|show|list) (?:my |the )?app ?notes(?: for (?:the )?(.+?))?$"), _plain("appnote", ("list",))),
     (re.compile(r"^(?:open (?:the )?settings(?: menu| screen)?|settings (?:menu|screen)|change (?:the )?settings|configure(?: the assistant)?|menu)$"), _plain("menu")),
     # Hinglish puts the verb at the end: "chrome kholo", not "open chrome".
     (re.compile(r"^(?:please )?(.+?)\s+(?:kholo|khol do|kholiye|open karo|chalu karo)$"), _open),

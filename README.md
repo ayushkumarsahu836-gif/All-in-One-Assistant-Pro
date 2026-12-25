@@ -1087,8 +1087,6 @@ always printed.
 
 ### Ai
 
-### Ai
-
 - `aimodel`
   Shows which provider and model the assistant would use, and whether the key is set.
   Also: `aistatus`, `provider`
@@ -1124,56 +1122,10 @@ always printed.
 - `openclo [connect | ask <task> | channels | send <channel> <who> <text>]`
   Checks OpenClaw, connects it, hands it a task, lists its channels, or sends a message.
   Also: `openclaw`, `claw`
-
-- `pull <model name>`
-  Downloads a model onto this computer. Only for the local provider, and it asks first.
-  Also: `pullmodel`
 
 - `plan <what you want done>`
   Turns one instruction into a short list of steps, shows the plan, and runs it on a yes.
   Also: `steps`, `chain`
-
-- `setup [again | ollama]`
-  Chooses where the model runs and sets it up: a small one here, or a provider with a key.
-  Also: `firstrun`, `getstarted`
-
-### Ai
-
-- `aimodel`
-  Shows which provider and model the assistant would use, and whether the key is set.
-  Also: `aistatus`, `provider`
-
-- `ask <question>`
-  Asks the model you chose, and speaks the answer.
-  Also: `question`, `poocho`
-
-- `chat <message> | chat clear`
-  Talks with the model, remembering the conversation: chat how do I ...
-  Also: `talk`, `baat`
-
-- `code <what the code should do>`
-  Asks the model for code, shows it, and offers to save it to a file. It is never run.
-  Also: `writecode`, `generate`
-
-- `download [model name]`
-  Downloads a model, sets it up by itself, and says whether it answers.
-  Also: `downloadmodel`, `getmodel`
-
-- `keys`
-  Lists, for each provider, the page a key comes from, what it costs, and whether the model runs remotely or here.
-  Also: `keypages`, `wherekeys`
-
-- `model`
-  Says which provider and model would answer, and whether that name was confirmed live or only read in the docs.
-  Also: `whichmodel`, `currentmodel`
-
-- `models`
-  Lists what each model is for: the generation models from the provider, and the speech models on this machine.
-  Also: `aimodels`, `llms`
-
-- `openclo [connect | ask <task> | channels | send <channel> <who> <text>]`
-  Checks OpenClaw, connects it, hands it a task, lists its channels, or sends a message.
-  Also: `openclaw`, `claw`
 
 - `pull <model name>`
   Downloads a model onto this computer. Only for the local provider, and it asks first.
@@ -1192,6 +1144,10 @@ always printed.
 - `app <name>`
   Opens a program by name, for example app notepad.
   Also: `openapp`, `start`
+
+- `appnote add <app> <text> | appnote list | appnote remove <app> [n] | appnote clear`
+  Keeps instructions for one app only, followed while that app is in front.
+  Also: `appnotes`
 
 - `apps`
   Lists the programs this assistant can open.
@@ -1283,7 +1239,7 @@ always printed.
   Also: `problem`, `bug`, `bugreport`
 
 - `sendlog`
-  Puts the log in one file on the Desktop, says the full path, and opens the folder with it selected. Nothing is sent anywhere until you send it.
+  Puts the log in one file on the Desktop, says the full path, and opens the folder with it selected. Nothing is sent anywhere, ever.
   Also: `log`, `send log`, `sharelog`
 
 - `shortcuts`
@@ -1505,7 +1461,7 @@ always printed.
   Says the weather now, here or in a city you name.
   Also: `mausam`, `temperature`
 
-Total: 89 commands.
+Total: 90 commands.
 
 ## The window
 
@@ -1765,6 +1721,29 @@ Off until you turn it on, and each still asks for a typed word:
   down is on that list. Those commands are offered to a model reached over a
   link; a model running on this computer answers in words only, because the
   small ones ask for a command badly.
+
+### What is checked before anything runs
+
+This part is adapted from the [Freefall](https://github.com/walidboulanouar/freefall)
+project, which is MIT licensed; what was taken, and what was only read, is
+listed file by file in `third_party/freefall/NOTICE.md`.
+
+- Every command passes one check first, in one place, so a line you type, a
+  step of a plan and a command a model asked for are treated the same.
+  Dangerous shell text is refused outright: deleting, reformatting a disk,
+  stopping the computer, turning Windows Defender off, clearing an event log,
+  or starting a second copy of this assistant. `type` and `install` are where
+  that text can arrive, so they are where it is refused, in plain words.
+- Clicking a control whose own name says Delete, Send, Pay, Sign in or Sign
+  asks for the typed word first, and clicking by number is checked against the
+  name you just heard. A key combination that closes a window or deletes for
+  good asks too. Nothing else gains an extra question.
+- During a plan, Escape twice stops everything, and using the keyboard or the
+  mouse stops it at the next step rather than in the middle of one. Only one
+  copy of the assistant may drive the screen at a time.
+- `appnote` keeps instructions for one app only: `appnote add notepad sign
+  with Best, Sam` applies while Notepad is in front and nowhere else. It cannot
+  turn off any of the above, because the check never reads it.
 
 One boundary, stated once: this assistant does not change its own source code,
 does not download code and run it, and does not install anything by itself. It

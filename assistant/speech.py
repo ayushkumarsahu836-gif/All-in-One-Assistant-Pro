@@ -17,10 +17,50 @@ import threading
 import urllib.error
 import urllib.request
 import wave
-from typing import List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from . import proc
 from . import winutil
+
+
+class SpeechInterrupted(Exception):
+    """This utterance was stopped on purpose, so it is not a failure of the voice.
+
+    The queue treats a voice that raises as broken, and after three failures it
+    switches itself off. A sentence cut short because the person pressed the
+    talk key must not count towards that, or stopping it a few times would
+    silence the assistant for good.
+    """
+
+
+#: Whatever is making a sound right now, and how to stop it. A WAV being played
+#: is not a voice with a stop() of its own, so it registers one here.
+_SOUND: Dict[str, Any] = {"stop": None}
+_SOUND_LOCK = threading.Lock()
+
+
+def _register_sound(stop) -> None:
+    with _SOUND_LOCK:
+        _SOUND["stop"] = stop
+
+
+def _clear_sound() -> None:
+    with _SOUND_LOCK:
+        _SOUND["stop"] = None
+
+
+def stop_sound() -> bool:
+    """Stop whatever is playing now. True when there was something to stop."""
+    with _SOUND_LOCK:
+        stop = _SOUND["stop"]
+        _SOUND["stop"] = None
+    if stop is None:
+        return False
+    try:
+        stop()
+    except Exception:
+        return False
+    return True
 
 
 def clean(text: str) -> str:
@@ -52,7 +92,13 @@ class NullBackend(Backend):
 
 
 class PowerShellBackend(Backend):
-    """The Windows System.Speech voice, used through PowerShell."""
+    """The Windows System.Speech voice, used through PowerShell.
+
+    The sentence is spoken by a child process, so stopping it is stopping that
+    process. Without this, stop() only emptied the queue and the sentence being
+    spoken carried on to the end - which is what talking over him during
+    dictation actually was.
+    """
 
     name = "windows-powershell"
 
@@ -61,10 +107,53 @@ class PowerShellBackend(Backend):
         self.volume = volume
         self.voice = voice
         self.available = winutil.is_windows()
+        self._child = None
+        self._stopped = False
 
     def speak(self, text: str) -> None:
-        if not winutil.speak_with_powershell(text, self.rate, self.volume, self.voice):
-            raise RuntimeError("the Windows voice did not finish")
+        script, path = winutil.powershell_speech_script(text, self.rate, self.volume, self.voice)
+        self._stopped = False
+        try:
+            try:
+                argv = proc.powershell_argv(script)
+            except OSError as exc:
+                raise RuntimeError("the Windows voice could not be started: " + str(exc))
+            try:
+                child = proc.popen(argv, stdout=subprocess.DEVNULL,
+                                   stderr=subprocess.DEVNULL)
+            except OSError as exc:
+                raise RuntimeError("the Windows voice could not be started: " + str(exc))
+            self._child = child
+            try:
+                code = child.wait(timeout=180)
+            except subprocess.TimeoutExpired:
+                child.kill()
+                raise RuntimeError("the Windows voice did not finish in time")
+            finally:
+                self._child = None
+            if self._stopped:
+                self._stopped = False
+                raise SpeechInterrupted()
+            if code != 0:
+                raise RuntimeError("the Windows voice did not finish")
+        finally:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+
+    def stop(self) -> None:
+        child, self._child = self._child, None
+        if child is None or child.poll() is not None:
+            return
+        self._stopped = True
+        try:
+            child.terminate()
+        except Exception:
+            try:
+                child.kill()
+            except Exception:
+                pass
 
     def apply(self, rate: Optional[int] = None, volume: Optional[int] = None,
               voice: Optional[str] = None) -> bool:
@@ -182,6 +271,8 @@ class CommandBackend(Backend):
         self.path = shutil.which(program) or ""
         self.available = bool(self.path)
         self.problem = "" if self.available else "no " + program + " program was found on this machine"
+        self._child = None
+        self._stopped = False
 
     def command(self, text: str = "") -> List[str]:
         parts = [self.path] + list(self.args)
@@ -192,22 +283,49 @@ class CommandBackend(Backend):
     def speak(self, text: str) -> None:
         if not self.available:
             raise RuntimeError(self.problem)
+        command = self.command(text)
+        self._stopped = False
         try:
-            done = proc.run(
-                self.command(text),
-                input=text if self.use_stdin else None,
-                capture_output=True,
+            child = proc.popen(
+                command,
+                stdin=subprocess.PIPE if self.use_stdin else subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
                 text=True,
-                timeout=self.timeout,
             )
-        except subprocess.TimeoutExpired:
-            raise RuntimeError(self.program + " did not finish in time")
-        if done.returncode != 0:
-            reason = (done.stderr or done.stdout or "").strip().splitlines()
-            raise RuntimeError(
-                self.program + " exited with " + str(done.returncode)
-                + (": " + reason[0] if reason else "")
-            )
+        except OSError as exc:
+            raise RuntimeError(self.program + " could not be started: " + str(exc))
+        self._child = child
+        _out, err = "", ""
+        try:
+            try:
+                _out, err = child.communicate(input=text if self.use_stdin else None,
+                                              timeout=self.timeout)
+            except subprocess.TimeoutExpired:
+                child.kill()
+                raise RuntimeError(self.program + " did not finish in time")
+        finally:
+            self._child = None
+        if self._stopped:
+            self._stopped = False
+            raise SpeechInterrupted()
+        if child.returncode != 0:
+            reason = (err or _out or "").strip().splitlines()
+            raise RuntimeError(self.program + " exited with " + str(child.returncode)
+                               + (": " + reason[0] if reason else ""))
+
+    def stop(self) -> None:
+        child, self._child = self._child, None
+        if child is None or child.poll() is not None:
+            return
+        self._stopped = True
+        try:
+            child.terminate()
+        except Exception:
+            try:
+                child.kill()
+            except Exception:
+                pass
 
     def apply(self, rate: Optional[int] = None, volume: Optional[int] = None,
               voice: Optional[str] = None) -> bool:
@@ -1004,16 +1122,34 @@ class ChatterboxApiBackend(Backend):
 
 
 def play_wav(path: str, volume: int = 100) -> None:
-    """Play a WAV file on this machine and wait for it to finish."""
+    """Play a WAV file on this machine and wait for it to finish.
+
+    Whatever is playing registers how to stop it, so a voice made of a WAV file
+    can be cut off in the middle like any other. Without that, every voice that
+    plays a file - Piper, Kokoro, Coqui and the rest - would talk over him for
+    as long as the file ran.
+    """
     if winutil.is_windows():
         import winsound
 
-        winsound.PlaySound(path, winsound.SND_FILENAME)
+        _register_sound(lambda: winsound.PlaySound(None, 0))
+        try:
+            winsound.PlaySound(path, winsound.SND_FILENAME)
+        finally:
+            _clear_sound()
         return
     for player in ("afplay", "aplay", "paplay"):
         exe = shutil.which(player)
         if exe:
-            proc.run([exe, path], capture_output=True, timeout=600)
+            child = proc.popen([exe, path], stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL)
+            _register_sound(lambda child=child: child.poll() is None and child.terminate())
+            try:
+                child.wait(timeout=600)
+            except subprocess.TimeoutExpired:
+                child.kill()
+            finally:
+                _clear_sound()
             return
     raise RuntimeError("no program was found to play the sound")
 
@@ -1436,6 +1572,10 @@ class Speaker:
                     return
                 self.backend.speak(item)
                 self._failures = 0
+            except SpeechInterrupted:
+                # Cut short on purpose: the person is about to speak, or asked it
+                # to stop. Not a fault, and never counted as one.
+                self._failures = 0
             except Exception as exc:  # a broken voice must never stop the assistant
                 self._failures += 1
                 self.error = str(exc)
@@ -1473,6 +1613,9 @@ class Speaker:
             self.backend.stop()
         except Exception:
             pass
+        # A voice that plays a file has no stop() of its own, so the sound that
+        # is playing is stopped here as well.
+        stop_sound()
         self._idle.set()
 
     def wait(self, timeout: float = 30.0) -> None:
@@ -1491,3 +1634,4 @@ class Speaker:
             self.backend.stop()
         except Exception:
             pass
+        stop_sound()

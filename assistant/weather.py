@@ -45,6 +45,15 @@ def _first(value: Any) -> str:
     return str(value or "")
 
 
+def _cannot(cause: str, place: str) -> "WeatherError":
+    """The failure, in words he can act on rather than only what went wrong."""
+    advice = (" Check the connection and try again."
+              if "network" in cause else " Try again in a moment.")
+    if not place:
+        advice += (" Saying a city's name can help too, for example: weather Bhubaneswar.")
+    return WeatherError("I could not read the weather: " + cause + "." + advice)
+
+
 def describe(city: str, fetch: Optional[Callable[[str], Any]] = None) -> str:
     """One sentence about the weather in that place."""
     place = (city or "").strip()
@@ -53,14 +62,14 @@ def describe(city: str, fetch: Optional[Callable[[str], Any]] = None) -> str:
     try:
         data = reader(url)
     except WeatherError as exc:
-        raise WeatherError("I could not read the weather: " + str(exc)) from None
+        raise _cannot(str(exc), place) from None
     except Exception as exc:  # a reader that fails in its own way
-        raise WeatherError("I could not read the weather: " + str(exc)) from None
+        raise _cannot(str(exc), place) from None
     if not isinstance(data, dict):
-        raise WeatherError("the weather service sent something that could not be read")
+        raise _cannot("the weather service sent something that could not be read", place)
     conditions = data.get("current_condition") or []
     if not conditions:
-        raise WeatherError("the weather service did not send the current conditions")
+        raise _cannot("the weather service did not send the current conditions", place)
     now = conditions[0]
     area = data.get("nearest_area") or []
     named = ""
@@ -73,7 +82,7 @@ def describe(city: str, fetch: Optional[Callable[[str], Any]] = None) -> str:
     wind = str(now.get("windspeedKmph") or "").strip()
     sky = _first(now.get("weatherDesc")).strip().lower()
     if not temperature:
-        raise WeatherError("the weather service did not send a temperature")
+        raise _cannot("the weather service did not send a temperature", place)
     said = where + ": " + temperature + " degrees"
     if sky:
         said += ", " + sky

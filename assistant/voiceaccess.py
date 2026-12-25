@@ -17,6 +17,7 @@ Three rules:
 from __future__ import annotations
 
 import re
+import time
 from dataclasses import dataclass
 from typing import List, Optional, Sequence, Tuple
 
@@ -96,6 +97,60 @@ NUMBER_WORDS = ("show numbers", "show me the numbers", "show numbers here",
                 "what numbers are here", "numbers on screen", "show the numbers")
 HIDE_NUMBERS = ("hide numbers", "close numbers", "hide the numbers", "numbers off")
 
+#: The instant commands Freefall has and Windows Voice Access has no words for:
+#: the browser's own keys. A match runs with no model call, no network and no
+#: key, through the same safety gate as everything else.
+INSTANT_KEYS = {
+    "next tab": "control tab",
+    "go to the next tab": "control tab",
+    "previous tab": "control shift tab",
+    "last tab": "control shift tab",
+    "zoom in": "control =",
+    "zoom out": "control -",
+    "reset zoom": "control 0",
+    "go back": "alt left",
+    "go forward": "alt right",
+    "reload the page": "f5",
+    "refresh the page": "f5",
+    "new tab": "control t",
+    # His own words, beside the English ones rather than instead of them.
+    "agla tab": "control tab",
+    "pichla tab": "control shift tab",
+    "bada karo": "control =",
+    "chhota karo": "control -",
+    "aage jao": "alt right",
+    "peeche jao": "alt left",
+}
+
+#: A page is this many notches of the wheel, and half a page is half of that.
+PAGE_NOTCHES = 10
+
+#: The last scroll, so "a little more" and "another page" mean the same scroll
+#: again rather than a new question. Freefall keeps the same 15-second window.
+REPEAT_WINDOW_S = 15.0
+_LAST_SCROLL = {"direction": "", "count": 0, "at": 0.0}
+
+
+def _scroll_plan(direction: str, count: int) -> Plan:
+    """A scroll, remembered, so the next "more" can repeat it."""
+    steps = max(1, min(30, int(count)))
+    _LAST_SCROLL.update(direction=direction, count=steps, at=time.monotonic())
+    return _as_plan("scroll", direction, str(steps))
+
+
+def _last_scroll() -> Optional[Tuple[str, int]]:
+    """The scroll to repeat, or None when there was none lately."""
+    if not _LAST_SCROLL["direction"]:
+        return None
+    if time.monotonic() - float(_LAST_SCROLL["at"]) > REPEAT_WINDOW_S:
+        return None
+    return str(_LAST_SCROLL["direction"]), int(_LAST_SCROLL["count"])
+
+
+def forget() -> None:
+    """Forget the last scroll, so a test starts from nothing."""
+    _LAST_SCROLL.update(direction="", count=0, at=0.0)
+
 
 def _as_plan(command: str, *args: str) -> Plan:
     return Plan(command=command, args=tuple(args))
@@ -142,6 +197,8 @@ def resolve(text: str) -> Optional[Plan]:
 
     if said in EDIT_PHRASES:
         return _as_plan("press", EDIT_PHRASES[said])
+    if said in INSTANT_KEYS:
+        return _as_plan("press", *INSTANT_KEYS[said].split())
 
     # click a number, then click a name
     match = re.match(r"^(?:click|tap|press|choose|select) (?:number |on number )?(\d{1,3})$", said)
@@ -151,12 +208,27 @@ def resolve(text: str) -> Optional[Plan]:
     if match:
         return _as_plan("click", match.group(1).strip())
 
+    # A page at a time, in the words people use for it. These come before the
+    # plain scroll below, which would read "three pages" as three notches.
+    match = re.match(r"^page (up|down)$", said)
+    if match:
+        return _scroll_plan(match.group(1), PAGE_NOTCHES)
+    match = re.match(r"^scroll (up|down) (?:a|one|1) page$", said)
+    if match:
+        return _scroll_plan(match.group(1), PAGE_NOTCHES)
+    match = re.match(r"^scroll (up|down) (?:half|half a) (?:a )?page$", said)
+    if match:
+        return _scroll_plan(match.group(1), max(1, PAGE_NOTCHES // 2))
+    match = re.match(r"^scroll (up|down) (\w+) pages$", said)
+    if match:
+        return _scroll_plan(match.group(1), PAGE_NOTCHES * _number(match.group(2), 1))
+
     match = re.match(r"^scroll (up|down)(?: (?:by )?(\w+)(?: times| lines| pages)?)?$", said)
     if match:
-        return _as_plan("scroll", match.group(1), str(_number(match.group(2) or "", 3)))
+        return _scroll_plan(match.group(1), _number(match.group(2) or "", 3))
     match = re.match(r"^scroll (up|down) (\d{1,3})$", said)
     if match:
-        return _as_plan("scroll", match.group(1), match.group(2))
+        return _scroll_plan(match.group(1), int(match.group(2)))
 
     match = re.match(r"^(?:press|hit|send) (.+)$", said)
     if match:
@@ -223,6 +295,21 @@ def resolve(text: str) -> Optional[Plan]:
     if match:
         return _as_plan("type", match.group(1).strip())
 
+    # The same scroll again, while it is still the thing he means. "again" on its
+    # own is the repeat command, which says the last answer again, so it is not
+    # taken here.
+    if said in ("do it again", "once more", "same again", "repeat that scroll"):
+        remembered = _last_scroll()
+        if remembered is not None:
+            return _scroll_plan(remembered[0], remembered[1])
+    if said in ("a little more", "a bit more", "a little further", "thoda aur"):
+        remembered = _last_scroll()
+        if remembered is not None:
+            return _scroll_plan(remembered[0], max(1, remembered[1] // 2))
+    if said in ("another page", "one more page", "next page"):
+        remembered = _last_scroll()
+        return _scroll_plan(remembered[0] if remembered else "down", PAGE_NOTCHES)
+
     return None
 
 
@@ -233,8 +320,11 @@ def describe() -> str:
                                  "start menu", "task view", "show desktop")),
         ("Clicking", ("show numbers", "click 4", "click save", "hide numbers")),
         ("Keys and editing", ("press control s", "press alt tab", "select all", "copy",
-                              "paste", "undo", "delete that", "press enter")),
-        ("Scrolling", ("scroll up", "scroll down three times")),
+                              "paste", "undo", "delete that", "press enter",
+                              "next tab", "previous tab", "zoom in", "zoom out",
+                              "go back", "go forward", "new tab")),
+        ("Scrolling", ("scroll up", "scroll down three times", "page down",
+                       "scroll down a page", "a little more", "another page")),
         ("The machine", ("volume up", "volume mute", "brightness up", "wifi off",
                          "settings", "lock", "sleep", "restart", "shut down")),
         ("Searching, typing and OpenClaw", ("search the web for train times",

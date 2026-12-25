@@ -12,7 +12,7 @@ says so, so nobody mistakes a documented name for a live one.
 """
 from __future__ import annotations
 
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
 from . import ai, speech
 
@@ -116,10 +116,13 @@ DOCUMENTED = {
         ("command-r-08-2024", "the smaller long-document model, documented by Cohere"),
     ],
     "nvidia": [
-        ("nvidia/llama-3.3-nemotron-super-49b-v1",
-         "NVIDIA's Nemotron, documented on build.nvidia.com"),
-        ("meta/llama-3.1-70b-instruct", "Llama served by NVIDIA, documented on build.nvidia.com"),
-        ("mistralai/mistral-7b-instruct-v0.3", "Mistral served by NVIDIA, documented by NVIDIA"),
+        ("nvidia/nemotron-3.5-lightning-30b-a3b",
+         "NVIDIA's Nemotron 3.5 Lightning, 30B, the quick one; checked against NVIDIA's "
+         "own live list"),
+        ("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+         "Nemotron 3 Nano, small and reasoning, served by NVIDIA"),
+        ("nvidia/nemotron-3-ultra-550b-a55b",
+         "Nemotron 3 Ultra, the largest NVIDIA serves; slow, and the most expensive"),
     ],
     "ollama": [
         ("llama3.2:1b", "the smallest Llama, about 1 GB, documented by Ollama"),
@@ -136,6 +139,59 @@ NO_CONFIRMED_NAMES = {
               "The provider's own list appears above as soon as it answers; type model to see "
               "whether the chosen name is live.",
 }
+
+#: Providers that publish their model list without a key, and where. A name in
+#: this assistant's list that the provider has retired is the one thing that
+#: turns into "the provider has no such model" on his screen, so these lists are
+#: checked against the provider rather than trusted.
+PUBLIC_MODEL_LISTS = {
+    "nvidia": "https://integrate.api.nvidia.com/v1/models",
+    "openrouter": "https://openrouter.ai/api/v1/models",
+}
+
+
+def _live_names(url: str, timeout: float, fetch=None) -> List[str]:
+    data = (fetch or (lambda address, wait: ai._request(address, None, wait, "")))(url, timeout)
+    names: List[str] = []
+    if isinstance(data, dict):
+        for item in data.get("data") or []:
+            if isinstance(item, dict) and item.get("id"):
+                names.append(str(item["id"]))
+    return names
+
+
+def stale_models(timeout: float = 4.0, fetch=None,
+                 live: Optional[dict] = None) -> Tuple[List[str], List[Tuple[str, List[str]]]]:
+    """Which names in this assistant's list the provider no longer has.
+
+    Returns two things: the providers that were actually compared just now, and
+    one (provider, missing names) pair for each where something has gone. A
+    provider that could not be reached is not compared at all - not knowing is
+    not the same as knowing it is wrong - which is why the first list is
+    returned rather than folded into the second.
+
+    ``live`` and ``fetch`` are for the tests, so no test needs the network.
+    """
+    checked: List[str] = []
+    stale: List[Tuple[str, List[str]]] = []
+    for provider, url in PUBLIC_MODEL_LISTS.items():
+        wanted = [str(name) for name, _line in DOCUMENTED.get(provider, [])]
+        if not wanted:
+            continue
+        if live is not None:
+            have = set(live.get(provider, []))
+        else:
+            try:
+                have = set(_live_names(url, timeout, fetch))
+            except Exception:
+                continue
+        if not have:
+            continue
+        checked.append(provider)
+        missing = [name for name in wanted if name not in have]
+        if missing:
+            stale.append((provider, missing))
+    return checked, stale
 
 #: Where a name and a size came from, so the line can be checked.
 SOURCES = {

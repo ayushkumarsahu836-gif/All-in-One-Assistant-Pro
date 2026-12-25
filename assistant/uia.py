@@ -256,6 +256,22 @@ def click_number(number: int) -> str:
     return "There was no number " + str(number) + " in the list. Say show numbers again."
 
 
+def name_of(number: int) -> str:
+    """The name of a control from the last list that was read out, or "".
+
+    The safety gate asks this, so "click 4" can be checked against the name the
+    person just heard rather than against nothing at all.
+    """
+    try:
+        wanted = int(number)
+    except (TypeError, ValueError):
+        return ""
+    for control in _LAST:
+        if control.number == wanted:
+            return control.name
+    return ""
+
+
 def click_name(name: str) -> str:
     """Click the control whose name is *name*, or the closest name containing it."""
     problem = _needs_windows()

@@ -62,6 +62,10 @@ Generated from the code with `python tools/make_command_list.py`.
   Opens a program by name, for example app notepad.
   Also: `openapp`, `start`
 
+- `appnote add <app> <text> | appnote list | appnote remove <app> [n] | appnote clear`
+  Keeps instructions for one app only, followed while that app is in front.
+  Also: `appnotes`
+
 - `apps`
   Lists the programs this assistant can open.
   Also: `programs`
@@ -152,7 +156,7 @@ Generated from the code with `python tools/make_command_list.py`.
   Also: `problem`, `bug`, `bugreport`
 
 - `sendlog`
-  Puts the log in one file on the Desktop, says the full path, and opens the folder with it selected. Nothing is sent anywhere until you send it.
+  Puts the log in one file on the Desktop, says the full path, and opens the folder with it selected. Nothing is sent anywhere, ever.
   Also: `log`, `send log`, `sharelog`
 
 - `shortcuts`
@@ -374,4 +378,4 @@ Generated from the code with `python tools/make_command_list.py`.
   Says the weather now, here or in a city you name.
   Also: `mausam`, `temperature`
 
-Total: 89 commands.
+Total: 90 commands.

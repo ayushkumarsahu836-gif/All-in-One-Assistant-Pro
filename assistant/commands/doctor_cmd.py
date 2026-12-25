@@ -104,6 +104,34 @@ def _update_row(ctx) -> Tuple[str, str, str]:
     return "GitHub", OK, "reachable, newest published version " + tag
 
 
+def _model_names_row(ctx) -> Tuple[str, str, str]:
+    """Whether the model names this assistant suggests still exist at the provider.
+
+    The list is only as good as the day it was written, and a retired name turns
+    into "the provider has no such model" on his screen. Where a provider
+    publishes its list without a key, the names are checked against it here, so
+    the self-check catches a dead one instead of him.
+    """
+    from .. import catalog
+
+    reader = getattr(ctx, "fetch", None)
+    try:
+        checked, stale = catalog.stale_models(timeout=4.0, fetch=reader)
+    except Exception as exc:
+        return "Model names", WARN, "could not be checked just now: " + str(exc)
+    if not checked:
+        return ("Model names", WARN,
+                "could not be checked just now: the provider's own list did not answer. "
+                "Nothing is wrong with the names; they are simply unconfirmed.")
+    if not stale:
+        return ("Model names", OK,
+                "every name suggested for " + " and ".join(checked)
+                + " is still on the provider's own list")
+    said = [provider + " no longer has " + ", ".join(names) for provider, names in stale]
+    return ("Model names", WARN,
+            "retired at the provider: " + "; ".join(said) + ". Choose another with: use")
+
+
 def checks(ctx) -> List[Tuple[str, str, str]]:
     """Every check, in the order it is worth reading."""
     rows = [_python_row(), ("System", OK, platform.platform()), _voice_row(ctx),
@@ -111,6 +139,7 @@ def checks(ctx) -> List[Tuple[str, str, str]]:
     rows.extend(_package_rows())
     rows.append(_folder_row(ctx))
     rows.append(_update_row(ctx))
+    rows.append(_model_names_row(ctx))
     rows.append(("Commands", OK, str(len(registry)) + " loaded"))
     rows.extend(_tool_rows(ctx))
     return rows

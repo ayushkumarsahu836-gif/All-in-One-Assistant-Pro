@@ -57,8 +57,9 @@ def cmd_click(ctx, args):
     target = " ".join(args).strip()
     if not target:
         return fail("What should I click? Say click 4, or click save.")
-    if not ctx.confirm("This clicks " + target + " in the window that has focus right now."):
-        return ok("Cancelled. Nothing was clicked.")
+    if not getattr(ctx, "gate_asked", False):
+        if not ctx.confirm("This clicks " + target + " in the window that has focus right now."):
+            return ok("Cancelled. Nothing was clicked.")
     said = uia.click_number(int(target)) if target.isdigit() else uia.click_name(target)
     if said.lower().startswith(("i could not", "the click could not", "there was no")):
         return fail(said)

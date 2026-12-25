@@ -92,7 +92,7 @@ EXAMPLES = {
     "openai": "YOUR_MODEL",
     "anthropic": "claude-sonnet-4-5",
     "cohere": "command-a-03-2025",
-    "nvidia": "nvidia/llama-3.3-nemotron-super-49b-v1",
+    "nvidia": "nvidia/nemotron-3.5-lightning-30b-a3b",
     "ollama": "llama3.2",
     "openclaw": "openclaw",
     "openclaw-hosted": "openclaw",
@@ -123,7 +123,7 @@ SETUP = {
     ),
     "nvidia": (
         "Set an NVIDIA key with: settings set ai_key YOUR_KEY, then choose a model "
-        "with: settings set ai_model nvidia/llama-3.3-nemotron-super-49b-v1. Keys are "
+        "with: settings set ai_model nvidia/nemotron-3.5-lightning-30b-a3b. Keys are "
         "made at https://build.nvidia.com, and the model runs at NVIDIA."
     ),
     "github": (
@@ -298,11 +298,30 @@ def _anthropic_answer(messages: List[Dict[str, Any]], config, wait: float) -> st
     return answer
 
 
+def _app_notes_block(config) -> str:
+    """The person's notes for the app in front, as prompt text, or "".
+
+    A note is their own words for one app and nothing else. It is added to the
+    question as context, and it can never change the safety rules: the gate does
+    not read it, and the block says so.
+    """
+    try:
+        from . import perapp
+
+        block = perapp.block(config)
+    except Exception:
+        return ""
+    return ("\n\n" + block) if block else ""
+
+
 def ask(question: str, config, timeout: Optional[float] = None) -> str:
     """One question, one answer."""
     question = (question or "").strip()
     if not question:
         raise AIError("there was no question to ask")
+    notes = _app_notes_block(config).strip()
+    if notes:
+        question = notes + "\n\n" + question
     provider = provider_of(config)
     if provider in ("openclaw", "openclaw-hosted"):
         from . import openclo
@@ -392,7 +411,7 @@ def ask_with_tools(question: str, config, runner, timeout: Optional[float] = Non
     except Exception:
         role_line = ""
     messages: List[Dict[str, Any]] = [
-        {"role": "system", "content": role_line + modeltools.SYSTEM},
+        {"role": "system", "content": role_line + modeltools.SYSTEM + _app_notes_block(config)},
         {"role": "user", "content": question},
     ]
     actions = []
