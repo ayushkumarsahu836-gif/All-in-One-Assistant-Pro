@@ -168,6 +168,14 @@ message shown when the package is missing.
   the word INSTALL is asked for every time, that a failing installer's code and
   output are shown, and that nothing in the command goes through a shell. A
   small shell script stands in for a real installer: no real installer is run.
+- Chatterbox, in `tests/test_chatterbox.py`: the two engines are in the list and
+  are never chosen automatically, the language codes (hi, Hindi, hi-IN), the
+  300-character split for the hosted service including a Hindi sentence split on
+  the danda, the missing-package and missing-key messages, a refused key, no
+  network, an answer with no audio, and the memory guard below 3.5 GB. The
+  weights were downloaded (3.21 GB) and the package installed, but no sound was
+  produced: this build machine has 1.9 GB of memory, which the guard now reports
+  instead of being killed while loading.
 - The voice engines that come from other programs, in
   `tests/test_voice_engines.py`: small fake programs on the path stand in for
   `espeak-ng`, `spd-say`, `say` and `piper`, so the tests prove the assistant

@@ -5,6 +5,8 @@ name: Build and test
 #     release, and every other build is kept with the run
 #   * run it by hand from the Actions tab: everything is kept as an artifact
 #
+# Windows is 64-bit only: the 32-bit job was removed in 7.1.
+#
 # What a green run proves: the tests pass on that system and architecture, and
 # that cell's build tool produced a file. It does not prove that the program
 # runs there. Nothing in this workflow starts a built program.
@@ -38,16 +40,6 @@ jobs:
             python: "3.12"
             window: "yes"
             hearing: "yes"
-          - arch: x86
-            python-arch: x86
-            artifact: win-x86
-            # PySide6 has no 32-bit Windows package. PySide2 (Qt5) does, up to
-            # Python 3.10, so the 32-bit build is a window too. The hearing
-            # engine has no 32-bit build, so this one asks the app to fetch it
-            # at first use instead of carrying it.
-            python: "3.10"
-            window: "yes"
-            hearing: "no"
     runs-on: windows-latest
     steps:
       - name: Get the code
@@ -76,15 +68,10 @@ jobs:
         shell: pwsh
         run: python -m pip install --upgrade pyinstaller
 
-      - name: Install the window toolkit, Qt6 on 64-bit and Qt5 on 32-bit
+      - name: Install the window toolkit, Qt6
         if: matrix.window == 'yes'
         shell: pwsh
-        run: |
-          if ("${{ matrix.arch }}" -eq "x86") {
-            python -m pip install --upgrade "pyside2==5.15.2.1"
-          } else {
-            python -m pip install --upgrade pyside6-essentials
-          }
+        run: python -m pip install --upgrade pyside6-essentials
 
       - name: Install the hearing engine, so it travels inside the program
         if: matrix.hearing == 'yes'

@@ -4,7 +4,7 @@ Every option and feature in this app must exist in the app on every
 operating system: Windows, macOS, Linux and Android. Only the
 architecture, the structure and the code differ; what a person can do
 must not. This file is that list, generated from the Windows app at
-version 6.6.24 by `tools/make_parity.py`, so it is never a
+version 7.1 by `tools/make_parity.py`, so it is never a
 description of an older build.
 
 A platform app is at parity when every command below exists there with
@@ -107,7 +107,7 @@ words may be adapted to the platform; the outcomes may not.
 - `report` - Builds a short report about a problem, ready to paste into a GitHub issue.
   Aliases: problem, bug, bugreport.
   Example: `report`.
-- `sendlog` - Puts the log in one file on the Desktop, says the full path, and opens the folder with it selected. Nothing is sent anywhere until you send it.
+- `sendlog` - Puts the log in one file on the Desktop, says the full path, and opens the folder with it selected. Nothing is sent anywhere, ever.
   Aliases: log, send log, sharelog.
   Example: `sendlog`.
 - `shortcuts` - Lists the keyboard shortcuts that work in the prompt, and reads them aloud.

@@ -104,7 +104,9 @@ executable's PE subsystem is 2 (Windows GUI) and no console window opens with
 it. The build job reads that byte out of the file it just made and fails if it
 is 3, so a console build cannot reach a release by accident.
 
-The 32-bit build is a window too, and this is how. PySide6 has no 32-bit
+From 7.1 this is history: Windows is 64-bit only, and the 32-bit job is gone
+from the workflow. The assets from older versions stay where they are. The
+32-bit build was a window too, and this is how it was done. PySide6 has no 32-bit
 Windows package, but PySide2 (Qt5) 5.15.2.1 does, up to Python 3.10. The 32-bit
 job therefore uses Python 3.10 x86 and installs PySide2, and the program imports
 PySide6 first and falls back to PySide2, so the same code and the same settings

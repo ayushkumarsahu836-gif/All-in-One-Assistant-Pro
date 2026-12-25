@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 7.1 - 2026-12-25
 
 ### Added
 
@@ -14,6 +14,12 @@
   choice skips them, because one is large and the other is paid.
 - A memory guard: below 3.5 GB of memory the local engine refuses in words and
   points at the hosted one, instead of being killed by the system while loading.
+
+### Changed
+
+- Windows builds are 64-bit only from this version. The 32-bit job is gone from
+  the build workflow; assets already published for older versions stay where
+  they are.
 
 ### Not tested
 

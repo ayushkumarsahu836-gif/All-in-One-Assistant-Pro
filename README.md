@@ -81,6 +81,10 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
+- **7.1** adds Chatterbox Multilingual as two more voices: one that runs on this
+  computer from about 3.2 GB of weights, in 23 languages including Hindi, and one
+  that reaches the same model at fal.ai with a key. Neither is ever chosen
+  automatically; you pick one. Windows builds are 64-bit only from this version.
 - **6.6.24** makes every command reachable by saying what you want, including a
   sum in words, and lets a gated command be reached when the sentence names it,
   with its own confirmation still in the way.
@@ -548,7 +552,7 @@ Not "any Windows". The real minimums:
 
 | Platform | Minimum | What is built |
 | --- | --- | --- |
-| Windows | Windows 10 version 1809 or newer, or Windows 11; x64 or x86 | the setup wizard on x64 with the window; a single .exe on x64 and x86, both with the window (Qt6 on x64, Qt5 on x86, which is the only Qt with a 32-bit package) |
+| Windows | Windows 10 version 1809 or newer, or Windows 11; x64 | the setup wizard with the window, and a single .exe with the window. 64-bit only from 7.1; the 32-bit build stopped after 6.6.24 and its old files are still on the releases page |
 | Linux | a 64-bit distribution from about 2020 onwards (glibc 2.28 or newer), x64 or arm64 | a single file, and a .deb |
 | macOS | macOS 11 (Big Sur) or newer, Apple silicon or Intel | one file that runs on both kinds of Mac: the release's universal file carries the x86_64 and arm64 architectures, and its arm64 part records macOS 11.0 as the oldest system it runs on |
 
@@ -1900,7 +1904,7 @@ prints the architecture it is running on.
 | Platform | Architecture | What the run produces | Produced by a run so far |
 | --- | --- | --- | --- |
 | Windows | x64 | the setup wizard, and the single .exe | the setup wizard up to 2.1.0; newer builds were still queued |
-| Windows | x86 (32-bit) | the single .exe | not yet |
+| Windows | x86 (32-bit) | the single .exe | **not built from 7.1: Windows is 64-bit only** |
 | Windows | arm64 | nothing | **not built: no generally available runner label** |
 | Linux | x64 | a single file and a `.deb` | the single file, yes. The build machine is Ubuntu 22.04 on purpose: a program built on a newer Ubuntu asks for a newer C library than Debian 12 or Ubuntu 22.04 have and will not start there |
 | Linux | arm64 | a single file and a `.deb` | yes, the single file. The ARM64 runner is only offered as Ubuntu 24.04, so this file asks for a newer C library than Debian 12 or Ubuntu 22.04 have and needs a matching new system |

@@ -140,7 +140,7 @@ downloads it.
    no network at all. If you unplug the network and it still answers, you know
    it is local.
 
-## Voices: no key, ever
+## Voices: keys only where the voice runs elsewhere
 
 Nothing on this page applies to the voice. The voice is always local:
 
@@ -150,8 +150,14 @@ Nothing on this page applies to the voice. The voice is always local:
 - On Linux and macOS it uses what is on the machine: `espeak-ng`, `spd-say`,
   `say`, `flite`, `festival`, `pico2wave`, `mimic3`, or Piper or Kokoro if you
   installed them.
-- None of them is ever given an API key, and none of them needs one. If no voice
-  is available at all, the assistant keeps working in text and says so once.
+- Two voices do run elsewhere and do take a key, and both are opt-in:
+  `qwen-tts` uses Alibaba's service with `qwen_tts_key`, and `chatterbox-api`
+  uses fal.ai with `chatterbox_api_key`, at 0.025 dollars per 1000 characters.
+  Neither is ever chosen automatically. The local `chatterbox` engine needs no
+  key: it downloads about 3.2 GB of weights and runs on the processor, and below
+  3.5 GB of memory it refuses in words and points at `chatterbox-api`.
+- Every other voice is local and is never given a key. If no voice is available
+  at all, the assistant keeps working in text and says so once.
 
 ## If a step does not work
 
