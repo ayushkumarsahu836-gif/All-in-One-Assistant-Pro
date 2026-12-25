@@ -1131,23 +1131,20 @@ if AVAILABLE:
             self.level_label.setText("Microphone level: " + str(int(result.level))
                                      + " out of 100")
             if not result.ok:
-                line = "I did not hear a command."
-                if result.error:
-                    line += " " + result.error
-                self.say(line + " Type it instead, or press Dictate again.")
+                self.show_words(result.describe())
+                self.say(dictation.NOTHING_HEARD)
                 return
             words = result.text.strip()
             self.command.setText(words)
             self.command.setFocus()
             self.command.selectAll()
             self.show_words(result.describe())
-            note = ""
-            if result.unsure:
-                note = " I am not sure of that one, so please check it."
-                self.show_words("I am not sure of that one, so please check it before "
-                                "sending.")
-            self.say("Dictated: " + words + "." + note
-                     + " Press Enter to send it, or correct it first.")
+            # The beep already said the words arrived. One word says where they
+            # are, and the check says whether they read as a command: "corrected"
+            # when they do, and the one thing that is wrong when they do not.
+            # Nothing tells him to press Enter, because he sends when he is ready.
+            self.say(dictation.DICTATED)
+            self.say(dictation.self_check(words))
 
         def install_hearing(self) -> None:
             """Download the hearing engine's model, without a command line."""

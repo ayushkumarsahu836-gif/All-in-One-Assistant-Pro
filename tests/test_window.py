@@ -589,6 +589,53 @@ class SettingsUpdateButtonTests(unittest.TestCase):
 
 
 @needs_window
+class DictationWordsTests(unittest.TestCase):
+    """After a dictation: the beep, "dictated", then "corrected" or the one thing wrong."""
+
+    def heard(self, words, ok=True, unsure=False):
+        from types import SimpleNamespace
+
+        return SimpleNamespace(ok=ok, text=words, level=42, error="",
+                               unsure=unsure, engine="test",
+                               describe=lambda: "I heard, through test: " + words)
+
+    def spoken(self, win, result):
+        said = []
+        with mock.patch.object(win.context.speaker, "say",
+                               side_effect=lambda line: said.append(line)):
+            win.handle_dictated(result)
+        return said
+
+    def test_words_that_read_as_a_command_are_two_words_and_no_instructions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            said = self.spoken(win, self.heard("open notepad"))
+        self.assertEqual(said, ["dictated", "corrected"])
+
+    def test_nothing_heard_is_one_short_sentence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            said = self.spoken(win, self.heard("", ok=False))
+        self.assertEqual(len(said), 1)
+        self.assertIn("did not hear", said[0].lower())
+
+    def test_nothing_says_press_enter_any_more(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            said = self.spoken(win, self.heard("blah blah nonsense zzz"))
+        self.assertEqual(said[0], "dictated")
+        self.assertIn("could not find a command", said[1])
+        for line in said:
+            self.assertNotIn("enter", line.lower())
+
+    def test_the_words_still_reach_the_command_field_ready_to_send(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            self.spoken(win, self.heard("open notepad"))
+            self.assertEqual(win.command.text(), "open notepad")
+
+
+@needs_window
 class QtFallbackTests(unittest.TestCase):
     """The window works through Qt6 or Qt5, whichever this machine has."""
 

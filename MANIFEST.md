@@ -11,7 +11,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
 - MANIFEST.md (224 lines, 14445 bytes): This file list.
 - PRIVACY.md (90 lines, 4216 bytes)
-- README.md (2193 lines, 108469 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
+- README.md (2197 lines, 108762 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
 - ROADMAP.md (119 lines, 6963 bytes)
 - SECURITY.md (45 lines, 1911 bytes)
 - THIRD-PARTY-NOTICES.md (50 lines, 2693 bytes)
@@ -84,7 +84,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - assistant/commands/web.py (89 lines, 2547 bytes): Web search.
 - assistant/config.py (172 lines, 5516 bytes): Settings, their safe defaults, validation, and the JSON file they live in.
 - assistant/context.py (59 lines, 1903 bytes): The object every command receives: settings, voice, notes, timers, input and output.
-- assistant/dictation.py (80 lines, 2747 bytes)
+- assistant/dictation.py (139 lines, 4829 bytes)
 - assistant/documents.py (175 lines, 8357 bytes)
 - assistant/gate.py (270 lines, 11415 bytes): Allow, ask or deny before a command runs: the dangerous commands, and the controls that ask first.
 - assistant/hearing.py (877 lines, 34556 bytes)
@@ -121,7 +121,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - assistant/watchdog.py (103 lines, 3740 bytes)
 - assistant/weather.py (111 lines, 4583 bytes)
 - assistant/whatsnew.py (132 lines, 4652 bytes)
-- assistant/window.py (1634 lines, 78873 bytes)
+- assistant/window.py (1631 lines, 78796 bytes)
 - assistant/winutil.py (388 lines, 15017 bytes): Safe wrappers around Windows: PowerShell, opening files, starting programs, the local address.
 
 ## docs/
@@ -155,7 +155,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/test_cli.py (160 lines, 6218 bytes): Tests for the command loop and the one-command mode.
 - tests/test_commands.py (498 lines, 22686 bytes): Runs every command, and checks every safety gate.
 - tests/test_config.py (141 lines, 5506 bytes): Tests for settings and notes.
-- tests/test_dictation.py (104 lines, 4229 bytes): Tests for one dictation: voice off, microphone heard, microphone closed.
+- tests/test_dictation.py (141 lines, 5896 bytes): Tests for one dictation: voice off, microphone heard, microphone closed.
 - tests/test_docs.py (196 lines, 8597 bytes)
 - tests/test_doctor.py (128 lines, 5443 bytes): Tests for the self-check.
 - tests/test_gate.py (143 lines, 6927 bytes): Tests for the safety gate, through the command loop.
@@ -204,7 +204,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/test_voice_engines.py (250 lines, 10043 bytes)
 - tests/test_voice_stop.py (156 lines, 4819 bytes): Tests that stopping the voice really stops it, including a child process.
 - tests/test_voiceaccess.py (189 lines, 8573 bytes)
-- tests/test_window.py (836 lines, 40136 bytes)
+- tests/test_window.py (883 lines, 42152 bytes)
 - tests/test_windows_run.py (58 lines, 2204 bytes)
 - tests/test_workflow.py (164 lines, 7570 bytes)
 
@@ -221,4 +221,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_manifest.py (145 lines, 8847 bytes): Rebuilds this file.
 - tools/make_parity.py (91 lines, 3763 bytes)
 
-Total: 191 files, 43516 lines.
+Total: 191 files, 43660 lines.

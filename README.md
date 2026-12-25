@@ -693,9 +693,13 @@ is treated as room noise and never counts as speech, so a fan or a door does
 not start a command.
 
 **Dictate** is the way out when a phrase was not understood. It listens once,
-puts the words in the command field, and leaves them there to be checked,
-corrected and sent with Enter; it never runs anything by itself. It is a button
-beside Send, a **Settings** menu item, and Ctrl+Shift+D.
+puts the words in the command field, and leaves them there to be sent; it never
+runs anything by itself. It is a button beside Send, a **Settings** menu item,
+and Ctrl+Shift+D. When the phrase ends you hear a short sound, then the single
+word "dictated". The app then reads the words the way it reads a typed command:
+if they are a command it can run, it says "corrected" and waits for you to send
+them, and if they are not, it says the one thing that is wrong instead. No line
+tells you to press Enter.
 
 Nothing the assistant does not understand is answered with "I cannot do that".
 A phrase it has no command for comes back as what it heard, the nearest
