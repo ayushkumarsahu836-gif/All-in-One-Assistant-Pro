@@ -121,6 +121,12 @@ def cmd_find(ctx, args):
     example='delete "C:\\Users\\Me\\Downloads\\old.txt"',
 )
 def cmd_delete(ctx, args):
+    # On the phone this cannot work at all, so say that first: sending him to
+    # turn on a setting, or to install a package, would be worse than useless.
+    from .. import updates
+
+    if updates.is_android():
+        return fail("Deleting files is not something this phone can do yet. Nothing was changed.")
     if not ctx.config.get("allow_file_delete"):
         return fail(
             "Deleting files is turned off by default, so nothing happened. "
