@@ -9,7 +9,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - CHANGELOG.md (2142 lines, 104930 bytes): What changed in each version.
 - CONTRIBUTING.md (99 lines, 3578 bytes): The rules for changes, and how to add a command.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
-- MANIFEST.md (211 lines, 13477 bytes): This file list.
+- MANIFEST.md (214 lines, 13857 bytes): This file list.
 - PRIVACY.md (90 lines, 4216 bytes)
 - README.md (2147 lines, 106198 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
 - ROADMAP.md (119 lines, 6963 bytes)
@@ -61,7 +61,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - assistant/catalog.py (1063 lines, 58428 bytes)
 - assistant/cli.py (519 lines, 19689 bytes): The prompt, the command loop, the error handling and the one-command mode.
 - assistant/commands/__init__.py (43 lines, 880 bytes): The list of command modules that get loaded.
-- assistant/commands/ai_cmd.py (875 lines, 38864 bytes): The ask and models commands.
+- assistant/commands/ai_cmd.py (877 lines, 38981 bytes): The ask and models commands.
 - assistant/commands/appnote_cmd.py (65 lines, 2703 bytes): The appnote commands: add, list, remove and clear notes for one app.
 - assistant/commands/apps.py (210 lines, 8102 bytes): Opening programs, folders and web addresses.
 - assistant/commands/core.py (664 lines, 28578 bytes): Help, version, settings, the voice switch, exit, and the not-yet notes.
@@ -86,7 +86,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - assistant/documents.py (164 lines, 7574 bytes)
 - assistant/gate.py (270 lines, 11384 bytes): Allow, ask or deny before a command runs: the dangerous commands, and the controls that ask first.
 - assistant/hearing.py (877 lines, 34556 bytes)
-- assistant/interrupt.py (337 lines, 11869 bytes): Escape twice to stop, real input pausing the plan, and one assistant acting at a time.
+- assistant/interrupt.py (362 lines, 13022 bytes): Escape twice to stop, real input pausing the plan, and one assistant acting at a time.
 - assistant/listening.py (108 lines, 4123 bytes)
 - assistant/modeltools.py (212 lines, 8381 bytes)
 - assistant/news.py (61 lines, 2324 bytes)
@@ -160,7 +160,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/test_hearing.py (361 lines, 15856 bytes)
 - tests/test_install.py (178 lines, 7657 bytes)
 - tests/test_instant.py (112 lines, 4647 bytes): Tests for the instant commands that need no model.
-- tests/test_interrupt.py (134 lines, 4974 bytes): Tests for the stop, the pause and the acting lock.
+- tests/test_interrupt.py (168 lines, 6654 bytes): Tests for the stop, the pause and the acting lock.
 - tests/test_macos_intel.py (140 lines, 6586 bytes)
 - tests/test_macos_run.py (168 lines, 7176 bytes)
 - tests/test_menu.py (286 lines, 14318 bytes): Tests for the settings screen and the voice list.
@@ -211,4 +211,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_manifest.py (145 lines, 8847 bytes): Rebuilds this file.
 - tools/make_parity.py (91 lines, 3763 bytes)
 
-Total: 181 files, 40666 lines.
+Total: 181 files, 40730 lines.
