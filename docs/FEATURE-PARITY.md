@@ -11,7 +11,7 @@ A platform app is at parity when every command below exists there with
 the same meaning, and every capability below behaves the same way. The
 words may be adapted to the platform; the outcomes may not.
 
-## Commands (97)
+## Commands (98)
 
 ### ai
 
@@ -92,6 +92,9 @@ words may be adapted to the platform; the outcomes may not.
 - `doctor` - Checks what works on this machine, and what to install.
   Aliases: checkup, selftest.
   Example: `doctor`.
+- `everything [group]` - Lists everything it can do, in groups, with the build each command arrived in.
+  Aliases: inventory, allcommands.
+  Example: `everything programs and windows`.
 - `exit` - Closes the assistant.
   Aliases: quit, bye, band.
 - `feedback` - How to report a problem or ask for something, with the address and the link.

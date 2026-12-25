@@ -172,6 +172,27 @@ def cmd_shortcuts(ctx, args):
 
 
 @registry.command(
+    "everything",
+    "Lists everything it can do, in groups, with the build each command arrived in.",
+    "everything [group]",
+    category="help",
+    aliases=("inventory", "allcommands"),
+    example="everything programs and windows",
+)
+def cmd_everything(ctx, args):
+    from .. import inventory
+
+    asked = " ".join(args).strip()
+    if not asked:
+        return ok(inventory.spoken_summary())
+    title = inventory.find_group(asked)
+    if not title:
+        return fail("I do not have a group called " + asked + ". The groups are: "
+                    + ", ".join(inventory.group_names()) + ".")
+    return ok(inventory.one_group(title))
+
+
+@registry.command(
     "help",
     "Lists every command, or explains one command.",
     "help [command | all]",

@@ -123,6 +123,10 @@ Generated from the code with `python tools/make_command_list.py`.
   Checks what works on this machine, and what to install.
   Also: `checkup`, `selftest`
 
+- `everything [group]`
+  Lists everything it can do, in groups, with the build each command arrived in.
+  Also: `inventory`, `allcommands`
+
 - `exit`
   Closes the assistant.
   Also: `quit`, `bye`, `band`
@@ -406,4 +410,4 @@ Generated from the code with `python tools/make_command_list.py`.
   Says the weather now, for your place or one you name.
   Also: `mausam`, `temperature`
 
-Total: 97 commands.
+Total: 98 commands.
