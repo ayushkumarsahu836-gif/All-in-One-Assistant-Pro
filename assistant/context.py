@@ -31,6 +31,9 @@ class Context:
     last_answer: Optional[Result] = None
     #: The last line that was typed, for the problem report.
     last_line: str = ""
+    #: True when the safety gate has just asked its own question for this
+    #: command, so a command that would ask the same thing stays quiet.
+    gate_asked: bool = False
 
     def emit(self, text: str) -> None:
         """Show and speak something that was not the answer to a command."""

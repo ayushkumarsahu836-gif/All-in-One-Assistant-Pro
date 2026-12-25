@@ -10,6 +10,7 @@ from datetime import datetime
 from typing import Callable, List, Optional, Sequence
 
 from . import roles, shortcuts
+from . import gate
 from . import __version__
 from . import nlu, voiceaccess
 from .commands import load_all
@@ -102,6 +103,18 @@ def dispatch(name: str, args: Sequence[str], context: Context) -> Result:
                     "Type help for the list of commands, or tell me what it should do "
                     "and I will add it.")
         return fail(message)
+    # One place, before anything runs: a typed line, a step of a plan and a
+    # model's tool call all arrive here, so the check cannot be gone around.
+    verdict = gate.check(name, args)
+    context.gate_asked = False
+    if verdict.decision == "deny":
+        return fail("I did not run that: " + verdict.why + ". Nothing was done.")
+    if verdict.decision == "ask":
+        allowed = (context.typed_confirm(verdict.word, verdict.question)
+                   if verdict.word else context.confirm(verdict.question))
+        if not allowed:
+            return fail("Cancelled. Nothing was changed.")
+        context.gate_asked = True
     try:
         result = command.handler(context, list(args))
     except KeyboardInterrupt:

@@ -298,11 +298,30 @@ def _anthropic_answer(messages: List[Dict[str, Any]], config, wait: float) -> st
     return answer
 
 
+def _app_notes_block(config) -> str:
+    """The person's notes for the app in front, as prompt text, or "".
+
+    A note is their own words for one app and nothing else. It is added to the
+    question as context, and it can never change the safety rules: the gate does
+    not read it, and the block says so.
+    """
+    try:
+        from . import perapp
+
+        block = perapp.block(config)
+    except Exception:
+        return ""
+    return ("\n\n" + block) if block else ""
+
+
 def ask(question: str, config, timeout: Optional[float] = None) -> str:
     """One question, one answer."""
     question = (question or "").strip()
     if not question:
         raise AIError("there was no question to ask")
+    notes = _app_notes_block(config).strip()
+    if notes:
+        question = notes + "\n\n" + question
     provider = provider_of(config)
     if provider in ("openclaw", "openclaw-hosted"):
         from . import openclo
@@ -392,7 +411,7 @@ def ask_with_tools(question: str, config, runner, timeout: Optional[float] = Non
     except Exception:
         role_line = ""
     messages: List[Dict[str, Any]] = [
-        {"role": "system", "content": role_line + modeltools.SYSTEM},
+        {"role": "system", "content": role_line + modeltools.SYSTEM + _app_notes_block(config)},
         {"role": "user", "content": question},
     ]
     actions = []

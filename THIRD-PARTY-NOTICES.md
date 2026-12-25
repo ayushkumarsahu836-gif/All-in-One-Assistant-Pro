@@ -1,21 +1,32 @@
 # Third-party notices
 
-This program is MIT licensed. It also carries one module from another project,
-whose licence is kept here and travels inside every build.
+This program is MIT licensed. It also carries code from another project, whose
+licence is kept here and travels inside every build.
 
 ## Freefall
 
 - Project: https://github.com/walidboulanouar/freefall
 - Licence: MIT
 - Copyright (c) 2026 Freefall contributors
-- Used here: `assistant/thirdparty/freefall_redact.py`, which is Freefall's
-  `src/freefall/redact.py`, kept as it is. It removes keys, tokens and passwords
-  from text, so a provider's error message can be shown without carrying a
-  credential with it.
-- Not used here: Freefall's accessibility-tree engine, its safety gate and its
-  task recorder. This program drives the screen through Windows UI Automation,
-  and its own plan runner is written here. The shape of that runner follows
-  Freefall's design and is credited in the README.
+- Copied as it is: `assistant/thirdparty/freefall_redact.py`, which is
+  Freefall's `src/freefall/redact.py`, kept as it is (commit 88520b21). It
+  removes keys, tokens and passwords from text, so a provider's error message
+  can be shown without carrying a credential with it.
+- Written here after reading Freefall's (commit 3e3ff81): `assistant/gate.py`,
+  which refuses dangerous commands and asks before a click on Delete, Send, Pay
+  or Sign in (from Freefall's `safety/gate.py`); `assistant/interrupt.py`,
+  which stops on Escape twice, pauses on real input and keeps one assistant
+  acting at a time (from `safety/killswitch.py`, `act/interrupt.py` and
+  `safety/acting.py`); `assistant/perapp.py`, notes for one app only (from
+  `app_notes.py`); and the instant phrases in `assistant/voiceaccess.py` (from
+  `instant.py`). The rules and the word lists are Freefall's; the code is this
+  program's, written for its own commands.
+- Not used here: Freefall's accessibility-tree engine, its planner loop, its
+  task recorder, its Live mode and its pointer lane. This program drives the
+  screen through Windows UI Automation, and its own plan runner is written here.
+  The shape of that runner follows Freefall's design and is credited in the
+  README.
+- The full list, file by file, is in `third_party/freefall/NOTICE.md`.
 
 ### MIT licence
 

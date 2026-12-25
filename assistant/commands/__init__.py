@@ -11,6 +11,7 @@ from typing import List
 MODULES = (
     "core",
     "apps",
+    "appnote_cmd",
     "web",
     "system",
     "timers_cmd",

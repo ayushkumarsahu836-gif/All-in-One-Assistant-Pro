@@ -1,7 +1,7 @@
 """Speaking typed text, and typing into other windows."""
 from __future__ import annotations
 
-from .. import winutil
+from .. import gate, winutil
 from ..registry import registry
 from ..result import fail, ok
 
@@ -42,7 +42,16 @@ def cmd_type(ctx, args):
         return fail("What should I type?")
     if not winutil.have_module("pyautogui"):
         return fail("Typing needs the pyautogui package. Install it with: pip install pyautogui")
-    if not ctx.confirm("This types into whichever window has focus right now. Switch to the right window first."):
+    if gate.has_line_break(text):
+        # A line break presses Return in the middle of the text, which in a message
+        # or an email sends it. A yes is too easy to give by reflex for that.
+        if not ctx.typed_confirm(
+                "SEND",
+                "This text has a line break in it, so the Return key is pressed part way "
+                "through: in a message or an email that sends it. It types into whichever "
+                "window has focus right now, so switch to the right window first."):
+            return ok("Cancelled. Nothing was typed.")
+    elif not ctx.confirm("This types into whichever window has focus right now. Switch to the right window first."):
         return ok("Cancelled. Nothing was typed.")
     try:
         import pyautogui  # type: ignore
