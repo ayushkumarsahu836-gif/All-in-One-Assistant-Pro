@@ -612,6 +612,14 @@ class DictationWordsTests(unittest.TestCase):
             said = self.spoken(win, self.heard("open notepad"))
         self.assertEqual(said, ["dictated", "corrected"])
 
+    def test_a_doubtful_dictation_says_so_instead_of_corrected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            said = self.spoken(win, self.heard("delete every note", unsure=True))
+        self.assertEqual(said, ["dictated", "I am not sure I heard that right."])
+        for line in said:
+            self.assertNotRegex(line, r"\d")
+
     def test_nothing_heard_is_one_short_sentence(self):
         with tempfile.TemporaryDirectory() as tmp:
             app, context, win = build(tmp)

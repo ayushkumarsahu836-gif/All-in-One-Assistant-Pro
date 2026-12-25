@@ -36,6 +36,24 @@ NOT_A_COMMAND = "I could not find a command in that. Say it again, or correct it
 #: What is said when nothing was heard at all.
 NOTHING_HEARD = "I did not hear anything. Try again, or type it."
 
+#: What is said when the words came through but the engine was not sure of them.
+#: Doubt is said in words, not as a number: a person listening cannot act on
+#: "sureness 20 out of 100", and he asked to be told before sending.
+NOT_SURE = "I am not sure I heard that right."
+
+
+def pane_line(text: str, unsure: bool = False) -> str:
+    """What the answers pane says about one dictation.
+
+    The words, and doubt in words. No engine name and no sureness figure: the
+    number was never anything he could act on, and it read as a good result when
+    it was a bad one.
+    """
+    line = "Dictated: " + (text or "").strip() + "."
+    if unsure:
+        line += " " + NOT_SURE
+    return line
+
 
 def reads_as_a_command(text: str) -> bool:
     """Whether the words read as something the app can do.
@@ -67,13 +85,19 @@ def reads_as_a_command(text: str) -> bool:
         return False
 
 
-def self_check(text: str, reads: Optional[Callable[[str], bool]] = None) -> str:
+def self_check(text: str, unsure: bool = False,
+               reads: Optional[Callable[[str], bool]] = None) -> str:
     """The one word, or the one thing that is wrong, after a dictation.
 
     "corrected" when the words already read as a command, which is the usual
-    case and must not ask him to fix anything. Only a transcript that reads as
-    nothing gets the sentence that asks him to fix it.
+    case and must not ask him to fix anything. A doubtful transcript is the
+    exception: it is flagged in one short sentence even when it parses, because
+    a misheard command that happens to read as a command is exactly the one he
+    asked to be warned about. Only a transcript that reads as nothing gets the
+    sentence that asks him to fix it.
     """
+    if unsure:
+        return NOT_SURE
     check = reads or reads_as_a_command
     try:
         good = bool(check(text))
