@@ -81,6 +81,10 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
+- 7.5: live listening behind a switch in Settings - the microphone waits for
+  the name, opens for one sentence, acts and closes again - plus five new
+  commands: `front`, `readwindow`, `screenshot`, `clipboard` and `typein`.
+
 - 7.4: weather answers for your own place and says which place it used, with
   `place` to set it; after a dictation you hear "dictated" and then "corrected"
   or one short sentence, never a paragraph; window commands to close, switch,

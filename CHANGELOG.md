@@ -1,5 +1,35 @@
 # Changelog
 
+## 7.5 - 2026-12-25
+
+### Added
+
+- `front` says which window has focus.
+- `readwindow` reads the title and the controls of the window in front, through
+  the Windows accessibility layer.
+- `screenshot` and `screenshot window` save a picture into Pictures, in a folder
+  called Assistant screenshots, and say the full path out loud.
+- `clipboard` reads what was last copied.
+- `typein` types the words and presses Enter, behind the same typed confirmation
+  as any other typing.
+- Live listening, off until it is turned on in Settings. The microphone waits for
+  the name, opens for exactly one sentence, acts on it and closes again. The name
+  alone makes no sound, and nothing follows it, the door shuts in silence after
+  ten seconds. After the name the sentence is read exactly as a typed line: a
+  command runs, and anything else is answered by the model.
+
+### Not tested
+
+- The wake word is heard by the machine's own recogniser, which is the least
+  predictable part: it may need the name said twice, or a slightly different
+  name, and one round of his voice is needed before it can be called done.
+- Everything Windows-only in this build is unproven here: the accessibility
+  layer, the screenshot folder, the clipboard, the Windows key and the media
+  keys. They have been reasoned about, not run.
+- While live listening is on, the microphone is in use: the Dictate button and
+  any other program that wants the microphone will not get it until the mode is
+  turned off.
+
 ## 7.4 - 2026-12-25
 
 ### Added
