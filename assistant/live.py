@@ -14,11 +14,14 @@ at all. He must not be able to tell from the app whether a television was on.
 
 Two things make that a guarantee rather than a hope.
 
-First, the mode acts only on a sentence that begins with its name, "assistant",
-or the name he has given it, or "computer". Without that, reading the room as
-commands is not safe: "the door is open" reads as the command open door, and
-"shut the window" reads as close the window. A room sentence would act. With the
-name in front, a phrase that is not addressed to the app never reaches anything.
+First, the name is the door, and it is said on its own. The mode waits for its
+name, "assistant", or the name he has given it, or "computer"; a sentence that
+is not the name leaves no trace at all. Saying the name opens one window for
+exactly the next sentence, and the mode closes again after it. Without that,
+reading the room as commands is not safe: "the door is open" reads as the
+command open door, and "shut the window" reads as close the window. He said not
+to put the name in front of every command, and this is the way to keep the room
+invisible without doing that: the name once, then the command.
 
 Second, the decision is in one place, `classify`, with one caller,
 `LiveListener.handle_text`. Only a phrase that is addressed to the app and reads
@@ -118,7 +121,8 @@ class EndOfPhrase:
 
 #: The words a sentence can start with to be for the app. The name he gave the
 #: assistant is added to these, so "hey <name>" works as well as "assistant".
-WAKE_WORDS = ("assistant", "computer", "hey assistant", "ok assistant", "hey computer")
+WAKE_WORDS = ("assistant", "computer", "hey assistant", "ok assistant",
+              "hey computer", "ok computer")
 
 
 def wake_words(name: str = "") -> tuple:
@@ -130,39 +134,38 @@ def wake_words(name: str = "") -> tuple:
     return tuple(dict.fromkeys(found))
 
 
-def strip_wake(text: str, name: str = "") -> str:
-    """The sentence without the name in front, or "" when it was not addressed to the app."""
-    said = " ".join((text or "").split())
-    lowered = said.lower()
-    for opening in sorted(wake_words(name), key=len, reverse=True):
-        if lowered == opening:
-            return ""
-        if lowered.startswith(opening + " ") or lowered.startswith(opening + ","):
-            rest = said[len(opening):].lstrip(" ,")
-            return " ".join(rest.split())
-    return ""
+def is_wake(text: str, name: str = "") -> bool:
+    """Whether the whole phrase is the name and nothing else."""
+    said = " ".join((text or "").split()).strip(" .,!?").lower()
+    return bool(said) and said in wake_words(name)
 
 
 def classify(text: str, name: str = "",
              reads: Optional[Callable[[str], bool]] = None) -> str:
-    """Whether a phrase is for the app: "act" or "ignore".
+    """What one sentence is: "act" for a command, "ask" for anything else, "ignore" for the room.
 
-    Addressed to the app first, then read as a command. "ignore" means nothing
-    at all happens, which is what keeps the room invisible: a sentence that is
-    not addressed to the app is dropped before it is read as anything.
+    After the name, a sentence is his, so it is treated exactly as a typed line
+    would be: a command is run, and anything else is answered by the model,
+    which is what he said he wants ("the rest the assistant can just do").
+    Before the name, nothing is anything: that is what keeps the room invisible.
     """
-    rest = strip_wake(text, name)
-    if not rest:
+    said = " ".join((text or "").split())
+    if not said or is_wake(said, name):
         return "ignore"
     check = reads or dictation.reads_as_a_command
     try:
-        return "act" if check(rest) else "ignore"
+        return "act" if check(said) else "ask"
     except Exception:
-        return "ignore"
+        return "ask"
 
 
 class LiveListener:
-    """The mode itself: on, listening, a whole sentence heard, acting, back to listening.
+    """The mode itself: off, waiting for its name, awake for one sentence, acting.
+
+    The microphone is never listening for a command until the name has been
+    said. In "waiting" the only thing that matters is the name; everything else
+    is dropped without a sound. Saying the name moves to "awake", which is one
+    sentence wide and closes by itself after `awake_seconds` of nothing.
 
     It owns no microphone and no speaker. `tick` is fed a level and answers
     whether a phrase has just finished, so the caller can go and recognise it;
@@ -172,10 +175,13 @@ class LiveListener:
 
     def __init__(self, gate: Gate = DEFAULT_GATE, name: str = "",
                  reads: Optional[Callable[[str], bool]] = None,
-                 clock: Callable[[], float] = time.monotonic) -> None:
+                 clock: Callable[[], float] = time.monotonic,
+                 awake_seconds: float = 10.0) -> None:
         self.gate = gate
         self.name = name
         self.clock = clock
+        self.awake_seconds = awake_seconds
+        self.awake_since = 0.0
         self.levels = LevelGate(gate)
         self.phrase = EndOfPhrase(gate)
         self.reads = reads
@@ -185,12 +191,13 @@ class LiveListener:
 
     @property
     def state(self) -> str:
-        """off, listening, or acting."""
+        """off, waiting for its name, awake for one sentence, or acting."""
         return self._state
 
     def start(self) -> str:
-        self._state = "listening"
+        self._state = "waiting"
         self._acting = False
+        self.awake_since = 0.0
         self.levels = LevelGate(self.gate)
         self.phrase.reset()
         return self._state
@@ -203,9 +210,12 @@ class LiveListener:
 
     def tick(self, level: int, now: Optional[float] = None) -> str:
         """One level sample: "listen" when a whole phrase has just finished, else ""."""
-        if self._state != "listening":
+        if self._state not in ("waiting", "awake"):
             return ""
         moment = self.clock() if now is None else now
+        if self._state == "awake" and moment - self.awake_since >= self.awake_seconds:
+            # He said the name and then said nothing: back to waiting, in silence.
+            self._waiting()
         speaking = self.levels.feed(level)
         verdict = self.phrase.feed(speaking, moment)
         if verdict == "ended":
@@ -213,26 +223,52 @@ class LiveListener:
             return "listen"
         return ""
 
+    def _waiting(self) -> None:
+        self._state = "waiting"
+        self.awake_since = 0.0
+        self.levels = LevelGate(self.gate)
+        self.phrase.reset()
+
     def finished_acting(self) -> None:
-        """The phrase was dealt with: go back to listening for the next one."""
-        if self._state == "acting":
-            self._state = "listening"
-            self.levels = LevelGate(self.gate)
-            self.phrase.reset()
+        """The work is done: close the door and wait for the name again."""
+        if self._state in ("acting", "awake"):
+            self._waiting()
 
     def handle_text(self, text: str) -> str:
-        """What to do with a phrase: "act" or "ignore", and ignore means silence.
+        """What one sentence is: "wake", "act", "ask", or "ignore" for the room.
 
-        The phrase handed to the command is the sentence with the name taken off,
-        so "assistant open notepad" runs open notepad and not a sentence starting
-        with the name.
+        "wake" means the name was said: it opens the next sentence and makes no
+        sound of its own. "ignore" means the room, and it leaves no trace. "act"
+        is a command, "ask" is anything else he said after the name, which the
+        caller answers the way it answers a typed line.
         """
-        self.last_words = strip_wake(text, self.name)
-        verdict = classify(text, name=self.name, reads=self.reads)
-        if verdict == "ignore":
+        said = " ".join((text or "").split())
+        if self._state == "waiting":
+            if is_wake(said, self.name):
+                self._state = "awake"
+                self.awake_since = self.clock()
+                self.levels = LevelGate(self.gate)
+                self.phrase.reset()
+                self.last_words = ""
+                return "wake"
+            # Nothing is said, written or beeped about the room. This line is the
+            # guarantee, and a test holds it.
             self.last_words = ""
-            # Nothing is said, written or beeped about a phrase that is not for
-            # the app. This line is the guarantee, and a test holds it.
-            self.finished_acting()
             return "ignore"
-        return "act"
+        if self._state in ("awake", "acting"):
+            # "awake" is a sentence he has started, "acting" is the sentence that
+            # just finished. Either way the words are his, so they are read.
+            if is_wake(said, self.name):
+                # The name, heard as the sentence that just ended or again while
+                # the window is open: it opens the window and keeps it open.
+                self._state = "awake"
+                self.awake_since = self.clock()
+                self.levels = LevelGate(self.gate)
+                self.phrase.reset()
+                return "wake"
+            verdict = classify(said, name=self.name, reads=self.reads)
+            self.last_words = said
+            return verdict
+        # Off: nothing is taken from the room.
+        self.last_words = ""
+        return "ignore"

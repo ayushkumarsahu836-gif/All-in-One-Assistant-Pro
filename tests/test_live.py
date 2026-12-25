@@ -72,9 +72,9 @@ class StateTests(unittest.TestCase):
         self.assertEqual(listener.state, "off")
         self.assertEqual(listener.tick(80), "")
 
-    def test_on_listening_a_phrase_and_acting(self):
+    def test_waiting_for_the_name_then_one_sentence_then_acting(self):
         listener = self.make()
-        self.assertEqual(listener.start(), "listening")
+        self.assertEqual(listener.start(), "waiting")
         now = 0.0
         for level in (40, 50, 45):
             now += 0.2
@@ -82,9 +82,11 @@ class StateTests(unittest.TestCase):
         now += 2.0
         self.assertEqual(listener.tick(0, now), "listen", "the whole sentence is over")
         self.assertEqual(listener.state, "acting")
-        self.assertEqual(listener.handle_text("assistant open notepad"), "act")
+        self.assertEqual(listener.handle_text("assistant"), "wake")
+        self.assertEqual(listener.state, "awake")
+        self.assertEqual(listener.handle_text("open notepad"), "act")
         listener.finished_acting()
-        self.assertEqual(listener.state, "listening")
+        self.assertEqual(listener.state, "waiting")
 
     def test_while_acting_it_does_not_start_another_phrase(self):
         listener = self.make()
@@ -124,6 +126,7 @@ class TheRoomStaysInvisibleTests(unittest.TestCase):
     def test_none_of_it_reaches_anything_that_speaks_or_writes(self):
         said, wrote = [], []
         listener = live.LiveListener()
+        listener.start()
         for phrase in self.ROOM:
             verdict = listener.handle_text(phrase)
             if verdict == "act":
@@ -132,51 +135,80 @@ class TheRoomStaysInvisibleTests(unittest.TestCase):
         self.assertEqual(said, [], "the room must not make the app speak")
         self.assertEqual(wrote, [], "the room must not reach the answers pane")
 
-    def test_a_command_addressed_to_the_app_acts(self):
+    def test_after_the_name_a_command_acts_and_anything_else_is_answered(self):
+        # "The commands are the computer-related things; the rest the assistant
+        # can just do." A sentence that is not a command goes to the model, the
+        # same as a typed line that no command matched.
         listener = live.LiveListener()
-        for phrase in ("assistant open notepad", "hey assistant what is the weather",
-                       "computer place Baripada", "assistant, set a timer for ten minutes"):
-            self.assertEqual(listener.handle_text(phrase), "act", phrase)
+        listener.start()
+        listener.handle_text("assistant")
+        self.assertEqual(listener.handle_text("open notepad"), "act")
+        listener.finished_acting()
+        listener.handle_text("assistant")
+        self.assertEqual(listener.handle_text("what is the weather"), "act")
+        listener.finished_acting()
+        listener.handle_text("assistant")
+        self.assertEqual(listener.handle_text("write me a poem about the sea"), "ask")
 
-    def test_a_command_without_the_name_is_left_alone(self):
+    def test_before_the_name_it_does_nothing_at_all(self):
         listener = live.LiveListener()
+        self.assertEqual(listener.handle_text("assistant"), "ignore", "it is off")
+        listener.start()
+        self.assertEqual(listener.handle_text("open notepad"), "ignore")
+
+    def test_the_name_on_its_own_makes_no_sound(self):
+        listener = live.LiveListener()
+        listener.start()
+        self.assertEqual(listener.handle_text("assistant"), "wake")
+        self.assertEqual(listener.state, "awake")
+        self.assertEqual(listener.last_words, "")
+
+    def test_a_command_without_the_name_is_the_room(self):
+        listener = live.LiveListener()
+        listener.start()
         for phrase in ("open notepad", "what is the weather", "place Baripada"):
             self.assertEqual(listener.handle_text(phrase), "ignore", phrase)
 
-    def test_the_name_in_front_is_taken_off_before_the_command_runs(self):
-        listener = live.LiveListener()
-        listener.handle_text("assistant open notepad")
-        self.assertEqual(listener.last_words, "open notepad")
-
     def test_the_name_he_gave_it_works_too(self):
         listener = live.LiveListener(name="jarvis")
-        self.assertEqual(listener.handle_text("jarvis open notepad"), "act")
+        listener.start()
+        self.assertEqual(listener.handle_text("jarvis"), "wake")
+        self.assertEqual(listener.handle_text("open notepad"), "act")
+
+    def test_the_window_closes_by_itself_when_he_says_nothing(self):
+        listener = live.LiveListener(clock=lambda: 100.0, awake_seconds=10.0)
+        listener.start()
+        listener.handle_text("assistant")
+        self.assertEqual(listener.state, "awake")
+        listener.tick(0, 111.0)
+        self.assertEqual(listener.state, "waiting", "the name was not followed by anything")
 
     def test_a_phrase_it_cannot_read_at_all_is_ignored_not_refused(self):
         def broken(_text):
             raise RuntimeError("the registry went wrong")
 
         listener = live.LiveListener(reads=broken)
-        self.assertEqual(listener.handle_text("assistant open notepad"), "ignore")
+        listener.start()
+        listener.handle_text("assistant")
+        self.assertEqual(listener.handle_text("open notepad"), "ask",
+                         "a sentence it cannot read is still his, so it is answered")
 
 
 class WakeWordTests(unittest.TestCase):
-    def test_the_name_in_front_is_taken_off(self):
-        self.assertEqual(live.strip_wake("assistant open notepad"), "open notepad")
-        self.assertEqual(live.strip_wake("Assistant, open notepad"), "open notepad")
-        self.assertEqual(live.strip_wake("hey assistant open notepad"), "open notepad")
+    def test_the_name_on_its_own_is_the_wake(self):
+        for phrase in ("assistant", "Assistant.", "computer", "hey assistant", "ok computer"):
+            self.assertTrue(live.is_wake(phrase), phrase)
 
-    def test_the_name_alone_is_not_a_command(self):
-        self.assertEqual(live.strip_wake("assistant"), "")
-        self.assertEqual(live.strip_wake("hey assistant"), "")
+    def test_a_sentence_that_starts_with_the_name_is_not_the_wake(self):
+        # The name is the door, not a prefix: "assistant open notepad" said in
+        # one breath is not how he wants to speak, and it is not the wake either.
+        self.assertFalse(live.is_wake("assistant open notepad"))
+        self.assertFalse(live.is_wake("computer what is the weather"))
 
-    def test_the_name_has_to_be_in_front(self):
-        self.assertEqual(live.strip_wake("open notepad assistant"), "")
-        self.assertEqual(live.strip_wake("i told the assistant to open notepad"), "")
-
-    def test_his_own_name_for_it_is_added(self):
-        self.assertEqual(live.strip_wake("nova open notepad", name="nova"), "open notepad")
-        self.assertEqual(live.strip_wake("hey nova open notepad", name="nova"), "open notepad")
+    def test_his_own_name_for_it_is_a_wake(self):
+        self.assertTrue(live.is_wake("nova", name="nova"))
+        self.assertTrue(live.is_wake("hey nova", name="nova"))
+        self.assertFalse(live.is_wake("nova open notepad", name="nova"))
 
 
 if __name__ == "__main__":
