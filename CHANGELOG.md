@@ -1,5 +1,27 @@
 # Changelog
 
+## 7.2 - 2026-12-25
+
+### Added
+
+- The Chatterbox API voice now speaks on Android. Choose it in Settings under
+  "The voice", put a fal.ai key in the field beside it, and an answer is sent
+  to be spoken and played through the phone, cut into pieces the service
+  accepts at sentence ends. The phone's own voice stays the default, and the
+  setting says what a long answer costs before anything is spent.
+- The 23 languages Chatterbox speaks are a labelled list in the same place.
+- While the hosted voice is speaking, the answer is not read out by the screen
+  reader as well, so it is heard once.
+
+### Changed
+
+- On the phone, the four commands that ask before they act - shut down,
+  restart, lock and delete - now refuse in plain words instead of naming
+  Windows or asking for a package that cannot be installed on a phone.
+- An Android build no longer fails when the version has two parts, so 7.2
+  builds and gets version code 70200, above 7.1's 70100.
+
+
 ## 7.1 - 2026-12-25
 
 ### Added

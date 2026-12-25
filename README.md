@@ -81,6 +81,10 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
+- 7.2: the Chatterbox API voice speaks on Android, chosen in Settings with a
+  fal.ai key, and the phone's four commands that ask before they act refuse in
+  plain words instead of naming Windows.
+
 - **7.1** adds Chatterbox Multilingual as two more voices: one that runs on this
   computer from about 3.2 GB of weights, in 23 languages including Hindi, and one
   that reaches the same model at fal.ai with a key. Neither is ever chosen
