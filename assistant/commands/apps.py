@@ -13,6 +13,13 @@ KNOWN_APPS = {
     "calculator": ("calc.exe", "Calculator"),
     "explorer": ("explorer.exe", "File Explorer"),
     "files": ("explorer.exe", "File Explorer"),
+    # The names people actually say. "open file explorer" reached the program
+    # command with the words "file explorer", which were not on this list, and
+    # then the program could not be found by that name - which is what he saw.
+    "file explorer": ("explorer.exe", "File Explorer"),
+    "windows explorer": ("explorer.exe", "File Explorer"),
+    "file manager": ("explorer.exe", "File Explorer"),
+    "my files": ("explorer.exe", "File Explorer"),
     "word": ("winword", "Microsoft Word"),
     "excel": ("excel", "Microsoft Excel"),
     "powerpoint": ("powerpnt", "Microsoft PowerPoint"),
@@ -33,6 +40,17 @@ KNOWN_APPS = {
 }
 
 
+#: The names that mean a program already on the list. "open file explorer"
+#: reaches the program command with those two words, so they have to land on
+#: the same entry as "explorer" rather than looking for a folder of that name.
+PROGRAM_ALIASES = {
+    "file explorer": "explorer",
+    "windows explorer": "explorer",
+    "file manager": "explorer",
+    "my files": "explorer",
+}
+
+
 def open_app(name: str):
     """Start a program by name. Returns (worked, message).
 
@@ -43,6 +61,7 @@ def open_app(name: str):
     for too, because the list can only ever be a guess about what people have.
     """
     key = " ".join((name or "").split()).strip().lower()
+    key = PROGRAM_ALIASES.get(key, key)
     if not key:
         return False, "Which program?"
     if not winutil.is_windows():
@@ -146,7 +165,7 @@ def _program_in(words: str) -> str:
     text = " ".join((words or "").lower().split())
     for candidate in (text, text.replace("file ", ""), text.split()[-1] if text else ""):
         if candidate in KNOWN_APPS:
-            return candidate
+            return PROGRAM_ALIASES.get(candidate, candidate)
     return ""
 
 

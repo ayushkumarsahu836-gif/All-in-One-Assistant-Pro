@@ -92,7 +92,7 @@ EXAMPLES = {
     "openai": "YOUR_MODEL",
     "anthropic": "claude-sonnet-4-5",
     "cohere": "command-a-03-2025",
-    "nvidia": "nvidia/llama-3.3-nemotron-super-49b-v1",
+    "nvidia": "nvidia/nemotron-3.5-lightning-30b-a3b",
     "ollama": "llama3.2",
     "openclaw": "openclaw",
     "openclaw-hosted": "openclaw",
@@ -123,7 +123,7 @@ SETUP = {
     ),
     "nvidia": (
         "Set an NVIDIA key with: settings set ai_key YOUR_KEY, then choose a model "
-        "with: settings set ai_model nvidia/llama-3.3-nemotron-super-49b-v1. Keys are "
+        "with: settings set ai_model nvidia/nemotron-3.5-lightning-30b-a3b. Keys are "
         "made at https://build.nvidia.com, and the model runs at NVIDIA."
     ),
     "github": (
