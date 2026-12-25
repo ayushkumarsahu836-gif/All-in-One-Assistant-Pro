@@ -4,14 +4,14 @@ Every option and feature in this app must exist in the app on every
 operating system: Windows, macOS, Linux and Android. Only the
 architecture, the structure and the code differ; what a person can do
 must not. This file is that list, generated from the Windows app at
-version 7.3 by `tools/make_parity.py`, so it is never a
+version 7.4 by `tools/make_parity.py`, so it is never a
 description of an older build.
 
 A platform app is at parity when every command below exists there with
 the same meaning, and every capability below behaves the same way. The
 words may be adapted to the platform; the outcomes may not.
 
-## Commands (92)
+## Commands (98)
 
 ### ai
 
@@ -92,6 +92,9 @@ words may be adapted to the platform; the outcomes may not.
 - `doctor` - Checks what works on this machine, and what to install.
   Aliases: checkup, selftest.
   Example: `doctor`.
+- `everything [group]` - Lists everything it can do, in groups, with the build each command arrived in.
+  Aliases: inventory, allcommands.
+  Example: `everything programs and windows`.
 - `exit` - Closes the assistant.
   Aliases: quit, bye, band.
 - `feedback` - How to report a problem or ask for something, with the address and the link.
@@ -229,14 +232,20 @@ words may be adapted to the platform; the outcomes may not.
 - `hearing [install | status]` - Says whether the hearing engine is installed, or installs its model.
   Aliases: installhearing.
   Example: `hearing install`.
+- `keyboard <show | hide>` - Shows or hides the on-screen keyboard, for typing with the pointer.
+  Aliases: osk.
+  Example: `keyboard show`.
 - `listen` - Listens for spoken commands until you stop it. Nothing listens unless you type this.
   Aliases: listening, microphone.
+- `media <play | pause | next | previous | stop>` - Plays, pauses or skips what is playing, with the media keys.
+  Aliases: playback.
+  Example: `media next`.
 - `mic` - Says whether spoken commands can work here, and how to start them.
   Aliases: voiceinput.
 - `numbers [hide]` - Numbers everything on screen, so anything can be chosen by saying its number.
   Aliases: shownumbers, shownumbershere.
   Example: `numbers`.
-- `press <keys>` - Presses keys in the window that has focus, for example press control s.
+- `press <keys> [times]` - Presses keys in the window that has focus, for example press control s.
   Aliases: hotkey.
   Example: `press control s`.
 - `rightclick <number or name>` - Right clicks a control by its number or name, which opens its menu.
@@ -247,19 +256,28 @@ words may be adapted to the platform; the outcomes may not.
 - `switchto <window name>` - Brings the window with that name to the front.
   Aliases: switch, activate, focus.
   Example: `switchto notepad`.
+- `tripleclick <number or name>` - Triple clicks a control by its number or name, which selects a whole line or paragraph.
+  Aliases: threeclick.
+  Example: `tripleclick 4`.
 - `type <text>` - Types text into the window that has focus. Off by default.
   Aliases: typeinto.
 - `voiceaccess` - Lists the Voice Access words this assistant understands.
   Aliases: vacommands.
+- `window <minimise | maximise | restore | snap left | snap right | task view | show desktop | switch>` - Minimises, maximises, restores, snaps, switches or shows the desktop.
+  Aliases: windowaction.
+  Example: `window snap left`.
 ### web
 
 - `news` - Reads a few headlines, when you have turned news on.
   Aliases: headlines, samachar.
   Example: `news`.
+- `place [place name]` - Says the place the weather uses for you, or sets it.
+  Aliases: myplace.
+  Example: `place Baripada`.
 - `search <words>` - Searches the web in your browser.
   Aliases: google, dhundo.
   Example: `search weather in Bhubaneswar`.
-- `weather [city]` - Says the weather now, here or in a city you name.
+- `weather [city]` - Says the weather now, for your place or one you name.
   Aliases: mausam, temperature.
   Example: `weather Bhubaneswar`.
 

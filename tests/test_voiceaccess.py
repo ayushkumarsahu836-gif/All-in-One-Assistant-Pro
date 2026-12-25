@@ -40,8 +40,36 @@ class PhraseTests(unittest.TestCase):
         self.check("undo", "press", "control z")
         self.check("delete that", "press", "delete")
         self.check("press enter", "press", "enter")
-        self.check("show desktop", "press", "win d")
-        self.check("task view", "press", "win tab")
+        # The desktop and the task view need the real Windows key, which
+        # SendKeys cannot send, so they go through the window command.
+        self.check("show desktop", "window", "show desktop")
+        self.check("task view", "window", "task view")
+
+    def test_the_window_verbs(self):
+        self.check("minimise the window", "window", "minimise")
+        self.check("maximise", "window", "maximise")
+        self.check("restore the window", "window", "restore")
+        self.check("snap window left", "window", "snap left")
+        self.check("snap the window to the right", "window", "snap right")
+        self.check("move the window left", "window", "snap left")
+        self.check("switch window", "window", "switch")
+
+    def test_the_triple_click_and_the_media_keys(self):
+        self.check("triple click 4", "tripleclick", "4")
+        self.check("triple click save", "tripleclick", "save")
+        self.check("next track", "media", "next track")
+        self.check("pause music", "media", "pause")
+        self.check("media next", "media", "next track")
+
+    def test_selecting_and_deleting_by_word_and_line(self):
+        self.check("select previous word", "press", "control shift left")
+        self.check("select next line", "press", "control shift down")
+        self.check("delete previous word", "press", "control backspace")
+        self.check("go to the end of the document", "press", "control end")
+
+    def test_a_key_pressed_a_number_of_times(self):
+        self.check("press tab three times", "press", "tab", "3", "times")
+        self.check("press down 5 times", "press", "down", "5", "times")
 
     def test_scrolling(self):
         self.check("scroll up", "scroll", "up", "3")

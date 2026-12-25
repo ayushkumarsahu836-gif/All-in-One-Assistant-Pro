@@ -262,6 +262,14 @@ def _weather(match: re.Match, line: str, original: str = "") -> Optional[Mapping
     return Mapping("weather", (), line)
 
 
+def _place(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
+    """The place he is in, said once, so the weather stops guessing it."""
+    named = trim_polite(match.group(1) or "") if match.groups() else ""
+    if named:
+        return Mapping("place", tuple(named.split()), line)
+    return Mapping("place", (), line)
+
+
 def _close_window(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
     name = trim_polite(match.group(1) or "")
     name = re.sub(r"\s+(?:window|app|program)$", "", name).strip()
@@ -336,6 +344,30 @@ def _type_out(match: re.Match, line: str, original: str = "") -> Optional[Mappin
             words = group.strip()
             break
     return Mapping("type", tuple(words.split()), line, explicit=True)
+
+
+def _window(match: re.Match, line: str, original: str = "") -> Mapping:
+    """The window itself: snapped, put back, the desktop, the task view."""
+    action = (match.group(1) or "").strip().lower()
+    return Mapping("window", tuple(action.split()), line, explicit=True)
+
+
+def _media(match: re.Match, line: str, original: str = "") -> Mapping:
+    """Play, pause or skip what is playing."""
+    action = (match.group(1) or "").strip().lower()
+    return Mapping("media", tuple(action.split()), line, explicit=True)
+
+
+def _key_times(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
+    """A key pressed a number of times, in the words people use for it."""
+    keys = (match.group(1) or "").strip()
+    count = (match.group(2) or "").strip().lower()
+    words = {"once": 1, "twice": 2, "thrice": 3, "one": 1, "two": 2, "three": 3,
+             "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
+    times = int(count) if count.isdigit() else words.get(count, 0)
+    if not keys or not times:
+        return None
+    return Mapping("press", tuple(keys.split()) + (str(times), "times"), line, explicit=True)
 
 
 def _pointer(command: str) -> Callable[..., Mapping]:
@@ -437,10 +469,18 @@ PATTERNS: Tuple[Tuple[re.Pattern, Callable[[re.Match, str], Optional[Mapping]]],
     (re.compile(r"^(?:sleep|go to sleep|put the computer to sleep|computer ko sleep karo)$"), _explicit("sleep")),
     (re.compile(r"^(?:delete|remove|hatao)\s+(?:the\s+|this\s+|that\s+)?(.+)$"), _explicit("delete")),
     (re.compile(r"^(?:exit|quit|close the assistant|assistant band karo)$"), _explicit("exit")),
+    (re.compile(r"^(?:triple[ -]?click|triple[ -]?tap) (?:number |on number )?(\d{1,3})$"), _pointer("tripleclick")),
+    (re.compile(r"^(?:triple[ -]?click|triple[ -]?tap) (?:on )?(?:the )?(.+)$"), _pointer("tripleclick")),
     (re.compile(r"^(?:double[ -]?click|double[ -]?tap) (?:number |on number )?(\d{1,3})$"), _pointer("doubleclick")),
     (re.compile(r"^(?:double[ -]?click|double[ -]?tap) (?:on )?(?:the )?(.+)$"), _pointer("doubleclick")),
     (re.compile(r"^(?:right[ -]?click|right[ -]?tap) (?:number |on number )?(\d{1,3})$"), _pointer("rightclick")),
     (re.compile(r"^(?:right[ -]?click|right[ -]?tap) (?:on )?(?:the )?(.+)$"), _pointer("rightclick")),
+    (re.compile(r"^(?:snap|move) (?:the )?(?:window )?(?:to the |to )?(left|right|up|down)$"), _window),
+    (re.compile(r"^(minimise|minimize|maximise|maximize|restore)(?: the)?(?: window)?$"), _window),
+    (re.compile(r"^(show desktop|show the desktop|go to desktop|go home|task view|show task view|task switcher|list all windows|show all windows|switch window|switch windows)$"), _window),
+    (re.compile(r"^(?:media )?(play|pause|play pause|resume|next|next track|skip|previous|previous track|last track)(?: music| track| song)?$"), _media),
+    (re.compile(r"^(?:media stop|stop the music)$"), _media),
+    (re.compile(r"^(?:press|hit|send) (.+?) (\w+) times$"), _key_times),
     (re.compile(r"^(?:type|type this|type that)(?:\s+(.+))?$"), _type_out),
     (re.compile(r"^(?:add|put)\s+(?:it\s+)?(?:to\s+)?(?:my\s+)?(?:to-?do|todo|task)\s+list(?:\s+(.+))?$|^(?:to-?do|todo)\s+(?:add\s+)?(.+)$"), _todo),
     (re.compile(r"^(?:what(?:'s| is)? the (?:time|date)(?: now)?|what time is it|what(?:'s| is)? today(?:\'s date)?|(?:the )?(?:time|date)(?: now| please)?|current (?:time|date)|tell the time|kitne baje(?: hain?)?|samay kya hai)$"), _plain("time")),
@@ -451,6 +491,9 @@ PATTERNS: Tuple[Tuple[re.Pattern, Callable[[re.Match, str], Optional[Mapping]]],
     (re.compile(r"^(?:check (?:for )?(?:an? )?(?:update|updates|new version)|is there (?:a )?new(?:er)? version|any (?:new )?updates?|update check)$"), _plain("update")),
     (re.compile(r"^(?:what can you do|what do you do|show (?:the )?(?:commands|command list)|list (?:the )?commands|what are (?:your|the) commands|help(?: me)?|i need help|how do i use (?:this|you))$"), _plain("help")),
     (re.compile(r"^(?:what(?:'s| is)? the weather(?: like)?(?: today| outside| now)?|how(?:'s| is) the weather(?: like)?(?: today| outside)?|weather(?: today| report| forecast)?)(?: (?:in|at|for) (.+))?$"), _weather),
+    (re.compile(r"^(?:my place is|i live in|set (?:my )?place(?: to)?|place)\s+(.+)$"), _place),
+    (re.compile(r"^(?:where am i|what(?:'s| is)? my place|which place(?: is mine)?|my place|place|what place(?: is this)?)$"), _plain("place")),
+    (re.compile(r"^(?:everything(?: it can do)?|list everything|inventory|all commands|what have you got)$"), _plain("everything")),
     (re.compile(r"^(?:what can i say|what (?:sentences|phrases)(?: can i say| work)?|which sentences(?: work)?|list (?:the )?(?:sentences|phrases))$"), _plain("phrases")),
     (re.compile(r"^(?:check everything|run (?:a )?(?:checkup|self ?test)|what works(?: here| on this machine)?|self ?test|checkup)$"), _plain("doctor")),
     (re.compile(r"^(?:repeat(?: that)?|say that again|say it again|again|what did you say|kya kaha)$"), _plain("repeat")),

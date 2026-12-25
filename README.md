@@ -81,6 +81,12 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
+- 7.4: weather answers for your own place and says which place it used, with
+  `place` to set it; after a dictation you hear "dictated" and then "corrected"
+  or one short sentence, never a paragraph; window commands to close, switch,
+  restore and snap; and `everything`, which reads out every command the app
+  knows.
+
 - 7.3: Check for updates works from the settings screen as well as the main
   window, so an update can be found and installed from either one, and Voice
   Access learns double click and right click by number or by name, plus
@@ -698,9 +704,13 @@ is treated as room noise and never counts as speech, so a fan or a door does
 not start a command.
 
 **Dictate** is the way out when a phrase was not understood. It listens once,
-puts the words in the command field, and leaves them there to be checked,
-corrected and sent with Enter; it never runs anything by itself. It is a button
-beside Send, a **Settings** menu item, and Ctrl+Shift+D.
+puts the words in the command field, and leaves them there to be sent; it never
+runs anything by itself. It is a button beside Send, a **Settings** menu item,
+and Ctrl+Shift+D. When the phrase ends you hear a short sound, then the single
+word "dictated". The app then reads the words the way it reads a typed command:
+if they are a command it can run, it says "corrected" and waits for you to send
+them, and if they are not, it says the one thing that is wrong instead. No line
+tells you to press Enter.
 
 Nothing the assistant does not understand is answered with "I cannot do that".
 A phrase it has no command for comes back as what it heard, the nearest
@@ -958,6 +968,29 @@ test checks that code which would create a file does not create one.
   nothing is closed.
 - `network` says whether this computer is on a network, its address, and the
   Wi-Fi name.
+- `weather` says the weather for your place, and `place` says or sets which
+  place that is. The next section explains how the place is chosen.
+
+## Which place the weather uses
+
+Asking the weather service with no place at all is what makes it answer with
+the town of your internet connection rather than the town you live in. So the
+place is worked out here, in this order, and the answer always names the place
+it used:
+
+1. the place you name in the command, as in `weather Baripada`;
+2. the place Windows says this computer is, when location is switched on for
+   desktop programs, which is the one that follows you when you travel;
+3. the place you saved once, which starts as the town this copy came with, so
+   the first answer is already your own district;
+4. only when there is none of those, a guess from your internet connection,
+   which the answer says out loud is a guess and tells you what to say to fix.
+
+`place` says which place is in use and how it was chosen. `place Baripada` or
+`my place is Baripada, Mayurbhanj` saves one, and it can also be typed on the
+settings screen as "Your place". Nothing is guessed silently: the sentence
+names the place, and the weather service reports the district it found, so the
+answer reads like "Baripada, Orissa: 24 degrees, clear."
 
 ## Voice engines
 
@@ -1211,6 +1244,10 @@ always printed.
   Checks what works on this machine, and what to install.
   Also: `checkup`, `selftest`
 
+- `everything [group]`
+  Lists everything it can do, in groups, with the build each command arrived in.
+  Also: `inventory`, `allcommands`
+
 - `exit`
   Closes the assistant.
   Also: `quit`, `bye`, `band`
@@ -1425,9 +1462,17 @@ always printed.
   Says whether the hearing engine is installed, or installs its model.
   Also: `installhearing`
 
+- `keyboard <show | hide>`
+  Shows or hides the on-screen keyboard, for typing with the pointer.
+  Also: `osk`
+
 - `listen`
   Listens for spoken commands until you stop it. Nothing listens unless you type this.
   Also: `listening`, `microphone`
+
+- `media <play | pause | next | previous | stop>`
+  Plays, pauses or skips what is playing, with the media keys.
+  Also: `playback`
 
 - `mic`
   Says whether spoken commands can work here, and how to start them.
@@ -1437,7 +1482,7 @@ always printed.
   Numbers everything on screen, so anything can be chosen by saying its number.
   Also: `shownumbers`, `shownumbershere`
 
-- `press <keys>`
+- `press <keys> [times]`
   Presses keys in the window that has focus, for example press control s.
   Also: `hotkey`
 
@@ -1452,6 +1497,10 @@ always printed.
   Brings the window with that name to the front.
   Also: `switch`, `activate`, `focus`
 
+- `tripleclick <number or name>`
+  Triple clicks a control by its number or name, which selects a whole line or paragraph.
+  Also: `threeclick`
+
 - `type <text>`
   Types text into the window that has focus. Off by default.
   Also: `typeinto`
@@ -1460,21 +1509,38 @@ always printed.
   Lists the Voice Access words this assistant understands.
   Also: `vacommands`
 
+- `window <minimise | maximise | restore | snap left | snap right | task view | show desktop | switch>`
+  Minimises, maximises, restores, snaps, switches or shows the desktop.
+  Also: `windowaction`
+
 ### Web
 
 - `news`
   Reads a few headlines, when you have turned news on.
   Also: `headlines`, `samachar`
 
+- `place [place name]`
+  Says the place the weather uses for you, or sets it.
+  Also: `myplace`
+
 - `search <words>`
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
 - `weather [city]`
-  Says the weather now, here or in a city you name.
+  Says the weather now, for your place or one you name.
   Also: `mausam`, `temperature`
 
-Total: 92 commands.
+Total: 98 commands.
+
+That list is every command, flat. For the same thing grouped the way a person
+thinks about it, with the build each command arrived in, say `everything`: it
+gives the groups, and `everything` and a group name gives the commands in that
+group. The groups are programs and windows, the screen and the pointer, typing
+and editing, speaking and hearing and sound, the machine, files and notes and
+timers, the web and the weather, asking a model, and the app itself. The same
+list is in `docs/EVERYTHING.md`, generated by `python3 tools/make_inventory.py`
+from this project's own tags, so it cannot drift from the code.
 
 ## The window
 

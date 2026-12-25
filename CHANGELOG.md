@@ -1,5 +1,40 @@
 # Changelog
 
+## 7.4 - 2026-12-25
+
+### Added
+
+- Weather answers for your own place and says which place it used. The order is
+  the place named in the command, then the Windows location service when desktop
+  location is on, then the place saved in settings, then a network guess. `place`
+  reports which place is in use and how it was chosen, and `place Baripada` or
+  `my place is Baripada, Mayurbhanj` sets one. The phone gets its own location
+  fix, with its own sentences for permission refused, location off and no fix.
+- Window commands: close the focused window, switch to a window by name,
+  restore, and snap left, right, up and down.
+- `everything` reads out every command the app knows, in the groups a person
+  thinks in, with the build each one arrived in.
+- More Voice Access commands: triple click, press a key a number of times,
+  select, cut, copy and delete the previous or next word, line and paragraph,
+  capitalise, upper and lower case, go to the start or end of a line, paragraph
+  or document, media play, pause, next and previous, show or hide the touch
+  keyboard, and mute or unmute the microphone.
+
+### Changed
+
+- After a dictation the app says one word, "dictated", and then either
+  "corrected" when the words read as a command, or one short sentence when they
+  do not. It no longer tells you to press Enter.
+- On the phone, a turn that reaches no command is not answered at all.
+
+### Not tested
+
+- Everything Windows-only in this build is unproven here: the real Windows key,
+  the media keys, the on-screen keyboard, the focused window's title and the
+  Windows location service. They have been reasoned about, not run.
+- The phone's TalkBack behaviour around the dictated text is unproven until it
+  runs on a phone.
+
 ## 7.3 - 2026-12-25
 
 ### Added

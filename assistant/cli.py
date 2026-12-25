@@ -259,12 +259,31 @@ def resolve(name: str, args: List[str], raw: str, context: Context):
     are both a command and the start of a sentence are looked at by the
     sentence layer first. Everything else goes straight to the registry.
     """
+    # A phrase that is written down wins over both the command word and the guess
+    # below: "task view" is the Windows key and not the to-do list. Only the
+    # written tables are asked here, because the sentences Voice Access can also
+    # read would take "open C:\Users" and "search for BBC News" away from the
+    # layer that reads them better.
+    exact = voiceaccess.resolve(raw, written_only=True)
+    if exact is not None and registry.get(exact.command) is not None:
+        if context.debug:
+            context.out("Understood as: " + exact.line())
+        return exact.command, list(exact.args)
+
     if registry.get(name) is None or name.lower() in nlu.OPENERS:
         understood = nlu.interpret(raw, registry)
         if understood is not None:
             if context.debug:
                 context.out("Understood as: " + understood.command + " " + " ".join(understood.args))
             return understood.command, list(understood.args)
+    if registry.get(name) is None:
+        # Then the rest of the words Windows' own Voice Access understands, so
+        # the phrasing he already knows from Windows works here too.
+        plan = voiceaccess.resolve(raw)
+        if plan is not None and registry.get(plan.command) is not None:
+            if context.debug:
+                context.out("Understood as: " + plan.line())
+            return plan.command, list(plan.args)
     if registry.get(name) is None:
         # Then by its words: the command list is the vocabulary, so a plain
         # sentence reaches the command that does the thing even when it is
@@ -274,14 +293,6 @@ def resolve(name: str, args: List[str], raw: str, context: Context):
             if context.debug:
                 context.out("Understood as: " + by_words.command)
             return by_words.command, list(by_words.args)
-    if registry.get(name) is None:
-        # The words Windows' own Voice Access understands, so the phrasing he
-        # already knows from Windows works here too.
-        plan = voiceaccess.resolve(raw)
-        if plan is not None and registry.get(plan.command) is not None:
-            if context.debug:
-                context.out("Understood as: " + plan.line())
-            return plan.command, list(plan.args)
     return name, list(args)
 
 

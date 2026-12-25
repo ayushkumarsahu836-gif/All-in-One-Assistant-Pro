@@ -115,7 +115,11 @@ class TheSweepTests(unittest.TestCase):
         "update": "check for updates", "use": "use the light model",
         "version": "which version is this", "voiceaccess": "what voice access words are there",
         "voices": "what voices are there", "volume": "turn the volume up",
+        "everything": "everything it can do",
+        "keyboard": "show the on-screen keyboard", "media": "next track",
+        "place": "where am i", "tripleclick": "triple click 4",
         "weather": "what is the weather", "wifi": "turn the wifi off",
+        "window": "snap window left",
         "word": "open word",
     }
 

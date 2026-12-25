@@ -100,5 +100,42 @@ class CaptureTests(unittest.TestCase):
             self.assertEqual(context.speaker.backend.spoken, [])
 
 
+class TheTwoWordsTests(unittest.TestCase):
+    """After a dictation: "dictated", then "corrected" or the one thing wrong."""
+
+    def test_the_two_words_are_the_ones_the_phone_says(self):
+        self.assertEqual(dictation.DICTATED, "dictated")
+        self.assertEqual(dictation.CORRECTED, "corrected")
+
+    def test_words_that_read_as_a_command_are_corrected_and_nothing_more(self):
+        for line in ("open notepad", "what is the weather", "place Baripada",
+                     "double click 4", "shut down the computer"):
+            self.assertEqual(dictation.self_check(line), "corrected", line)
+
+    def test_words_that_read_as_nothing_ask_for_one_thing_only(self):
+        said = dictation.self_check("blah blah nonsense zzz")
+        self.assertEqual(said, dictation.NOT_A_COMMAND)
+        self.assertIn("could not find a command", said)
+        self.assertNotIn("enter", said.lower())
+
+    def test_nothing_heard_is_one_short_sentence(self):
+        self.assertEqual(dictation.self_check(""), dictation.NOT_A_COMMAND)
+        self.assertIn("did not hear", dictation.NOTHING_HEARD.lower())
+
+    def test_a_broken_check_asks_rather_than_claiming_it_is_right(self):
+        def broken(text):
+            raise RuntimeError("the registry went wrong")
+
+        self.assertEqual(dictation.self_check("open notepad", reads=broken),
+                         dictation.NOT_A_COMMAND)
+
+    def test_the_check_never_runs_anything(self):
+        from assistant.registry import registry
+
+        with mock.patch.object(registry, "get", wraps=registry.get) as looked:
+            dictation.self_check("shut down the computer")
+        self.assertTrue(looked.called)
+
+
 if __name__ == "__main__":
     unittest.main()

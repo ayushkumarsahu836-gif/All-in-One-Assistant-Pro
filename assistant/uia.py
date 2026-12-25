@@ -166,7 +166,66 @@ for ($i = 0; $i -lt $count; $i++) {
 #: Keys, sent to whatever window has focus, in the order they were asked for.
 KEYS_SCRIPT = r"""
 Add-Type -AssemblyName System.Windows.Forms
-[System.Windows.Forms.SendKeys]::SendWait($env:AIO_KEYS)
+$count = 1
+if (-not [string]::IsNullOrWhiteSpace($env:AIO_TIMES)) { $count = [int]$env:AIO_TIMES }
+if ($count -lt 1) { $count = 1 }
+for ($i = 0; $i -lt $count; $i++) {
+  [System.Windows.Forms.SendKeys]::SendWait($env:AIO_KEYS)
+  if ($i -lt $count - 1) { Start-Sleep -Milliseconds 60 }
+}
+"""
+
+#: The Windows key itself, which SendKeys cannot send: its "win" is Control
+#: Escape, which opens the Start menu and is not the same thing at all. Every
+#: shortcut that needs the real Windows key goes through here, with the key held
+#: down and let go around one other key.
+WIN_KEY_SCRIPT = r"""
+$signature = '[DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, int extra);'
+$keys = Add-Type -MemberDefinition $signature -Name 'Keys' -Namespace 'Win32' -PassThru
+$windows = 0x5B
+$other = [byte]$env:AIO_VK
+$keys::keybd_event($windows, 0, 0, 0)
+Start-Sleep -Milliseconds 60
+$keys::keybd_event($other, 0, 0, 0)
+Start-Sleep -Milliseconds 60
+$keys::keybd_event($other, 0, 2, 0)
+$keys::keybd_event($windows, 0, 2, 0)
+"""
+
+#: The virtual key code of each key that is used with the Windows key.
+WIN_KEY_CODES = {
+    "d": 0x44, "e": 0x45, "i": 0x49, "l": 0x4C, "m": 0x4D,
+    "tab": 0x09, "left": 0x25, "up": 0x26, "right": 0x27, "down": 0x28,
+    "home": 0x24,
+}
+
+#: The media keys, which are not on any keyboard a person can press and have no
+#: SendKeys name. One key code, pressed and released.
+MEDIA_SCRIPT = r"""
+$signature = '[DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, int extra);'
+$keys = Add-Type -MemberDefinition $signature -Name 'Media' -Namespace 'Win32' -PassThru
+$code = [byte]$env:AIO_VK
+$keys::keybd_event($code, 0, 0, 0)
+Start-Sleep -Milliseconds 60
+$keys::keybd_event($code, 0, 2, 0)
+"""
+
+#: What each media word does, as a virtual key code.
+MEDIA_KEY_CODES = {
+    "play": 0xB3, "pause": 0xB3, "play pause": 0xB3, "resume": 0xB3,
+    "next": 0xB0, "next track": 0xB0, "skip": 0xB0,
+    "previous": 0xB1, "previous track": 0xB1, "last track": 0xB1,
+    "stop": 0xB2,
+}
+
+#: The title of the window that has focus, so a command can name what it acts on.
+FOREGROUND_SCRIPT = r"""
+$signature = '[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();' +
+             '[DllImport("user32.dll")] public static extern int GetWindowText(IntPtr handle, System.Text.StringBuilder text, int count);'
+$window = Add-Type -MemberDefinition $signature -Name 'Front' -Namespace 'Win32' -PassThru
+$text = New-Object System.Text.StringBuilder 512
+$null = $window::GetWindowText($window::GetForegroundWindow(), $text, 512)
+[Console]::Out.Write($text.ToString())
 """
 
 #: The mouse wheel, in the window that has focus. Up and down are the vertical
@@ -362,24 +421,6 @@ KEY_NAMES = {
     "f11": "{F11}", "f12": "{F12}",
 }
 
-#: Keys that do something to a document, and what they are made of.
-EDIT_KEYS = {
-    "select all": "control a", "select everything": "control a",
-    "copy": "control c", "copy that": "control c",
-    "paste": "control v", "paste that": "control v",
-    "cut": "control x", "cut that": "control x",
-    "undo": "control z", "undo that": "control z",
-    "redo": "control y", "redo that": "control y",
-    "save": "control s", "save that": "control s",
-    "delete that": "delete", "delete this": "delete",
-    "new line": "enter", "press enter": "enter",
-    "show desktop": "win d", "task view": "win tab",
-    "start menu": "win", "open start": "win",
-    "minimise": "alt space n", "minimize": "alt space n",
-    "maximise": "alt space x", "maximize": "alt space x",
-    "close this window": "alt f4", "close the window": "alt f4",
-    "switch window": "alt tab", "next window": "alt tab",
-}
 
 
 def to_sendkeys(keys: str) -> str:
@@ -410,21 +451,74 @@ def to_sendkeys(keys: str) -> str:
     return modifiers + "".join(KEY_NAMES.get(word, word) for word in rest)
 
 
-def press(keys: str) -> str:
-    """Send keys to the window that has focus."""
+def press(keys: str, times: int = 1) -> str:
+    """Send keys to the window that has focus, once or a number of times."""
     problem = _needs_windows()
     if problem:
         return problem
     sequence = to_sendkeys(keys)
     if not sequence:
         return "Which keys should I press?"
+    count = max(1, min(50, int(times or 1)))
     try:
-        code, _out, err = _ps(KEYS_SCRIPT, timeout=20, keys=sequence)
+        code, _out, err = _ps(KEYS_SCRIPT, timeout=20, keys=sequence, times=str(count))
     except Exception as exc:
         return "The keys could not be sent: " + str(exc)
     if code != 0:
         return "The keys could not be sent. " + (err or "").strip()
-    return "Pressed " + (keys or "").strip() + "."
+    said = "Pressed " + (keys or "").strip()
+    if count > 1:
+        said += " " + str(count) + " times"
+    return said + "."
+
+
+def win_key(key: str) -> str:
+    """One key with the real Windows key held down, such as Windows and Left."""
+    problem = _needs_windows()
+    if problem:
+        return problem
+    name = (key or "").strip().lower()
+    code = WIN_KEY_CODES.get(name)
+    if code is None:
+        return "I do not know the Windows key combination for " + (name or "that") + "."
+    try:
+        status, _out, err = _ps(WIN_KEY_SCRIPT, timeout=20, vk=str(code))
+    except Exception as exc:
+        return "The keys could not be sent: " + str(exc)
+    if status != 0:
+        return "The keys could not be sent. " + (err or "").strip()
+    return ""
+
+
+def media(action: str) -> str:
+    """Play, pause, or skip: the keys on a keyboard that are not keys."""
+    problem = _needs_windows()
+    if problem:
+        return problem
+    name = " ".join((action or "").split()).strip().lower()
+    code = MEDIA_KEY_CODES.get(name)
+    if code is None:
+        return "Say media play, media pause, media next or media previous."
+    try:
+        status, _out, err = _ps(MEDIA_SCRIPT, timeout=20, vk=str(code))
+    except Exception as exc:
+        return "The media key could not be sent: " + str(exc)
+    if status != 0:
+        return "The media key could not be sent. " + (err or "").strip()
+    return "Done."
+
+
+def foreground_title() -> str:
+    """The title of the window that has focus, or "" when it cannot be read."""
+    if not winutil.is_windows():
+        return ""
+    try:
+        code, out, _err = _ps(FOREGROUND_SCRIPT, timeout=15)
+    except Exception:
+        return ""
+    if code != 0:
+        return ""
+    return " ".join((out or "").split()).strip()
 
 
 def scroll(direction: str, times: int = 3) -> str:

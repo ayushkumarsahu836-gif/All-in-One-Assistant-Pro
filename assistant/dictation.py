@@ -22,6 +22,65 @@ from typing import Callable, Optional
 
 from . import hearing
 
+#: The two words the phone says as well, so the two apps cannot drift apart.
+#: "dictated" means the words are in the field; "corrected" means the check read
+#: them as a command and there is nothing to fix.
+DICTATED = "dictated"
+CORRECTED = "corrected"
+
+#: What is said when the words do not read as anything the app can do. One
+#: sentence, because a person who cannot see the screen cannot be told three
+#: things about one transcript.
+NOT_A_COMMAND = "I could not find a command in that. Say it again, or correct it."
+
+#: What is said when nothing was heard at all.
+NOTHING_HEARD = "I did not hear anything. Try again, or type it."
+
+
+def reads_as_a_command(text: str) -> bool:
+    """Whether the words read as something the app can do.
+
+    This is the same reading a typed line gets, so the check cannot disagree
+    with what pressing Send would do: the first word as a command name, then the
+    sentence layer, then the words themselves. Nothing is run here.
+    """
+    line = " ".join((text or "").split())
+    if not line:
+        return False
+    from . import nlu
+    from .registry import parse_line, registry
+
+    try:
+        name, _args, raw = parse_line(line)
+    except Exception:
+        name, raw = "", line
+    if name and registry.get(name) is not None:
+        return True
+    try:
+        if nlu.interpret(line, registry) is not None:
+            return True
+    except Exception:
+        pass
+    try:
+        return nlu.resolve(raw or line, registry) is not None
+    except Exception:
+        return False
+
+
+def self_check(text: str, reads: Optional[Callable[[str], bool]] = None) -> str:
+    """The one word, or the one thing that is wrong, after a dictation.
+
+    "corrected" when the words already read as a command, which is the usual
+    case and must not ask him to fix anything. Only a transcript that reads as
+    nothing gets the sentence that asks him to fix it.
+    """
+    check = reads or reads_as_a_command
+    try:
+        good = bool(check(text))
+    except Exception:
+        good = False
+    return CORRECTED if good else NOT_A_COMMAND
+
 
 def _quiet(speaker) -> bool:
     """Stop the voice and switch it off. Returns whether it had been on."""
