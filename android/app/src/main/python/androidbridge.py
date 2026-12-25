@@ -168,6 +168,22 @@ def run(line: str) -> str:
                     + ". Nothing was downloaded.")
         return json.dumps({"ok": True, "text": said, "spoken": said[:600],
                            "opened": "", "exit": False})
+    # A sentence no phrase matched is put to the model, which may name one command
+    # from the list and nothing else. The line it names then runs exactly as a
+    # typed one would, so validation and the typed confirmation are unchanged.
+    understood_by_model = ""
+    try:
+        from assistant import nlu, registry as registry_module, understanding
+
+        known = registry_module.registry
+        if (nlu.interpret(str(line), known) or nlu.resolve(str(line), known)) is None:
+            chosen = understanding.understand(str(line), _state["context"].config, known)
+            if chosen:
+                understood_by_model = chosen[0]
+                line = chosen[0] + ((" " + " ".join(chosen[1])) if chosen[1] else "")
+    except Exception:
+        understood_by_model = ""
+
     if len(words) >= 3 and words[0].lower() == "use" and words[1].lower() == "api":
         # A model with no provider line of its own: the phone's row offers the
         # nearest one in the same family, so the choice is answered here.
@@ -196,10 +212,17 @@ def run(line: str) -> str:
             if item.strip() and not text.strip().startswith(item.strip())]
     if said:
         text = "\n".join(said + ([text] if text else []))
+    spoken = spoken_text(result) if result.spoken else ""
+    if understood_by_model:
+        # Said plainly, so a wrong guess is easy to correct: he hears which
+        # command his sentence was taken to mean.
+        told = "I understood that as " + understood_by_model + "."
+        text = (told + "\n" + text) if text else told
+        spoken = (told + " " + spoken) if spoken else told
     return json.dumps({
         "ok": bool(result.ok),
         "text": text,
-        "spoken": spoken_text(result) if result.spoken else "",
+        "spoken": spoken,
         "opened": _state["opened"],
         "exit": bool(result.exit_requested),
     })
