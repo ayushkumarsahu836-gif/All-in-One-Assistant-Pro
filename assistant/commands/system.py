@@ -173,6 +173,22 @@ def _power_allowed(ctx):
     return None
 
 
+#: What the phone says instead of asking. An app cannot power a phone off, and a
+#: refusal must sound like a decision, never like something that went wrong.
+PHONE_REFUSALS = {
+    "shutdown": "Shutting down is not something this phone can do. Nothing was changed.",
+    "restart": "Restarting is not something this phone can do. Nothing was changed.",
+    "lock": "Locking the screen is not something this phone can do. Nothing was changed.",
+}
+
+
+def _on_phone() -> bool:
+    """True in the Android app, where these four have nothing to act on."""
+    from .. import updates
+
+    return updates.is_android()
+
+
 @registry.command(
     "shutdown",
     "Shuts the computer down, after a typed confirmation. Off by default.",
@@ -182,6 +198,8 @@ def _power_allowed(ctx):
     aliases=("poweroff",),
 )
 def cmd_shutdown(ctx, args):
+    if _on_phone():
+        return fail(PHONE_REFUSALS["shutdown"])
     problem = _power_allowed(ctx)
     if problem:
         return fail(problem)
@@ -200,6 +218,8 @@ def cmd_shutdown(ctx, args):
     aliases=("reboot",),
 )
 def cmd_restart(ctx, args):
+    if _on_phone():
+        return fail(PHONE_REFUSALS["restart"])
     problem = _power_allowed(ctx)
     if problem:
         return fail(problem)
@@ -218,6 +238,8 @@ def cmd_restart(ctx, args):
     aliases=("lockpc",),
 )
 def cmd_lock(ctx, args):
+    if _on_phone():
+        return fail(PHONE_REFUSALS["lock"])
     problem = _power_allowed(ctx)
     if problem:
         return fail(problem)
