@@ -50,6 +50,37 @@ def greeting(config, now: Optional[datetime] = None, weather: str = "",
     return said
 
 
+#: How it announces that it is awake. "full" is the whole line, "short" is the
+#: one word, "silent" says nothing at all and is what live listening did before.
+WAKE_MODES = ("full", "short", "silent")
+
+#: The line itself, in one place, so changing his wording changes it everywhere.
+WAKE_WORDS = "Active. What is your command, {title}?"
+
+
+def wake_mode(config) -> str:
+    chosen = str(config.get("wake_line") or "full").strip().lower()
+    return chosen if chosen in WAKE_MODES else "full"
+
+
+def wake_line(config, mode: str = "", name: str = "") -> str:
+    """What it says when it is woken: its name, the line, and him.
+
+    Fixed text, never written by a model, so it is the same with a model on this
+    machine, a hosted model, or no network at all.
+    """
+    chosen = (mode or wake_mode(config) or "full").strip().lower()
+    if chosen == "silent":
+        return ""
+    if chosen == "short":
+        return "Active."
+    from . import roles
+
+    spoken_name = (name or "").strip() or roles.name_of(config)
+    line = WAKE_WORDS.format(title=title_for(config))
+    return (spoken_name + ". " if spoken_name else "") + line
+
+
 def acknowledge(config, doing: str) -> str:
     """A short line said just before a quick action, such as opening a program."""
     return "OK " + title_for(config) + ", " + doing + "."

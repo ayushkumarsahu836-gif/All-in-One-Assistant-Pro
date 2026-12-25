@@ -21,6 +21,8 @@ DEFAULTS: Dict[str, Any] = {
     "listen_on_start": True,
     "home_place": "",
     "live_listening": False,
+    "wake_line": "full",
+    "long_dictation": False,
     "microphone_enabled": True,
     "ai_fallback_provider": "",
     "ai_fallback_model": "",

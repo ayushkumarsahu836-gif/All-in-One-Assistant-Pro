@@ -1,10 +1,12 @@
 """The way it speaks: title, greeting, acknowledgement, completion, news, update."""
+import pathlib
 import tempfile
 import unittest
 from datetime import datetime
 from unittest import mock
 
 from assistant import news, roles, style, updates
+from assistant.config import Config
 from assistant.cli import dispatch, run_line
 from tests.helpers import make_context
 
@@ -16,6 +18,48 @@ class TitleAndGreetingTests(unittest.TestCase):
             self.assertEqual(style.title_for(context.config), "sir")
             context.config.set("assistant_gender", "female")
             self.assertEqual(style.title_for(context.config), "ma'am")
+
+    def test_the_wake_line_is_the_name_the_line_and_him(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Config.load(str(pathlib.Path(tmp) / "config.json"))
+            said = style.wake_line(config)
+        self.assertIn(roles.name_of(config), said)
+        self.assertIn("Active. What is your command, sir?", said)
+
+    def test_the_wake_line_is_the_same_with_a_local_model(self):
+        # He said it must behave the same when the model is on his machine. The
+        # line is fixed text, so it cannot depend on which model answers.
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Config.load(str(pathlib.Path(tmp) / "config.json"))
+            config.set("ai_provider", "ollama")
+            local = style.wake_line(config)
+            config.set("ai_provider", "openai")
+            hosted = style.wake_line(config)
+        self.assertEqual(local, hosted)
+
+    def test_the_wake_line_needs_no_network_at_all(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Config.load(str(pathlib.Path(tmp) / "config.json"))
+            with mock.patch("urllib.request.urlopen", side_effect=OSError("no network")):
+                said = style.wake_line(config)
+        self.assertIn("What is your command", said)
+
+    def test_the_short_and_silent_modes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Config.load(str(pathlib.Path(tmp) / "config.json"))
+            self.assertEqual(style.wake_line(config, mode="short"), "Active.")
+            self.assertEqual(style.wake_line(config, mode="silent"), "")
+            config.set("wake_line", "silent")
+            self.assertEqual(style.wake_line(config), "")
+
+    def test_the_name_he_gave_it_is_the_name_it_says(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Config.load(str(pathlib.Path(tmp) / "config.json"))
+            config.set("assistant_name", "Jarvis")
+            config.set("user_title", "Sir")
+            said = style.wake_line(config)
+        self.assertTrue(said.startswith("Jarvis. "), said)
+        self.assertIn("command, Sir?", said)
 
     def test_the_greeting_follows_the_clock(self):
         morning = datetime(2026, 12, 22, 7, 0)

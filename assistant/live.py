@@ -170,12 +170,19 @@ class LiveSession:
 
     def __init__(self, listener: "LiveListener", hear: Callable[[], object],
                  act: Callable[[str], object], stop: Optional[Callable[[], bool]] = None,
-                 say: Optional[Callable[[str], object]] = None) -> None:
+                 say: Optional[Callable[[str], object]] = None,
+                 wake_line: str = "",
+                 after_say: Optional[Callable[[], object]] = None) -> None:
         self.listener = listener
         self.hear = hear
         self.act = act
         self.stop = stop or (lambda: False)
         self.say = say
+        #: What it says when the door opens, and nothing at all when it is empty.
+        self.wake_line = wake_line
+        #: Waits for that line to finish being spoken before the microphone opens,
+        #: so it never talks over the command it has just asked for.
+        self.after_say = after_say
 
     @staticmethod
     def words_of(heard) -> str:
@@ -196,6 +203,10 @@ class LiveSession:
             return "ignored"
         words = self.listener.last_words
         if verdict == "wake":
+            if self.wake_line and self.say:
+                self.say(self.wake_line)
+                if self.after_say:
+                    self.after_say()
             if self.stop():
                 return "stopped"
             verdict = self.listener.handle_text(self.words_of(self.hear()))
@@ -216,6 +227,51 @@ class LiveSession:
         while not self.stop() and self.listener.state != "off":
             if self.step() == "stopped":
                 return
+
+
+class LongTurn:
+    """One long dictation, the way the reel does it: talk, stop it, it answers.
+
+    The microphone stays open and the voice stays off for the whole turn. It ends
+    when he presses the stop control or says stop, and then the words are run at
+    once, with no Send to press. A pause in the middle is not the end of the turn,
+    which is the difference between this and the door.
+
+    The voice is kept off while the microphone is open by the caller, the same
+    way a dictation does it, so the answer can never be spoken over him.
+    """
+
+    def __init__(self, hear: Callable[[], object], act: Callable[[str], object],
+                 stop: Optional[Callable[[], bool]] = None,
+                 is_stop: Optional[Callable[[str], bool]] = None,
+                 clock: Callable[[], float] = time.monotonic,
+                 longest_seconds: float = 120.0) -> None:
+        self.hear = hear
+        self.act = act
+        self.stop = stop or (lambda: False)
+        self.is_stop = is_stop or (lambda text: " ".join(text.lower().split()) == "stop")
+        self.clock = clock
+        self.longest_seconds = longest_seconds
+
+    def run(self) -> str:
+        """"acted" when there were words, "empty" when there were none."""
+        started = self.clock()
+        words = []
+        while not self.stop():
+            if self.clock() - started >= self.longest_seconds:
+                break
+            heard = LiveSession.words_of(self.hear())
+            if not heard:
+                # Nothing came through: not an end of the turn, just a quiet moment.
+                continue
+            if self.is_stop(heard):
+                break
+            words.append(heard)
+        sentence = " ".join(words).strip()
+        if not sentence:
+            return "empty"
+        self.act(sentence)
+        return "acted"
 
 
 class LiveListener:

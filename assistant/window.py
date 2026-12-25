@@ -54,7 +54,7 @@ if not AVAILABLE:
         AVAILABLE = False
 
 from . import (__version__, ai, applog, catalog, dictation, hearing, listening, live,
-               place, proc, roles, speech, updateflow, updates, watchdog, winutil)
+               place, proc, roles, speech, style, updateflow, updates, watchdog, winutil)
 from .config import Config
 from .commands import load_all
 from .registry import registry
@@ -746,6 +746,7 @@ if AVAILABLE:
         audio = Signal(object)
         dictated = Signal(object)
         live_words = Signal(str)
+        dictated_done = Signal(str)
         #: A command that was run off the window's thread, coming back with its
         #: result so the window can show it.
         answered = Signal(object)
@@ -800,7 +801,8 @@ if AVAILABLE:
             self.stop_capture = QPushButton("Sto&p")
             self.stop_capture.setAccessibleName("Stop listening")
             self.stop_capture.setAccessibleDescription(
-                "Stops the microphone. What was already heard stays in the command field.")
+                "Stops the microphone. What was already heard stays in the command field, "
+                "or, in a long dictation, ends the turn and runs what you said.")
             self.stop_capture.clicked.connect(self.stop_listening)
             row.addWidget(self.stop_capture)
             self.stop = QPushButton("S&top speaking")
@@ -873,6 +875,7 @@ if AVAILABLE:
             self._stop_listening = None
             self._live_on = False
             self._live_stop = None
+            self._long_stop = None
             self._live_listener = None
             self._live_thread = None
             self._listen_thread = None
@@ -886,6 +889,7 @@ if AVAILABLE:
             self._shutting_down = False
             self.heard.connect(self.handle_heard)
             self.live_words.connect(self.handle_live_words)
+            self.dictated_done.connect(self.handle_dictated_done)
             self.audio.connect(self.handle_audio)
             self.dictated.connect(self.handle_dictated)
             self.answered.connect(self.handle_answered)
@@ -998,6 +1002,9 @@ if AVAILABLE:
 
         def stop_listening(self) -> None:
             """Close the microphone at once, release it, and say so."""
+            if getattr(self, "_long_stop", None) is not None:
+                # A long dictation ends on the same Stop control.
+                self._long_stop.set()
             if self._stop_listening is not None:
                 self._stop_listening.set()
             self._listening = False
@@ -1079,8 +1086,13 @@ if AVAILABLE:
             self._live_listener = live.LiveListener(
                 name=str(self.context.config.get("assistant_name") or ""))
             self._live_listener.start()
-            session = live.LiveSession(self._live_listener, hear=hear, act=act,
-                                       stop=lambda: stop.is_set() or self._shutting_down)
+            session = live.LiveSession(
+                self._live_listener, hear=hear, act=act,
+                stop=lambda: stop.is_set() or self._shutting_down,
+                wake_line=style.wake_line(self.context.config),
+                # The microphone waits for the line to finish, so it never talks
+                # over the command it has just asked for.
+                after_say=lambda: self.context.speaker.wait(6.0))
             self._live_thread = threading.Thread(target=session.run, daemon=True,
                                                  name="AIO live listening")
             self._live_thread.start()
@@ -1107,10 +1119,6 @@ if AVAILABLE:
             if self._shutting_down or not words.strip():
                 return
             self.start_command(words)
-
-        def connect_live(self) -> None:
-            """Wire the live mode's own signal once, from the thread to this one."""
-            self.live_words.connect(self.handle_live_words)
 
         def handle_heard(self, words: str) -> None:
             """One phrase from the microphone, handled in the window's own thread."""
@@ -1179,8 +1187,15 @@ if AVAILABLE:
             self.let_the_microphone_open_again()
 
         def dictate(self) -> None:
-            """Listen once, put the words in the command field, and let him send them."""
+            """Listen once, put the words in the command field, and let him send them.
+
+            With long dictation on, it keeps listening instead, until he presses
+            Stop or says stop, and then runs what he said with no Send to press.
+            """
             if self._dictating or self._shutting_down:
+                return
+            if bool(self.context.config.get("long_dictation")):
+                self.long_dictate()
                 return
             if self._listening:
                 self.stop_listening()
@@ -1205,6 +1220,55 @@ if AVAILABLE:
                 self.dictated.emit(result)
 
             threading.Thread(target=work, daemon=True).start()
+
+        def long_dictate(self) -> None:
+            """The reel's turn: the microphone stays open until he stops it."""
+            import threading
+
+            from . import listening as listening_module
+
+            if self._listening:
+                self.stop_listening()
+            self._dictating = True
+            self.dictate_button.setEnabled(False)
+            self.level_label.setText("Microphone level: listening until you stop it")
+            self.show_words("Listening. Say stop, or press Stop, when you have finished.")
+            stop = threading.Event()
+            self._long_stop = stop
+            was_on = bool(getattr(self.context.speaker, "enabled", True))
+            self.context.speaker.stop()
+            self.context.speaker.enabled = False
+
+            def hear():
+                if stop.is_set() or self._shutting_down:
+                    return None
+                self._mic_open = True
+                try:
+                    return hearing.hear(self.context.config)
+                finally:
+                    self._mic_open = False
+
+            def act(words: str) -> None:
+                self.live_words.emit(words)
+
+            turn = live.LongTurn(hear=hear, act=act, stop=lambda: stop.is_set(),
+                                 is_stop=listening_module.is_stop)
+
+            def work() -> None:
+                try:
+                    turn.run()
+                finally:
+                    self.context.speaker.enabled = was_on
+                    self._mic_open = False
+                    self.dictated_done.emit("")
+
+            threading.Thread(target=work, daemon=True, name="AIO long dictation").start()
+
+        def handle_dictated_done(self, _nothing: str = "") -> None:
+            """The long turn is over: the microphone is closed and the words are running."""
+            self._dictating = False
+            self.dictate_button.setEnabled(True)
+            self.level_label.setText("Microphone level: not listening")
 
         def handle_dictated(self, result) -> None:
             """The words from one Dictate press, in the command field, ready to check."""

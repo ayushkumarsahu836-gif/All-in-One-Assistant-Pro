@@ -280,5 +280,102 @@ class LiveSessionTests(unittest.TestCase):
         self.assertEqual(spoken, [], "nothing is said between commands")
 
 
+class WakeLineTests(unittest.TestCase):
+    """The line it says when the door opens, and the microphone waiting for it."""
+
+    def make(self, wake_line="All-in-One Assistant Pro. Active. What is your command, sir?"):
+        spoken = []
+        waited = []
+        heard = [Heard("assistant"), Heard("open notepad")]
+        listener = live.LiveListener()
+        listener.start()
+        session = live.LiveSession(listener, hear=lambda: heard.pop(0),
+                                   act=lambda words: None,
+                                   say=lambda line: spoken.append(line),
+                                   wake_line=wake_line,
+                                   after_say=lambda: waited.append("waited"))
+        return session, spoken, waited
+
+    def test_the_line_is_said_once_the_door_opens(self):
+        session, spoken, waited = self.make()
+        session.step()
+        self.assertEqual(len(spoken), 1)
+        self.assertIn("Active. What is your command", spoken[0])
+
+    def test_the_microphone_waits_for_the_line_to_finish(self):
+        session, spoken, waited = self.make()
+        session.step()
+        self.assertEqual(waited, ["waited"], "the microphone must not open while it talks")
+
+    def test_silent_means_no_line_and_no_wait(self):
+        session, spoken, waited = self.make(wake_line="")
+        session.step()
+        self.assertEqual(spoken, [])
+        self.assertEqual(waited, [])
+
+    def test_the_line_is_not_said_for_a_command_that_is_not_addressed(self):
+        session, spoken, waited = self.make()
+        heard = [Heard("the door is open")]
+        session.hear = lambda: heard.pop(0)
+        session.step()
+        self.assertEqual(spoken, [])
+
+
+class LongTurnTests(unittest.TestCase):
+    """The reel's flow: keep listening, he stops it, it answers."""
+
+    def make(self, phrases, stopped=None):
+        heard = [Heard(phrase) for phrase in phrases]
+        said = []
+        stop = {"now": False}
+        if stopped is not None:
+            stop["now"] = stopped
+        turn = live.LongTurn(hear=lambda: heard.pop(0) if heard else Heard(),
+                             act=lambda words: said.append(words),
+                             stop=lambda: stop["now"],
+                             is_stop=lambda text: text.strip().lower() in ("stop", "that is it"))
+        return turn, said, stop
+
+    def test_a_pause_in_the_middle_does_not_end_the_turn(self):
+        turn, said, stop = self.make(["open", "notepad and", "type hello", "stop"])
+        self.assertEqual(turn.run(), "acted")
+        self.assertEqual(said, ["open notepad and type hello"])
+
+    def test_the_stop_control_ends_the_turn_and_it_answers(self):
+        turn, said, stop = self.make(["what is the weather"])
+        stop["now"] = False
+        turn.hear = lambda: Heard("what is the weather")
+        # The control is pressed after the first phrase.
+        calls = {"n": 0}
+
+        def hear():
+            calls["n"] += 1
+            if calls["n"] == 1:
+                return Heard("what is the weather")
+            # The stop control is pressed while the microphone is open.
+            stop["now"] = True
+            return Heard("")
+
+        turn.hear = hear
+        self.assertEqual(turn.run(), "acted")
+        self.assertEqual(said, ["what is the weather"])
+
+    def test_nothing_said_answers_nothing(self):
+        turn, said, stop = self.make(["stop"])
+        self.assertEqual(turn.run(), "empty")
+        self.assertEqual(said, [])
+
+    def test_a_turn_cannot_run_forever(self):
+        now = {"t": 0.0}
+
+        def clock():
+            now["t"] += 10.0
+            return now["t"]
+
+        turn = live.LongTurn(hear=lambda: Heard("and another thing"),
+                             act=lambda words: None, clock=clock, longest_seconds=60.0)
+        self.assertEqual(turn.run(), "acted")
+
+
 if __name__ == "__main__":
     unittest.main()

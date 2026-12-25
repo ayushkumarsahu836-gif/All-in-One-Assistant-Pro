@@ -722,6 +722,18 @@ it is silent. It is off until you turn it on, from the Settings menu, and the
 setting is remembered. Two things it cannot do yet: tell your voice from another
 person's, and hear the name reliably every time on every machine.
 
+When the name opens it, it says "All-in-One Assistant Pro. Active. What is your
+command, sir?" and only then opens the microphone, so it never talks over the
+command it just asked for. That line is fixed text, not something a model writes,
+so it is the same with a model on this machine, a hosted one, or no network at
+all. The setting `wake_line` chooses the whole line, the single word "Active.",
+or nothing at all.
+
+**Long dictation** is the other way to talk to it, off until you turn it on: the
+microphone stays open while you say a whole instruction, a pause in the middle
+does not end it, and it finishes when you press Stop or say "stop". Then it runs
+what you said straight away, with no Send to press.
+
 Nothing the assistant does not understand is answered with "I cannot do that".
 A phrase it has no command for comes back as what it heard, the nearest
 commands it does have, the offer of Dictate, and an offer to add the thing he
