@@ -669,11 +669,24 @@ if AVAILABLE:
             QMessageBox.information(self, "Every setting", "\n".join(lines))
 
         def _check_updates(self) -> None:
-            from .commands.core import cmd_update
+            """The same flow as the main window's button, not a message box of its own.
 
-            result = cmd_update(self.context, [])
-            self.context.emit(result.text)
-            QMessageBox.information(self, "Check for updates", result.text or "Done.")
+            This button used to say a newer version existed and stop there, with no
+            way to get it from the screen he pressed it on, which is the one thing
+            he asked not to happen. It now hands over to the window's own check,
+            which is the one that can download and install.
+            """
+
+            def report_only() -> None:
+                # No window behind this screen, so all that can be done is to say
+                # what the check found.
+                from .commands.core import cmd_update
+
+                result = cmd_update(self.context, [])
+                self.context.emit(result.text)
+                QMessageBox.information(self, "Check for updates", result.text or "Done.")
+
+            updateflow.open_from_settings(self.parent(), fallback=report_only)
 
         def values(self) -> dict:
             """What the controls hold, ready to be saved."""
@@ -1414,36 +1427,33 @@ if AVAILABLE:
             QMessageBox.information(self, "Every setting", "\n".join(lines))
 
         def check_for_updates(self) -> None:
-            """Check, then say one of three things plainly: none, an update, or the page."""
-            from .commands.core import cmd_update
+            """Check, then say one of four things plainly: none, an update, the page, or a failure.
 
-            result = cmd_update(self.context, [])
-            if result.text:
-                self.show_words(result.text)
-            tag, _link = "", ""
-            try:
-                tag, _link = updates.latest()
-            except Exception:
-                tag = ""
-            state, sentence = updateflow.check_state(result.text, tag,
-                                                     updates.can_install_here())
-            self.update_dialog = UpdateDialog(self, state, sentence, tag.lstrip("vV"))
+            The check itself is in the flow, not here: this only decides how to show
+            what the flow found, so the settings screen can use the same flow.
+            """
+            outcome = updateflow.check()
+            self._update_outcome = outcome
+            if outcome.sentence:
+                self.show_words(outcome.sentence)
+            self.update_dialog = UpdateDialog(self, outcome.state, outcome.sentence,
+                                              outcome.version)
             self.update_dialog.install_button.clicked.connect(self._install_from_dialog)
             self.update_dialog.page_button.clicked.connect(self._open_release_page)
             self.update_dialog.close_button.clicked.connect(self.update_dialog.close)
             self.update_dialog.show()
-            self.context.speaker.say(sentence)
+            self.context.speaker.say(outcome.sentence)
 
-            if state == "none":
+            if outcome.state == "none":
                 return
-            if state == "page":
+            if outcome.state in ("page", "error"):
                 # A Mac or a Linux copy cannot swap itself out from inside the
                 # window, so the page is offered instead of a download that could
-                # never be run from here.
-                self.say(sentence)
+                # never be run from here. A failed check has nothing to offer either.
+                self.say(outcome.sentence)
                 return
-            self.say(sentence + " Press Download and install to get it, or Close to leave it "
-                                 "for later.")
+            self.say(outcome.sentence + " Press Download and install to get it, or Close to leave it "
+                                       "for later.")
 
         def keyPressEvent(self, event) -> None:
             """Enter presses the focused button, the same as Space does."""
@@ -1481,14 +1491,20 @@ if AVAILABLE:
                 self.hearing_said.emit(said)
 
         def _fetch_update(self) -> None:
-            """Background thread: download this computer's file and install it."""
-            try:
-                tag, name, address, size = updates.file_for_this_machine()
-                said = updates.apply_update(address, name, size, progress=self._update_progress)
-            except Exception as exc:
-                self.update_failed.emit(str(exc))
+            """Background thread: download this computer's file and install it.
+
+            The work is the flow's, so this thread only turns the answer into one
+            of the two signals the window already knows how to show.
+            """
+            planned = getattr(self, "_update_outcome", None)
+            if planned is None:
+                self.update_failed.emit("there is nothing to install")
                 return
-            self.update_ready.emit(said)
+            done = updateflow.install(planned, progress=self._update_progress)
+            if done.state == "failed":
+                self.update_failed.emit(done.detail or done.sentence)
+                return
+            self.update_ready.emit(done.sentence)
 
         def finish_update(self, said: str) -> None:
             """The setup is running: say so, then close so it can replace this copy."""

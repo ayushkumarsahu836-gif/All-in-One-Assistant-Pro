@@ -1887,6 +1887,13 @@ skills stay where they are, in `%APPDATA%\AllInOneAssistantPro`, which the
 uninstaller does not touch. `version` shows the version you are on and where
 the settings live.
 
+The button in the window, and item 11 on the settings screen, run that same
+check through one shared piece of code, so they cannot disagree. Both of them
+can go further than the typed command: when there is a newer version with a
+file for this machine, they offer Download and install, which downloads it,
+shows the progress, and starts it after you say yes. The typed `update` command
+only tells you what it found.
+
 ## What is built, for which machine
 
 Every artifact name carries the platform and the architecture, and `version`

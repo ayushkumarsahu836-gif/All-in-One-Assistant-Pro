@@ -1,15 +1,24 @@
-"""The update flow, as words and states rather than widgets.
+"""The update flow: check, download, install, and the words for each step.
 
 The window draws this; everything a person reads or hears is decided here, so it
 can be tested without opening a window and so the same words are used everywhere.
 
-Three states after a check, and they must never be confused with each other:
+The flow itself lives here too, not in the window: `check` finds out what is
+available and what it would download, and `install` downloads and starts it.
+Both take plain arguments and return an `Outcome`, so a test can drive every
+state with the network and the installer stubbed, and both buttons in the window
+- the one in the main window and the one on the settings screen - call the same
+two functions. That is what makes the settings button able to update at all: it
+used to have a message box of its own and no way to download anything.
+
+Four states after a check, and they must never be confused with each other:
 
 * no update - the newest version is the one running, so there is nothing to
   download and no button to download it with;
 * an update - a newer version exists, and the version number is named;
 * cannot install here - a newer version exists, but this copy cannot replace
-  itself, so the release page is offered instead.
+  itself, so the release page is offered instead;
+* error - the check itself did not answer.
 
 Progress is reported as whole percent, and announced at wide steps so a screen
 reader says something useful instead of interrupting every second.
@@ -17,14 +26,111 @@ reader says something useful instead of interrupting every second.
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional, Tuple
+from typing import Callable, Optional, Tuple
 
 from . import __version__, updates
 
 #: The steps at which the download says how far it has got. Quarters are too few
 #: for a slow line and every percent is chatter, so tenths it is.
 ANNOUNCE_STEPS = (10, 25, 50, 75, 90)
+
+
+@dataclass(frozen=True)
+class Outcome:
+    """What one check found, and what it would download. Nothing about a window."""
+
+    state: str
+    sentence: str
+    version: str = ""
+    url: str = ""
+    name: str = ""
+    size: int = 0
+    detail: str = ""
+
+    @property
+    def has_file(self) -> bool:
+        """True when there is a file to download and run."""
+        return self.state == "available" and bool(self.url)
+
+
+def check(fetch: Optional[Callable[[str], object]] = None,
+          can_install: Optional[bool] = None,
+          machine_file: Optional[Callable[..., Tuple[str, str, str, int]]] = None) -> Outcome:
+    """Look for a newer version and work out what it would download.
+
+    The answer is decided from what the release says, not from the words of a
+    message, and nothing is downloaded here. `fetch`, `can_install` and
+    `machine_file` exist so a test can drive every state without a network.
+    """
+    kind, tag, link, message = updates.result(fetch)
+    if kind == "error":
+        return Outcome("error", message, detail=str(message))
+    if kind in ("none", "newest"):
+        return Outcome("none", "No update available. You have the newest version, "
+                       + __version__ + ".")
+    version = str(tag or "").lstrip("vV") or "the newer version"
+    installable = updates.can_install_here() if can_install is None else bool(can_install)
+    if not installable:
+        return Outcome(
+            "page",
+            "Version " + version + " is available. This copy cannot install over itself, "
+            "so the release page has the file.",
+            version=version,
+        )
+    chooser = machine_file or updates.file_for_this_machine
+    try:
+        _tag, name, url, size = chooser(fetch)
+    except Exception as exc:
+        return Outcome(
+            "page",
+            "Version " + version + " is available, but " + str(exc)
+            + ". The release page has the file.",
+            version=version,
+            detail=str(exc),
+        )
+    return Outcome("available", "Version " + version + " is available.",
+                   version=version, url=str(url or ""), name=str(name or ""),
+                   size=int(size or 0))
+
+
+def install(outcome: Outcome, progress: Optional[Callable[[int, int], None]] = None,
+            apply: Optional[Callable[..., str]] = None) -> Outcome:
+    """Download the file an Outcome names and start the installer.
+
+    Every failure comes back as an Outcome rather than an exception, because the
+    caller is a window that has to say something either way, and a background
+    thread that must not take the window down with it.
+    """
+    if not outcome.has_file:
+        return Outcome("failed", "There is nothing to install.",
+                       version=outcome.version, detail="no file to download")
+    runner = apply or updates.apply_update
+    try:
+        said = runner(outcome.url, outcome.name, outcome.size, progress=progress)
+    except Exception as exc:
+        return Outcome("failed",
+                       "The update did not finish: " + str(exc) + ". Nothing was replaced.",
+                       version=outcome.version, detail=str(exc))
+    return Outcome("installing", str(said or installing_text()), version=outcome.version)
+
+
+def open_from_settings(window, fallback: Optional[Callable[[], None]] = None) -> bool:
+    """What the settings screen's Check for updates button does.
+
+    One flow, two buttons: it hands over to the window's own check, which is the
+    one that can download and install. The fallback is only for a copy with no
+    window behind the settings screen, so a button that can only report is the
+    exception rather than the rule. Returns whether the window took it.
+    """
+    opener = getattr(window, "check_for_updates", None)
+    if callable(opener):
+        opener()
+        return True
+    if callable(fallback):
+        fallback()
+    return False
 
 
 def check_state(result_text: str, tag: str, can_install: bool) -> Tuple[str, str]:
