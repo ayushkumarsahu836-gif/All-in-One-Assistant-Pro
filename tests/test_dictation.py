@@ -122,6 +122,24 @@ class TheTwoWordsTests(unittest.TestCase):
         self.assertEqual(dictation.self_check(""), dictation.NOT_A_COMMAND)
         self.assertIn("did not hear", dictation.NOTHING_HEARD.lower())
 
+    def test_a_doubtful_transcript_is_flagged_even_when_it_parses(self):
+        # 22 December: a doubtful dictation is flagged before sending. The words
+        # reading as a command must not turn that into "corrected".
+        self.assertEqual(dictation.self_check("delete every note", unsure=True),
+                         dictation.NOT_SURE)
+        self.assertEqual(dictation.self_check("delete every note"), "corrected")
+
+    def test_the_doubt_sentence_has_no_number_in_it(self):
+        self.assertNotRegex(dictation.NOT_SURE, r"\d")
+
+    def test_the_pane_says_the_words_and_the_doubt_without_a_sureness_figure(self):
+        line = dictation.pane_line("delete every note", unsure=True)
+        self.assertIn("delete every note", line)
+        self.assertIn("not sure", line.lower())
+        self.assertNotIn("sureness", line.lower())
+        self.assertNotRegex(line, r"\d")
+        self.assertNotIn("not sure", dictation.pane_line("open notepad").lower())
+
     def test_a_broken_check_asks_rather_than_claiming_it_is_right(self):
         def broken(text):
             raise RuntimeError("the registry went wrong")

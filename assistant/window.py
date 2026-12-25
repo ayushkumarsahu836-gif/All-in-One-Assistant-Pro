@@ -791,8 +791,9 @@ if AVAILABLE:
             self.dictate_button = QPushButton("D&ictate")
             self.dictate_button.setAccessibleName("Dictate a command")
             self.dictate_button.setAccessibleDescription(
-                "Listens once and puts the words in the command field, so they can be "
-                "checked, corrected and sent with Enter.")
+                "Listens once and puts the words in the command field, ready to send when "
+                "you are. It says dictated when the words are in, then whether they read "
+                "as a command.")
             self.dictate_button.clicked.connect(self.dictate)
             row.addWidget(self.dictate_button)
             self.stop_capture = QPushButton("Sto&p")
@@ -1138,13 +1139,16 @@ if AVAILABLE:
             self.command.setText(words)
             self.command.setFocus()
             self.command.selectAll()
-            self.show_words(result.describe())
+            # The pane says the words and, when the engine was unsure, that it was
+            # unsure: in words, not as a sureness figure.
+            self.show_words(dictation.pane_line(words, result.unsure))
             # The beep already said the words arrived. One word says where they
-            # are, and the check says whether they read as a command: "corrected"
-            # when they do, and the one thing that is wrong when they do not.
-            # Nothing tells him to press Enter, because he sends when he is ready.
+            # are, and then one line: "corrected" when they read as a command,
+            # the doubt when the engine was not sure of them, and the one thing
+            # that is wrong when they read as nothing. Nothing tells him to press
+            # Enter, because he sends when he is ready.
             self.say(dictation.DICTATED)
-            self.say(dictation.self_check(words))
+            self.say(dictation.self_check(words, unsure=result.unsure))
 
         def install_hearing(self) -> None:
             """Download the hearing engine's model, without a command line."""
