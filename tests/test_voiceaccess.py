@@ -167,7 +167,7 @@ class ScreenTests(unittest.TestCase):
                      uia.Control(2, "Cancel", "Button", 30, 40)]
         clicked = []
         original = uia.click_point
-        uia.click_point = lambda x, y: clicked.append((x, y)) or ""
+        uia.click_point = lambda x, y, button="left", count=1: clicked.append((x, y)) or ""
         try:
             self.assertEqual(uia.click_number(2), "Clicked Cancel.")
             self.assertEqual(clicked, [(30, 40)])

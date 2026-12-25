@@ -201,9 +201,28 @@ def resolve(text: str) -> Optional[Plan]:
         return _as_plan("press", *INSTANT_KEYS[said].split())
 
     # click a number, then click a name
-    match = re.match(r"^(?:click|tap|press|choose|select) (?:number |on number )?(\d{1,3})$", said)
+    match = re.match(r"^(?:click|tap|press|choose|select) (?:number |on number )(\d{1,3})$", said)
     if match:
         return _as_plan("click", match.group(1))
+    match = re.match(r"^(?:click|tap|press|choose|select) (\d{1,3})$", said)
+    if match:
+        return _as_plan("click", match.group(1))
+
+    # The same two acts again: opening an item is a double click, and the menu
+    # is a right click. Voice Access's own words, with and without the hyphen.
+    match = re.match(r"^(?:double[ -]?click|double[ -]?tap) (?:number |on number )?(\d{1,3})$", said)
+    if match:
+        return _as_plan("doubleclick", match.group(1))
+    match = re.match(r"^(?:double[ -]?click|double[ -]?tap) (?:on )?(?:the )?(.+)$", said)
+    if match:
+        return _as_plan("doubleclick", match.group(1).strip())
+    match = re.match(r"^(?:right[ -]?click|right[ -]?tap) (?:number |on number )?(\d{1,3})$", said)
+    if match:
+        return _as_plan("rightclick", match.group(1))
+    match = re.match(r"^(?:right[ -]?click|right[ -]?tap) (?:on )?(?:the )?(.+)$", said)
+    if match:
+        return _as_plan("rightclick", match.group(1).strip())
+
     match = re.match(r"^(?:click|tap|choose|select) (?:on )?(?:the )?(.+)$", said)
     if match:
         return _as_plan("click", match.group(1).strip())
@@ -223,7 +242,7 @@ def resolve(text: str) -> Optional[Plan]:
     if match:
         return _scroll_plan(match.group(1), PAGE_NOTCHES * _number(match.group(2), 1))
 
-    match = re.match(r"^scroll (up|down)(?: (?:by )?(\w+)(?: times| lines| pages)?)?$", said)
+    match = re.match(r"^scroll (up|down|left|right)(?: (?:by )?(\w+)(?: times| lines| pages)?)?$", said)
     if match:
         return _scroll_plan(match.group(1), _number(match.group(2) or "", 3))
     match = re.match(r"^scroll (up|down) (\d{1,3})$", said)
@@ -291,7 +310,7 @@ def resolve(text: str) -> Optional[Plan]:
     if match:
         return _as_plan("search", match.group(1).strip())
 
-    match = re.match(r"^(?:type|write|dictate) (.+)$", said)
+    match = re.match(r"^(?:type|write|dictate|insert) (.+)$", said)
     if match:
         return _as_plan("type", match.group(1).strip())
 
@@ -318,13 +337,14 @@ def describe() -> str:
     groups: List[Tuple[str, Sequence[str]]] = (
         ("Opening and closing", ("open notepad", "switch to chrome", "close notepad",
                                  "start menu", "task view", "show desktop")),
-        ("Clicking", ("show numbers", "click 4", "click save", "hide numbers")),
+        ("Clicking", ("show numbers", "click 4", "click save", "double click 4",
+                      "right click 4", "select 3", "hide numbers")),
         ("Keys and editing", ("press control s", "press alt tab", "select all", "copy",
-                              "paste", "undo", "delete that", "press enter",
+                              "paste", "undo", "delete that", "press enter", "insert hello",
                               "next tab", "previous tab", "zoom in", "zoom out",
                               "go back", "go forward", "new tab")),
-        ("Scrolling", ("scroll up", "scroll down three times", "page down",
-                       "scroll down a page", "a little more", "another page")),
+        ("Scrolling", ("scroll up", "scroll down three times", "scroll left", "scroll right",
+                       "page down", "scroll down a page", "a little more", "another page")),
         ("The machine", ("volume up", "volume mute", "brightness up", "wifi off",
                          "settings", "lock", "sleep", "restart", "shut down")),
         ("Searching, typing and OpenClaw", ("search the web for train times",

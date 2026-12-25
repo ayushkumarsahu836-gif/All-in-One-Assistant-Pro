@@ -225,7 +225,7 @@ def check(name: str, args: Sequence[str], control_name: Optional[str] = None) ->
             return deny(reason + ", so it was not run.")
         return ALLOW
 
-    if command == "click":
+    if command in ("click", "doubleclick", "rightclick"):
         target = joined
         if target.isdigit():
             target = control_name or _name_of_number(target)
