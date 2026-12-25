@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+from typing import Tuple
 from pathlib import Path
 
 #: Everything the running app keeps, so a run of a command can be traced.
@@ -120,6 +121,33 @@ def _phone_update(reader=None) -> str:
             "before it replaces this app, and your settings are kept.")
 
 
+def _use_phone_route(key: str) -> str:
+    """Choose the API route for a model no provider serves by its own name.
+
+    The desktop's `use api` rightly refuses a model with no provider line. On the
+    phone the row offers the nearest model of the same family instead, so this
+    switches to that model and says plainly which one it is.
+    """
+    stand_in = PHONE_API_SUBSTITUTES.get(key)
+    if not stand_in:
+        return ""
+    identifier, spoken = stand_in
+    config = _state["context"].config
+    config.set("ai_provider", "openrouter")
+    config.set("ai_model", identifier)
+    try:
+        config.save()
+    except OSError as exc:
+        return json.dumps({"ok": False, "opened": "", "exit": False,
+                           "text": "The setting could not be saved: " + str(exc),
+                           "spoken": "The setting could not be saved."})
+    text = ("Chosen: " + key + " over the API, which is " + spoken + " (" + identifier
+            + ") at OpenRouter, the nearest model of the same family they serve. It is "
+            "not the same size as the copy that runs on the phone.")
+    return json.dumps({"ok": True, "text": text, "spoken": text,
+                       "opened": "", "exit": False})
+
+
 def run(line: str) -> str:
     """Run one line exactly as typed and hand back what the console would show."""
     if not _state["started"] or _state["context"] is None:
@@ -140,6 +168,13 @@ def run(line: str) -> str:
                     + ". Nothing was downloaded.")
         return json.dumps({"ok": True, "text": said, "spoken": said[:600],
                            "opened": "", "exit": False})
+    if len(words) >= 3 and words[0].lower() == "use" and words[1].lower() == "api":
+        # A model with no provider line of its own: the phone's row offers the
+        # nearest one in the same family, so the choice is answered here.
+        chosen = " ".join(words[2:]).strip().lower()
+        answered = _use_phone_route(chosen)
+        if answered:
+            return answered
     try:
         result = run_line(str(line), _state["context"])
     except SystemExit:
@@ -383,6 +418,66 @@ def limits() -> str:
     return json.dumps(list(NOT_ON_THE_PHONE) + list(PHONE_VOICE_LINES))
 
 
+#: The phone's own answer for a model that runs here but that no provider serves.
+#: Pointing the row at a different model would be a lie if it were hidden, so the
+#: row names the model it really reaches and says it is not the same size. Checked
+#: against OpenRouter's own list of 489 models on 25 Dec 2026.
+#: local model -> (the OpenRouter id, the name a person would say)
+PHONE_API_SUBSTITUTES = {
+    "nemotron-3.5-bolt-e2b": ("nvidia/nemotron-3.5-lightning:free", "Nemotron 3.5 Lightning"),
+    "nemotron-3.5-bolt-e4b": ("nvidia/nemotron-3.5-lightning:free", "Nemotron 3.5 Lightning"),
+    "llama3.2:1b": ("meta-llama/llama-3.2-3b-instruct", "Llama 3.2 3B"),
+    "llama3.2": ("meta-llama/llama-3.2-3b-instruct", "Llama 3.2 3B"),
+    "gemma4:12b": ("google/gemma-4-26b-a4b-it:free", "Gemma 4 26B A4B"),
+    "gemma-4-e2b": ("google/gemma-4-26b-a4b-it:free", "Gemma 4 26B A4B"),
+    "gemma-4-e4b": ("google/gemma-4-26b-a4b-it:free", "Gemma 4 26B A4B"),
+    "gemma2:2b": ("google/gemma-2-27b-it", "Gemma 2 27B"),
+    "gemma2:9b": ("google/gemma-2-27b-it", "Gemma 2 27B"),
+    "qwen2.5:0.5b": ("qwen/qwen-2.5-72b-instruct", "Qwen 2.5 72B"),
+    "qwen2.5:3b": ("qwen/qwen-2.5-72b-instruct", "Qwen 2.5 72B"),
+    "qwen2.5:7b": ("qwen/qwen-2.5-72b-instruct", "Qwen 2.5 72B"),
+    "qwen2.5:14b": ("qwen/qwen-2.5-72b-instruct", "Qwen 2.5 72B"),
+    "qwen2.5:32b": ("qwen/qwen-2.5-72b-instruct", "Qwen 2.5 72B"),
+    "mistral:7b": ("mistralai/mistral-small-3.2-24b-instruct", "Mistral Small 3.2 24B"),
+    "phi3.5:3.8b": ("microsoft/phi-4", "Phi 4"),
+    "deepseek-r1:1.5b": ("deepseek/deepseek-r1-0528", "DeepSeek R1 0528"),
+    "deepseek-r1:8b": ("deepseek/deepseek-r1-0528", "DeepSeek R1 0528"),
+    "deepseek-r1:32b": ("deepseek/deepseek-r1-0528", "DeepSeek R1 0528"),
+    "deepseek-v3": ("deepseek/deepseek-v3.2", "DeepSeek V3.2"),
+}
+
+#: Models no provider serves at all. The row says so in words rather than
+#: offering a button that would fail, which is what he asked for.
+PHONE_NO_API = {
+    "openclaw": "OpenClaw is your own service, not a model a provider serves, so "
+                "there is no API route for it.",
+    "openclaw-hosted": "OpenClaw hosted is reached through your own address and key "
+                       "in Settings, not through a provider.",
+    "mixtral:8x7b": "No provider serves a Mixtral model today, so this row has no "
+                    "API route.",
+}
+
+
+def _phone_routes(key: str, routes: list) -> Tuple[list, str]:
+    """The routes for one model on the phone, and a sentence about its API route.
+
+    A model with an API route of its own keeps it. A model without one gets the
+    nearest model of the same family, named exactly as the provider names it, so
+    the row cannot be mistaken for the copy that runs here.
+    """
+    has_api = any(route.get("route") == "api" for route in routes)
+    if has_api:
+        return routes, ""
+    stand_in = PHONE_API_SUBSTITUTES.get(key)
+    if stand_in:
+        identifier, spoken = stand_in
+        note = ("The API route is " + spoken + " (" + identifier + "), the nearest "
+                "model of the same family a provider serves. It is not the same size "
+                "as the copy that runs here.")
+        return routes + [{"route": "api", "provider": "openrouter", "name": identifier}], note
+    return routes, PHONE_NO_API.get(key, "")
+
+
 def catalog() -> str:
     """Every model, every route, in the words the desktop uses for it.
 
@@ -396,6 +491,7 @@ def catalog() -> str:
     for key in list(book.REQUIREMENTS):
         routes = [{"route": route, "provider": provider, "name": name}
                   for route, provider, name in book.routes_for(key)]
+        routes, api_note = _phone_routes(key, routes)
         models.append({
             "key": key,
             "weight": book.weight_of(key),
@@ -404,19 +500,23 @@ def catalog() -> str:
             "routes": routes,
             "routes_line": book.routes_line(key),
             "weights": book.weights_line(key),
+            "api_note": api_note,
         })
     for provider, lines in book.DOCUMENTED.items():
         for name, description in lines:
+            routes, api_note = _phone_routes(name, [
+                {"route": route, "provider": served, "name": served_name}
+                for route, served, served_name in book.routes_for(name)])
             models.append({
                 "key": name,
                 "weight": book.weight_of(name),
                 "runs": book.how_it_runs(name),
                 "requirement": description,
-                "routes": [{"route": route, "provider": served, "name": served_name}
-                           for route, served, served_name in book.routes_for(name)],
+                "routes": routes,
                 "routes_line": book.routes_line(name),
                 "weights": book.weights_line(name),
                 "documented_by": provider,
+                "api_note": api_note,
             })
     providers = []
     for name in ai.PROVIDERS:

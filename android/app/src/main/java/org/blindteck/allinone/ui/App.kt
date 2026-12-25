@@ -736,6 +736,11 @@ private fun ModelsScreen(onBack: () -> Unit) {
                     if (item.weights.isNotBlank()) {
                         Text(text = item.weights, style = MaterialTheme.typography.bodyMedium)
                     }
+                    if (item.apiNote.isNotBlank()) {
+                        // Said in the row itself, so the API route is never
+                        // mistaken for the copy that runs on the phone.
+                        Text(text = item.apiNote, style = MaterialTheme.typography.bodyMedium)
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (item.routes.any { it.route == "download" }) {
                             OutlinedButton(
@@ -747,9 +752,13 @@ private fun ModelsScreen(onBack: () -> Unit) {
                                 modifier = Modifier.heightIn(min = 48.dp),
                             ) { Text("Use the download") }
                         }
-                        if (item.routes.any { it.route == "api" }) {
+                        val apiRoute = item.routes.firstOrNull { it.route == "api" }
+                        if (apiRoute != null) {
                             Button(
                                 onClick = {
+                                    // The row's own name: when the API route is a
+                                    // stand-in, the bridge switches to the model it
+                                    // names and says which one that is.
                                     Engine.run("use api " + item.key) { reply ->
                                         message = reply.text
                                     }

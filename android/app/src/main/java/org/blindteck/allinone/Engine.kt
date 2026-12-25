@@ -69,6 +69,7 @@ data class Model(
     val routes: List<Route>,
     val routesLine: String,
     val weights: String,
+    val apiNote: String = "",
 )
 
 /**
@@ -204,6 +205,7 @@ object Engine {
                             routes = routes,
                             routesLine = item.optString("routes_line"),
                             weights = item.optString("weights"),
+                            apiNote = item.optString("api_note"),
                         )
                     )
                 }
