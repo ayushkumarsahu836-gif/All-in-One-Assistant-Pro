@@ -712,6 +712,16 @@ if they are a command it can run, it says "corrected" and waits for you to send
 them, and if they are not, it says the one thing that is wrong instead. No line
 tells you to press Enter.
 
+**Live listening** is the mode where the microphone is open and the app waits for
+its name. You say "assistant" (or "computer", or the name you gave it) on its
+own, and the microphone opens for exactly the next thing you say: a command runs,
+and anything else is answered the way a typed line would be. Then it closes
+again, and waits for the name. Nothing is said between commands, and a sentence
+that is not for the app leaves no trace at all, so a room with a television in
+it is silent. It is off until you turn it on, from the Settings menu, and the
+setting is remembered. Two things it cannot do yet: tell your voice from another
+person's, and hear the name reliably every time on every machine.
+
 Nothing the assistant does not understand is answered with "I cannot do that".
 A phrase it has no command for comes back as what it heard, the nearest
 commands it does have, the offer of Dictate, and an offer to add the thing he

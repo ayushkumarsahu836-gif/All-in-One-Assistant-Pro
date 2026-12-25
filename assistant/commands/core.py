@@ -258,6 +258,7 @@ def shown_value(key: str, value) -> str:
 SETTING_HELP = {
     "assistant_name": "What the assistant calls itself: the prompt, the greeting and the window title.",
     "home_place": "The town or district the weather reports for you, for example Baripada, Mayurbhanj, Odisha. Empty means the place this copy came with.",
+    "live_listening": "Live listening: wait for the assistant's name, then take one spoken command, and close the microphone again. Off by default.",
     "role": "What you mostly do here: student, developer, writer, researcher or general. It changes how answers are written.",
     "speech_enabled": "Speak answers out loud. yes or no. The speak command changes it at once.",
     "speech_voice": "The name of the voice to use. Empty means the Windows default.",

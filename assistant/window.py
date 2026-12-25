@@ -53,8 +53,8 @@ if not AVAILABLE:
     except Exception:  # neither toolkit: the console still works
         AVAILABLE = False
 
-from . import (__version__, ai, applog, catalog, dictation, hearing, listening, place,
-               proc, roles, speech, updateflow, updates, watchdog, winutil)
+from . import (__version__, ai, applog, catalog, dictation, hearing, listening, live,
+               place, proc, roles, speech, updateflow, updates, watchdog, winutil)
 from .config import Config
 from .commands import load_all
 from .registry import registry
@@ -745,6 +745,7 @@ if AVAILABLE:
         heard = Signal(str)
         audio = Signal(object)
         dictated = Signal(object)
+        live_words = Signal(str)
         #: A command that was run off the window's thread, coming back with its
         #: result so the window can show it.
         answered = Signal(object)
@@ -870,6 +871,10 @@ if AVAILABLE:
                     self.say(gap)
             self._listening = False
             self._stop_listening = None
+            self._live_on = False
+            self._live_stop = None
+            self._live_listener = None
+            self._live_thread = None
             self._listen_thread = None
             self._pending = ""
             self._unsure_send = False
@@ -880,6 +885,7 @@ if AVAILABLE:
             self._blocked_since = 0.0
             self._shutting_down = False
             self.heard.connect(self.handle_heard)
+            self.live_words.connect(self.handle_live_words)
             self.audio.connect(self.handle_audio)
             self.dictated.connect(self.handle_dictated)
             self.answered.connect(self.handle_answered)
@@ -1030,6 +1036,81 @@ if AVAILABLE:
                 return True
             self._last_phrase = (text, now)
             return False
+
+        def toggle_live_listening(self, on: bool = False) -> None:
+            """The switch for live listening: off by default, and his to turn on."""
+            if self._shutting_down:
+                return
+            if on and not self._live_on:
+                self.start_live_listening()
+            elif not on and self._live_on:
+                self.stop_live_listening()
+
+        def start_live_listening(self) -> None:
+            """Wait for the name, take one command, close, and wait again."""
+            import threading
+
+            if self._live_on or self._shutting_down:
+                return
+            self._live_on = True
+            self._live_stop = threading.Event()
+            self.action_live.setChecked(True)
+            self.context.config.set("live_listening", True)
+            self.context.config.save()
+            self.say("Live listening is on. Say the name, then what you want.")
+            stop = self._live_stop
+
+            def hear():
+                # Never listen while the assistant is speaking: the microphone
+                # would hear the answer and take it for his next command.
+                if self._answering is not None:
+                    self._answering.wait()
+                if stop.is_set():
+                    return None
+                self._mic_open = True
+                try:
+                    return hearing.hear(self.context.config)
+                finally:
+                    self._mic_open = False
+
+            def act(words: str) -> None:
+                self.live_words.emit(words)
+
+            self._live_listener = live.LiveListener(
+                name=str(self.context.config.get("assistant_name") or ""))
+            self._live_listener.start()
+            session = live.LiveSession(self._live_listener, hear=hear, act=act,
+                                       stop=lambda: stop.is_set() or self._shutting_down)
+            self._live_thread = threading.Thread(target=session.run, daemon=True,
+                                                 name="AIO live listening")
+            self._live_thread.start()
+
+        def stop_live_listening(self, quiet: bool = False) -> None:
+            if not self._live_on:
+                return
+            self._live_on = False
+            if self._live_stop is not None:
+                self._live_stop.set()
+            if self._live_listener is not None:
+                self._live_listener.stop()
+            self.action_live.setChecked(False)
+            try:
+                self.context.config.set("live_listening", False)
+                self.context.config.save()
+            except Exception:
+                pass
+            if not quiet:
+                self.say("Live listening is off.")
+
+        def handle_live_words(self, words: str) -> None:
+            """One command that came through the door: run it as if he had typed it."""
+            if self._shutting_down or not words.strip():
+                return
+            self.start_command(words)
+
+        def connect_live(self) -> None:
+            """Wire the live mode's own signal once, from the thread to this one."""
+            self.live_words.connect(self.handle_live_words)
 
         def handle_heard(self, words: str) -> None:
             """One phrase from the microphone, handled in the window's own thread."""
@@ -1191,6 +1272,10 @@ if AVAILABLE:
                 thread.join(3.0)
             self._listen_thread = None
             try:
+                self.stop_live_listening(quiet=True)
+            except Exception:
+                pass
+            try:
                 self.context.speaker.stop()
                 self.context.speaker.close()
             except Exception:
@@ -1254,6 +1339,14 @@ if AVAILABLE:
             self.action_read_all.setShortcut(QKeySequence("Ctrl+R"))
             self.action_read_all.triggered.connect(self.read_every_setting)
             settings_menu.addAction(self.action_read_all)
+
+            self.action_live = QAction("&Live listening", self)
+            self.action_live.setCheckable(True)
+            self.action_live.setChecked(bool(self.context.config.get("live_listening")))
+            self.action_live.setStatusTip("Waits for the name, takes one spoken command, "
+                                          "and closes the microphone again")
+            self.action_live.triggered.connect(self.toggle_live_listening)
+            settings_menu.addAction(self.action_live)
 
             self.action_download = QAction("&Download a model", self)
             self.action_download.setShortcut(QKeySequence("Ctrl+D"))

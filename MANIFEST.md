@@ -9,9 +9,9 @@ Regenerate this list with `python tools/make_manifest.py`.
 - CHANGELOG.md (2226 lines, 108796 bytes): What changed in each version.
 - CONTRIBUTING.md (99 lines, 3578 bytes): The rules for changes, and how to add a command.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
-- MANIFEST.md (237 lines, 15153 bytes): This file list.
+- MANIFEST.md (237 lines, 15154 bytes): This file list.
 - PRIVACY.md (90 lines, 4216 bytes)
-- README.md (2257 lines, 111256 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
+- README.md (2267 lines, 111959 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
 - ROADMAP.md (119 lines, 6963 bytes)
 - SECURITY.md (45 lines, 1911 bytes)
 - THIRD-PARTY-NOTICES.md (50 lines, 2693 bytes)
@@ -69,7 +69,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - assistant/commands/ai_cmd.py (877 lines, 38981 bytes): The ask and models commands.
 - assistant/commands/appnote_cmd.py (65 lines, 2703 bytes): The appnote commands: add, list, remove and clear notes for one app.
 - assistant/commands/apps.py (210 lines, 8102 bytes): Opening programs, folders and web addresses.
-- assistant/commands/core.py (686 lines, 29404 bytes): Help, version, settings, the voice switch, exit, and the not-yet notes.
+- assistant/commands/core.py (687 lines, 29554 bytes): Help, version, settings, the voice switch, exit, and the not-yet notes.
 - assistant/commands/doctor_cmd.py (197 lines, 7639 bytes): The self-check: what works on this machine, and what to install.
 - assistant/commands/files_cmd.py (158 lines, 5785 bytes): Listing folders, finding files, and careful deletion.
 - assistant/commands/install_cmd.py (239 lines, 9092 bytes)
@@ -85,7 +85,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - assistant/commands/tools_cmd.py (401 lines, 13276 bytes): Counting, arithmetic, folders, processes and the network.
 - assistant/commands/voiceaccess_cmd.py (540 lines, 18174 bytes)
 - assistant/commands/web.py (89 lines, 2547 bytes): Web search.
-- assistant/config.py (172 lines, 5516 bytes): Settings, their safe defaults, validation, and the JSON file they live in.
+- assistant/config.py (173 lines, 5545 bytes): Settings, their safe defaults, validation, and the JSON file they live in.
 - assistant/context.py (59 lines, 1903 bytes): The object every command receives: settings, voice, notes, timers, input and output.
 - assistant/dictation.py (163 lines, 5815 bytes)
 - assistant/documents.py (175 lines, 8357 bytes)
@@ -94,7 +94,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - assistant/interrupt.py (362 lines, 13022 bytes): Escape twice to stop, real input pausing the plan, and one assistant acting at a time.
 - assistant/inventory.py (131 lines, 4922 bytes)
 - assistant/listening.py (108 lines, 4123 bytes)
-- assistant/live.py (274 lines, 11250 bytes)
+- assistant/live.py (333 lines, 13596 bytes)
 - assistant/modeltools.py (212 lines, 8381 bytes)
 - assistant/news.py (61 lines, 2324 bytes)
 - assistant/nlu.py (751 lines, 37122 bytes): Understanding ordinary sentences and turning them into commands.
@@ -126,7 +126,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - assistant/watchdog.py (103 lines, 3740 bytes)
 - assistant/weather.py (111 lines, 4583 bytes)
 - assistant/whatsnew.py (132 lines, 4652 bytes)
-- assistant/window.py (1635 lines, 79106 bytes)
+- assistant/window.py (1728 lines, 83154 bytes)
 - assistant/winutil.py (414 lines, 16189 bytes): Safe wrappers around Windows: PowerShell, opening files, starting programs, the local address.
 
 ## docs/
@@ -173,7 +173,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/test_instant.py (112 lines, 4647 bytes): Tests for the instant commands that need no model.
 - tests/test_interrupt.py (168 lines, 6654 bytes): Tests for the stop, the pause and the acting lock.
 - tests/test_inventory.py (83 lines, 3696 bytes)
-- tests/test_live.py (215 lines, 8747 bytes)
+- tests/test_live.py (284 lines, 11868 bytes)
 - tests/test_macos_intel.py (140 lines, 6586 bytes)
 - tests/test_macos_run.py (168 lines, 7176 bytes)
 - tests/test_menu.py (286 lines, 14318 bytes): Tests for the settings screen and the voice list.
@@ -215,7 +215,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/test_voice_engines.py (250 lines, 10043 bytes)
 - tests/test_voice_stop.py (156 lines, 4819 bytes): Tests that stopping the voice really stops it, including a child process.
 - tests/test_voiceaccess.py (217 lines, 10098 bytes)
-- tests/test_window.py (891 lines, 42552 bytes)
+- tests/test_window.py (932 lines, 44115 bytes)
 - tests/test_window_verbs.py (167 lines, 7083 bytes)
 - tests/test_windows_run.py (58 lines, 2204 bytes)
 - tests/test_workflow.py (164 lines, 7570 bytes)
@@ -234,4 +234,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_manifest.py (145 lines, 8847 bytes): Rebuilds this file.
 - tools/make_parity.py (94 lines, 3959 bytes)
 
-Total: 204 files, 46700 lines.
+Total: 204 files, 46974 lines.

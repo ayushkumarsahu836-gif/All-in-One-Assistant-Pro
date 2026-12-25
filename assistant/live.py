@@ -159,6 +159,65 @@ def classify(text: str, name: str = "",
         return "ask"
 
 
+class LiveSession:
+    """The mode with ears: the door, one sentence, the work, the door again.
+
+    `hear` is handed to this, so the microphone is the only thing the tests do
+    not provide. Each call records one phrase and closes the microphone again,
+    which is the same call a dictation makes. Nothing is said between phrases:
+    a phrase that is not the name and not after the name leaves no trace.
+    """
+
+    def __init__(self, listener: "LiveListener", hear: Callable[[], object],
+                 act: Callable[[str], object], stop: Optional[Callable[[], bool]] = None,
+                 say: Optional[Callable[[str], object]] = None) -> None:
+        self.listener = listener
+        self.hear = hear
+        self.act = act
+        self.stop = stop or (lambda: False)
+        self.say = say
+
+    @staticmethod
+    def words_of(heard) -> str:
+        """The text of one hearing, or "" when nothing came through."""
+        if heard is None:
+            return ""
+        if not bool(getattr(heard, "ok", True)):
+            return ""
+        return " ".join(str(getattr(heard, "text", "") or "").split())
+
+    def step(self) -> str:
+        """One turn: "ignored", "acted", or "stopped". Silence is "ignored"."""
+        if self.listener.state == "off":
+            return "stopped"
+        verdict = self.listener.handle_text(self.words_of(self.hear()))
+        if verdict == "ignore":
+            # Nothing is said, written or beeped: the room, and the door stays shut.
+            return "ignored"
+        words = self.listener.last_words
+        if verdict == "wake":
+            if self.stop():
+                return "stopped"
+            verdict = self.listener.handle_text(self.words_of(self.hear()))
+            if verdict == "ignore":
+                self.listener.finished_acting()
+                return "ignored"
+            words = self.listener.last_words
+        try:
+            self.act(words)
+        finally:
+            # Whatever happened, the door shuts: the next thing he says has to
+            # start with the name again.
+            self.listener.finished_acting()
+        return "acted"
+
+    def run(self) -> None:
+        """Keep taking turns until the mode is stopped."""
+        while not self.stop() and self.listener.state != "off":
+            if self.step() == "stopped":
+                return
+
+
 class LiveListener:
     """The mode itself: off, waiting for its name, awake for one sentence, acting.
 

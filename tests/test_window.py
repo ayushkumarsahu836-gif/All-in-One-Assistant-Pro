@@ -644,6 +644,47 @@ class DictationWordsTests(unittest.TestCase):
 
 
 @needs_window
+class LiveListeningSwitchTests(unittest.TestCase):
+    """The switch is off until he turns it on, and it closes when he turns it off."""
+
+    def test_it_starts_off_and_toggles(self):
+        import time as clock
+
+        def quiet_ears(_config, seconds=None):
+            clock.sleep(0.05)
+            return window.hearing.Hearing()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            self.assertFalse(win.action_live.isChecked(), "off by default")
+            self.assertFalse(win._live_on)
+            with mock.patch.object(window.hearing, "hear", side_effect=quiet_ears):
+                win.toggle_live_listening(True)
+                app.processEvents()
+                self.assertTrue(win._live_on)
+                self.assertTrue(win.action_live.isChecked())
+                win.toggle_live_listening(False)
+                app.processEvents()
+            self.assertFalse(win._live_on)
+            self.assertFalse(win.action_live.isChecked())
+
+    def test_closing_the_window_stops_it(self):
+        import time as clock
+
+        def quiet_ears(_config, seconds=None):
+            clock.sleep(0.05)
+            return window.hearing.Hearing()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            with mock.patch.object(window.hearing, "hear", side_effect=quiet_ears):
+                win.toggle_live_listening(True)
+                app.processEvents()
+                win.shutdown()
+            self.assertFalse(win._live_on)
+
+
+@needs_window
 class QtFallbackTests(unittest.TestCase):
     """The window works through Qt6 or Qt5, whichever this machine has."""
 

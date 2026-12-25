@@ -211,5 +211,74 @@ class WakeWordTests(unittest.TestCase):
         self.assertFalse(live.is_wake("nova open notepad", name="nova"))
 
 
+class Heard:
+    """What the microphone hands back: one phrase, or nothing."""
+
+    def __init__(self, text="", ok=None, level=40):
+        self.text = text
+        self.ok = bool(text) if ok is None else ok
+        self.level = level
+
+
+class LiveSessionTests(unittest.TestCase):
+    """The mode with ears, where the ears are a list of phrases."""
+
+    def make(self, phrases, acts=None, name=""):
+        heard = [Heard(phrase) for phrase in phrases]
+        said = acts if acts is not None else []
+        listener = live.LiveListener(name=name)
+        listener.start()
+        session = live.LiveSession(listener, hear=lambda: heard.pop(0) if heard else Heard(),
+                                   act=lambda words: said.append(words))
+        return session, said, listener
+
+    def test_the_name_then_a_command_acts_and_the_door_shuts(self):
+        session, said, listener = self.make(["assistant", "open notepad"])
+        self.assertEqual(session.step(), "acted")
+        self.assertEqual(said, ["open notepad"])
+        self.assertEqual(listener.state, "waiting", "the name is needed again next time")
+
+    def test_the_room_between_commands_does_nothing_at_all(self):
+        session, said, listener = self.make(["the door is open", "can you pass the salt"])
+        self.assertEqual(session.step(), "ignored")
+        self.assertEqual(session.step(), "ignored")
+        self.assertEqual(said, [])
+        self.assertEqual(listener.state, "waiting")
+
+    def test_the_name_with_nothing_after_it_closes_the_door_silently(self):
+        session, said, listener = self.make(["assistant", ""])
+        self.assertEqual(session.step(), "ignored")
+        self.assertEqual(said, [])
+        self.assertEqual(listener.state, "waiting")
+
+    def test_a_question_after_the_name_is_answered_like_a_typed_line(self):
+        session, said, listener = self.make(["assistant", "write me a poem about the sea"])
+        self.assertEqual(session.step(), "acted")
+        self.assertEqual(said, ["write me a poem about the sea"])
+
+    def test_a_name_with_a_command_in_one_breath_is_not_the_door(self):
+        # He said not to put the name in front of every command, so one breath
+        # is not the door, and it is not acted on either.
+        session, said, listener = self.make(["assistant open notepad"])
+        self.assertEqual(session.step(), "ignored")
+        self.assertEqual(said, [])
+
+    def test_stopping_mid_turn_acts_on_nothing(self):
+        session, said, listener = self.make(["assistant", "open notepad"])
+        session.stop = lambda: True
+        self.assertEqual(session.step(), "stopped")
+        self.assertEqual(said, [])
+
+    def test_a_turn_that_acts_never_says_what_it_heard(self):
+        spoken = []
+        heard = [Heard("assistant"), Heard("open notepad")]
+        listener = live.LiveListener()
+        listener.start()
+        session = live.LiveSession(listener, hear=lambda: heard.pop(0),
+                                   act=lambda words: None, say=lambda line: spoken.append(line))
+        session.step()
+        self.assertEqual(spoken, [], "nothing is said between commands")
+
+
 if __name__ == "__main__":
     unittest.main()
