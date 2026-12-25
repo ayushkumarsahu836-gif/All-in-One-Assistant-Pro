@@ -115,7 +115,7 @@ class TheSweepTests(unittest.TestCase):
         "update": "check for updates", "use": "use the light model",
         "version": "which version is this", "voiceaccess": "what voice access words are there",
         "voices": "what voices are there", "volume": "turn the volume up",
-        "weather": "what is the weather", "wifi": "turn the wifi off",
+        "place": "where am i", "weather": "what is the weather", "wifi": "turn the wifi off",
         "word": "open word",
     }
 

@@ -262,6 +262,14 @@ def _weather(match: re.Match, line: str, original: str = "") -> Optional[Mapping
     return Mapping("weather", (), line)
 
 
+def _place(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
+    """The place he is in, said once, so the weather stops guessing it."""
+    named = trim_polite(match.group(1) or "") if match.groups() else ""
+    if named:
+        return Mapping("place", tuple(named.split()), line)
+    return Mapping("place", (), line)
+
+
 def _close_window(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
     name = trim_polite(match.group(1) or "")
     name = re.sub(r"\s+(?:window|app|program)$", "", name).strip()
@@ -451,6 +459,8 @@ PATTERNS: Tuple[Tuple[re.Pattern, Callable[[re.Match, str], Optional[Mapping]]],
     (re.compile(r"^(?:check (?:for )?(?:an? )?(?:update|updates|new version)|is there (?:a )?new(?:er)? version|any (?:new )?updates?|update check)$"), _plain("update")),
     (re.compile(r"^(?:what can you do|what do you do|show (?:the )?(?:commands|command list)|list (?:the )?commands|what are (?:your|the) commands|help(?: me)?|i need help|how do i use (?:this|you))$"), _plain("help")),
     (re.compile(r"^(?:what(?:'s| is)? the weather(?: like)?(?: today| outside| now)?|how(?:'s| is) the weather(?: like)?(?: today| outside)?|weather(?: today| report| forecast)?)(?: (?:in|at|for) (.+))?$"), _weather),
+    (re.compile(r"^(?:my place is|i live in|set (?:my )?place(?: to)?|place)\s+(.+)$"), _place),
+    (re.compile(r"^(?:where am i|what(?:'s| is)? my place|which place(?: is mine)?|my place|place|what place(?: is this)?)$"), _plain("place")),
     (re.compile(r"^(?:what can i say|what (?:sentences|phrases)(?: can i say| work)?|which sentences(?: work)?|list (?:the )?(?:sentences|phrases))$"), _plain("phrases")),
     (re.compile(r"^(?:check everything|run (?:a )?(?:checkup|self ?test)|what works(?: here| on this machine)?|self ?test|checkup)$"), _plain("doctor")),
     (re.compile(r"^(?:repeat(?: that)?|say that again|say it again|again|what did you say|kya kaha)$"), _plain("repeat")),

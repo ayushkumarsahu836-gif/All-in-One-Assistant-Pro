@@ -11,7 +11,7 @@ A platform app is at parity when every command below exists there with
 the same meaning, and every capability below behaves the same way. The
 words may be adapted to the platform; the outcomes may not.
 
-## Commands (92)
+## Commands (93)
 
 ### ai
 
@@ -256,10 +256,13 @@ words may be adapted to the platform; the outcomes may not.
 - `news` - Reads a few headlines, when you have turned news on.
   Aliases: headlines, samachar.
   Example: `news`.
+- `place [place name]` - Says the place the weather uses for you, or sets it.
+  Aliases: myplace.
+  Example: `place Baripada`.
 - `search <words>` - Searches the web in your browser.
   Aliases: google, dhundo.
   Example: `search weather in Bhubaneswar`.
-- `weather [city]` - Says the weather now, here or in a city you name.
+- `weather [city]` - Says the weather now, for your place or one you name.
   Aliases: mausam, temperature.
   Example: `weather Bhubaneswar`.
 

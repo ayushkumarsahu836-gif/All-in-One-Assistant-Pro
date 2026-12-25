@@ -152,6 +152,87 @@ class WeatherTests(unittest.TestCase):
         self.assertIn("Nothing else happened", result.text)
 
 
+class WeatherPlaceTests(unittest.TestCase):
+    """The weather names the district, and says when the place is only a guess."""
+
+    DATA = {
+        "current_condition": [{"temp_C": "24", "FeelsLikeC": "24", "humidity": "70",
+                               "windspeedKmph": "6",
+                               "weatherDesc": [{"value": "Clear"}]}],
+        "nearest_area": [{"areaName": [{"value": "Baripada"}],
+                          "region": [{"value": "Orissa"}]}],
+    }
+
+    def test_the_region_is_named_beside_the_town(self):
+        said = weather.describe("Baripada", fetch=lambda url: self.DATA)
+        self.assertTrue(said.startswith("Baripada, Orissa:"), said)
+
+    def test_a_region_already_in_the_name_is_not_repeated(self):
+        data = {"current_condition": self.DATA["current_condition"],
+                "nearest_area": [{"areaName": [{"value": "Baripada, Orissa"}],
+                                  "region": [{"value": "Orissa"}]}]}
+        said = weather.describe("Baripada", fetch=lambda url: data)
+        self.assertTrue(said.startswith("Baripada, Orissa:"), said)
+        self.assertNotIn("Orissa, Orissa", said)
+
+    def test_a_note_about_where_the_place_came_from_is_added(self):
+        said = weather.describe("Baripada", fetch=lambda url: self.DATA,
+                                note=" That place is a guess from your network.")
+        self.assertIn("24 degrees", said)
+        self.assertTrue(said.endswith("guess from your network."), said)
+
+    def test_coordinates_are_asked_for_as_coordinates(self):
+        seen = {}
+
+        def fetch(url):
+            seen["url"] = url
+            return self.DATA
+
+        weather.describe("21.94,86.73", fetch=fetch)
+        self.assertIn("21.94", seen["url"])
+
+    def test_the_command_never_asks_with_no_place_at_all(self):
+        # An empty place is the whole bug: the service then answers with the
+        # town of the internet connection instead of his own.
+        with tempfile.TemporaryDirectory() as tmp:
+            context = make_context(tmp)[0]
+            asked = {}
+
+            def describe(query, note=""):
+                asked["query"] = query
+                return "Baripada, Orissa: 24 degrees."
+
+            with mock.patch("assistant.weather.describe", side_effect=describe):
+                result = dispatch("weather", [], context)
+        self.assertTrue(result.ok, result.text)
+        self.assertTrue(asked["query"].strip(), "the weather was asked with no place")
+        self.assertIn("Baripada", asked["query"])
+
+    def test_a_place_he_names_is_the_one_asked_for(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context = make_context(tmp)[0]
+            asked = {}
+
+            def describe(query, note=""):
+                asked["query"] = query
+                return "Puri, Orissa: 26 degrees."
+
+            with mock.patch("assistant.weather.describe", side_effect=describe):
+                dispatch("weather", ["Puri"], context)
+        self.assertEqual(asked["query"], "Puri")
+
+    def test_the_place_command_says_and_sets_the_place(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            context = make_context(tmp)[0]
+            said = dispatch("place", [], context)
+            self.assertTrue(said.ok, said.text)
+            self.assertIn("Baripada", said.text)
+            set_it = dispatch("place", ["Puri", "Odisha"], context)
+            self.assertTrue(set_it.ok, set_it.text)
+            self.assertIn("Puri Odisha", set_it.text)
+            self.assertEqual(context.config.get("home_place"), "Puri Odisha")
+
+
 class CohereAndNvidiaTests(unittest.TestCase):
     """The two providers he named are in the app, with models to use."""
 

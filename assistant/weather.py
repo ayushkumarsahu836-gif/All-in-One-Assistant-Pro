@@ -3,6 +3,11 @@
 wttr.in answers a plain request with the current conditions for a place, so
 there is nothing to sign up for and nothing to configure. When it cannot be
 reached the answer says so in plain words and nothing else happens.
+
+The place can be a name or a pair of coordinates, and the answer always names
+the place the service itself reports, with its region beside the town, so the
+person can see which place was used. A caller that knows the place came from a
+fallback passes the note to say so, and it is added to the same sentence.
 """
 from __future__ import annotations
 
@@ -54,8 +59,13 @@ def _cannot(cause: str, place: str) -> "WeatherError":
     return WeatherError("I could not read the weather: " + cause + "." + advice)
 
 
-def describe(city: str, fetch: Optional[Callable[[str], Any]] = None) -> str:
-    """One sentence about the weather in that place."""
+def describe(city: str, fetch: Optional[Callable[[str], Any]] = None,
+             note: str = "") -> str:
+    """One sentence about the weather in that place.
+
+    `note` is what the caller must add about where the place came from, such as
+    a network guess. It is empty when the place is the person's own.
+    """
     place = (city or "").strip()
     url = BASE + urllib.parse.quote(place.replace(" ", "+") if place else "") + "?format=j1"
     reader = fetch or fetch_json
@@ -73,9 +83,14 @@ def describe(city: str, fetch: Optional[Callable[[str], Any]] = None) -> str:
     now = conditions[0]
     area = data.get("nearest_area") or []
     named = ""
+    region = ""
     if area and isinstance(area[0], dict):
-        named = _first(area[0].get("areaName"))
+        named = _first(area[0].get("areaName")).strip()
+        region = _first(area[0].get("region")).strip()
     where = named or place or "here"
+    if region and region.lower() not in where.lower():
+        # The district matters to him, so the region is named beside the town.
+        where = where + ", " + region
     temperature = str(now.get("temp_C") or "").strip()
     feels = str(now.get("FeelsLikeC") or "").strip()
     humidity = str(now.get("humidity") or "").strip()
@@ -93,4 +108,4 @@ def describe(city: str, fetch: Optional[Callable[[str], Any]] = None) -> str:
         said += " Humidity " + humidity + " percent."
     if wind:
         said += " Wind " + wind + " kilometres an hour."
-    return said
+    return said + (note or "")

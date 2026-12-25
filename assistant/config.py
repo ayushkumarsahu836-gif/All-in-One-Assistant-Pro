@@ -19,6 +19,7 @@ DEFAULTS: Dict[str, Any] = {
     "news_enabled": False,
     "role": "",
     "listen_on_start": True,
+    "home_place": "",
     "microphone_enabled": True,
     "ai_fallback_provider": "",
     "ai_fallback_model": "",

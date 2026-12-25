@@ -53,8 +53,8 @@ if not AVAILABLE:
     except Exception:  # neither toolkit: the console still works
         AVAILABLE = False
 
-from . import (__version__, ai, applog, catalog, dictation, hearing, listening, proc,
-               roles, speech, updateflow, updates, watchdog, winutil)
+from . import (__version__, ai, applog, catalog, dictation, hearing, listening, place,
+               proc, roles, speech, updateflow, updates, watchdog, winutil)
 from .config import Config
 from .commands import load_all
 from .registry import registry
@@ -451,6 +451,12 @@ if AVAILABLE:
             self.preview_note.setAccessibleName("What was last previewed")
             form.addRow("", self.preview_note)
 
+            self.place_field = QLineEdit(str(self.config.get("home_place") or
+                                             place.DEFAULT_PLACE))
+            self.place_field.setAccessibleName("Your place, which the weather uses")
+            self.place_field.setToolTip("The town or district the weather reports for you")
+            form.addRow("Your place:", self.place_field)
+
             self.rate = QSpinBox()
             self.rate.setRange(-10, 10)
             self.rate.setValue(int(self.config.get("speech_rate") or 0))
@@ -699,6 +705,7 @@ if AVAILABLE:
                 "ai_model": self.model.text().strip(),
                 "ai_provider": self.provider.currentText().strip(),
                 "assistant_name": self.name.text().strip(),
+                "home_place": self.place_field.text().strip(),
                 "role": self.role.currentText().strip(),
                 "listen_on_start": self.listen_on_start.isChecked(),
                 "microphone_enabled": self.microphone.isChecked(),

@@ -32,7 +32,7 @@ def cmd_search(ctx, args):
 
 @registry.command(
     "weather",
-    "Says the weather now, here or in a city you name.",
+    "Says the weather now, for your place or one you name.",
     "weather [city]",
     category="web",
     aliases=("mausam", "temperature"),
@@ -40,14 +40,33 @@ def cmd_search(ctx, args):
     slow=True,
 )
 def cmd_weather(ctx, args):
-    from .. import weather
+    from .. import place, weather
 
-    place = " ".join(args).strip()
+    # Never an empty place: an empty place is what made the service answer with
+    # the town of the network instead of the town he lives in.
+    where = place.locate(ctx.config, " ".join(args).strip())
     try:
-        said = weather.describe(place)
+        said = weather.describe(where.query, note=place.note_for(where))
     except weather.WeatherError as exc:
         return fail(str(exc) + " Nothing else happened.")
     return ok(said)
+
+
+@registry.command(
+    "place",
+    "Says the place the weather uses for you, or sets it.",
+    "place [place name]",
+    category="web",
+    aliases=("myplace",),
+    example="place Baripada",
+)
+def cmd_place(ctx, args):
+    from .. import place
+
+    asked = " ".join(args).strip()
+    if asked:
+        return ok(place.remember(ctx.config, asked))
+    return ok(place.describe_choice(ctx.config))
 
 @registry.command(
     "news",

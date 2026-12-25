@@ -378,12 +378,16 @@ Generated from the code with `python tools/make_command_list.py`.
   Reads a few headlines, when you have turned news on.
   Also: `headlines`, `samachar`
 
+- `place [place name]`
+  Says the place the weather uses for you, or sets it.
+  Also: `myplace`
+
 - `search <words>`
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
 - `weather [city]`
-  Says the weather now, here or in a city you name.
+  Says the weather now, for your place or one you name.
   Also: `mausam`, `temperature`
 
-Total: 92 commands.
+Total: 93 commands.

@@ -953,6 +953,29 @@ test checks that code which would create a file does not create one.
   nothing is closed.
 - `network` says whether this computer is on a network, its address, and the
   Wi-Fi name.
+- `weather` says the weather for your place, and `place` says or sets which
+  place that is. The next section explains how the place is chosen.
+
+## Which place the weather uses
+
+Asking the weather service with no place at all is what makes it answer with
+the town of your internet connection rather than the town you live in. So the
+place is worked out here, in this order, and the answer always names the place
+it used:
+
+1. the place you name in the command, as in `weather Baripada`;
+2. the place Windows says this computer is, when location is switched on for
+   desktop programs, which is the one that follows you when you travel;
+3. the place you saved once, which starts as the town this copy came with, so
+   the first answer is already your own district;
+4. only when there is none of those, a guess from your internet connection,
+   which the answer says out loud is a guess and tells you what to say to fix.
+
+`place` says which place is in use and how it was chosen. `place Baripada` or
+`my place is Baripada, Mayurbhanj` saves one, and it can also be typed on the
+settings screen as "Your place". Nothing is guessed silently: the sentence
+names the place, and the weather service reports the district it found, so the
+answer reads like "Baripada, Orissa: 24 degrees, clear."
 
 ## Voice engines
 
@@ -1461,15 +1484,19 @@ always printed.
   Reads a few headlines, when you have turned news on.
   Also: `headlines`, `samachar`
 
+- `place [place name]`
+  Says the place the weather uses for you, or sets it.
+  Also: `myplace`
+
 - `search <words>`
   Searches the web in your browser.
   Also: `google`, `dhundo`
 
 - `weather [city]`
-  Says the weather now, here or in a city you name.
+  Says the weather now, for your place or one you name.
   Also: `mausam`, `temperature`
 
-Total: 92 commands.
+Total: 93 commands.
 
 ## The window
 
