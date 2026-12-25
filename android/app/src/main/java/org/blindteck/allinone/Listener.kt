@@ -18,17 +18,24 @@ import android.speech.SpeechRecognizer
  */
 class Listener(
     private val context: Context,
-    private val onHeard: (String) -> Unit,
+    private val onHeard: (String, Float) -> Unit,
     private val onQuiet: () -> Unit,
     private val onTrouble: (String) -> Unit,
 ) {
     private var recognizer: SpeechRecognizer? = null
     private var open = false
+    // The loudest the microphone was during the turn, so a quiet one can be
+    // treated as noise rather than as speech.
+    private var loudest = 0f
 
     private val callback = object : RecognitionListener {
         override fun onReadyForSpeech(params: Bundle?) {}
         override fun onBeginningOfSpeech() {}
-        override fun onRmsChanged(rmsdB: Float) {}
+        override fun onRmsChanged(rmsdB: Float) {
+            // The recogniser already reports how loud the microphone is; keeping
+            // the peak costs nothing and lets a quiet turn be treated as noise.
+            if (rmsdB > loudest) loudest = rmsdB
+        }
         override fun onBufferReceived(buffer: ByteArray?) {}
         override fun onEndOfSpeech() {}
         override fun onPartialResults(partialResults: Bundle?) {}
@@ -55,7 +62,7 @@ class Listener(
             val words = results
                 ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 ?.firstOrNull()
-            if (words.isNullOrBlank()) onQuiet() else onHeard(words)
+            if (words.isNullOrBlank()) onQuiet() else onHeard(words, loudest)
         }
     }
 
@@ -83,6 +90,7 @@ class Listener(
             )
         }
         open = true
+        loudest = 0f
         engine.startListening(intent)
     }
 

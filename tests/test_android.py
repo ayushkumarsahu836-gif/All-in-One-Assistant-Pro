@@ -267,8 +267,12 @@ class AppTests(unittest.TestCase):
         permissions = {node.get(namespace + "name") for node in tree.iter("uses-permission")}
         self.assertEqual(
             permissions,
-            {"android.permission.INTERNET", "android.permission.RECORD_AUDIO"},
-            "the app should need the network and the microphone, and nothing else")
+            {"android.permission.INTERNET", "android.permission.RECORD_AUDIO",
+             "android.permission.ACCESS_COARSE_LOCATION"},
+            "the app should need the network, the microphone and a rough location, and nothing else")
+        # A rough location is enough to name his district for the weather, and the
+        # finer permission is never asked for.
+        self.assertNotIn("android.permission.ACCESS_FINE_LOCATION", permissions)
 
     def test_the_app_carries_the_desktop_version(self):
         text = (ANDROID / "app" / "build.gradle.kts").read_text(encoding="utf-8")

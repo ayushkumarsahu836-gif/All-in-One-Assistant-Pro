@@ -17,7 +17,7 @@ from typing import Tuple
 from pathlib import Path
 
 #: Everything the running app keeps, so a run of a command can be traced.
-_state = {"context": None, "out": [], "opened": "", "started": False}
+_state = {"context": None, "out": [], "opened": "", "started": False, "here": {}}
 
 
 class NeedsAnAnswer(Exception):
@@ -168,6 +168,13 @@ def run(line: str) -> str:
                     + ". Nothing was downloaded.")
         return json.dumps({"ok": True, "text": said, "spoken": said[:600],
                            "opened": "", "exit": False})
+    # A weather sentence with no place asks about the phone's own, and the answer
+    # says which place that was, or why it had to fall back.
+    place_sentence = ""
+    if _state.get("here"):
+        rewritten, place_sentence = _weather_with_place(str(line))
+        line = rewritten
+
     # A sentence no phrase matched is put to the model, which may name one command
     # from the list and nothing else. The line it names then runs exactly as a
     # typed one would, so validation and the typed confirmation are unchanged.
@@ -213,6 +220,9 @@ def run(line: str) -> str:
     if said:
         text = "\n".join(said + ([text] if text else []))
     spoken = spoken_text(result) if result.spoken else ""
+    if place_sentence and "weather" in str(line).lower():
+        text = (place_sentence + "\n" + text) if text else place_sentence
+        spoken = (place_sentence + " " + spoken) if spoken else place_sentence
     if understood_by_model:
         # Said plainly, so a wrong guess is easy to correct: he hears which
         # command his sentence was taken to mean.
@@ -434,6 +444,123 @@ PHONE_VOICE_LINES = (
     "With Chatterbox over the internet chosen, the answer is sent to fal.ai to be "
     "spoken, and it is paid for by the character. The phone's own voice sends nothing.",
 )
+
+
+#: What the phone says about the place it used, one sentence per reason it may
+#: not have one. Nothing is guessed silently: a place the app did not get is
+#: named as a fallback, so it never answers confidently about the wrong town.
+#: The reasons the phone may have no fix, plus "fix" for when it has one.
+HERE_SOURCES = ("fix", "denied", "off", "timeout", "none")
+
+HERE_SENTENCES = {
+    "denied": "I cannot get your location, because the app is not allowed to, so I "
+              "asked about the place your network suggests.",
+    "off": "Your location is switched off on the phone, so I asked about the place "
+           "your network suggests.",
+    "timeout": "I could not get a location fix just now, so I asked about the place "
+               "your network suggests.",
+    "none": "I have no location from the phone yet, so I asked about the place your "
+            "network suggests.",
+}
+
+
+def set_here(payload: str) -> str:
+    """Remember the phone's own place, or why there is none.
+
+    Kotlin works the location out, because only Android can ask for it and only
+    Android can name the district. What arrives is either a fix with a name, or
+    the reason there is no fix.
+    """
+    data = json.loads(payload or "{}")
+    source = str(data.get("source") or "none").strip().lower()
+    if source not in HERE_SOURCES:
+        source = "none"
+    place = {"source": source}
+    try:
+        place["lat"] = float(data.get("lat"))
+        place["lon"] = float(data.get("lon"))
+    except (TypeError, ValueError):
+        place["lat"] = None
+        place["lon"] = None
+    place["label"] = str(data.get("label") or "").strip()
+    _state["here"] = place
+    return json.dumps({"ok": True, "source": place["source"], "label": place["label"]})
+
+
+def _here_sentence(place: dict) -> str:
+    """What to say about the place used, or empty when the fix speaks for itself."""
+    if place.get("lat") is not None and place.get("lon") is not None:
+        label = str(place.get("label") or "").strip()
+        if label:
+            return "Using your location: " + label + "."
+        return "Using the place your phone reported."
+    return HERE_SENTENCES.get(str(place.get("source") or "none"), HERE_SENTENCES["none"])
+
+
+def _weather_with_place(line: str):
+    """(the line to run, what to say about the place) for a weather sentence.
+
+    The weather service answers by coordinates, so the phone's own fix is used
+    instead of an empty place, which would make the service guess from the network
+    address and name a town he is not in. A place he names himself is left alone,
+    and a sentence whose place cannot be read is never quietly swapped for the
+    phone's own: it says instead that it fell back.
+    """
+    if _state["context"] is None:
+        return line, ""
+    from assistant import nlu, registry as registry_module
+
+    known = registry_module.registry
+    try:
+        exact = nlu.interpret(line, known)
+        loose = None if exact is not None else nlu.resolve(line, known)
+    except Exception:
+        return line, ""
+    mapping = exact or loose
+    if mapping is None or mapping.command != "weather":
+        return line, ""
+    if list(mapping.args or []):
+        # He named a place, and it was read: ask about that one.
+        return line, ""
+    if exact is None:
+        # The words reached the weather but the place in them was not understood,
+        # so the answer must not pretend it knows which place he meant.
+        return line, ("I could not tell which place you meant, so I asked about the "
+                      "place your network suggests.")
+    place = _state["here"] or {}
+    if place.get("lat") is None or place.get("lon") is None:
+        return line, _here_sentence(place)
+    return "weather " + str(place["lat"]) + "," + str(place["lon"]), _here_sentence(place)
+
+
+def check_line(line: str) -> str:
+    """Does this sentence reach a command, and which one?
+
+    Used before a dictated line is run, so a transcript that reaches nothing is
+    not run at all. The same chain the run itself uses: the phrases first, then
+    the model, so a sentence in another language is checked the same way it would
+    be run, and the model is asked once rather than twice.
+    """
+    if _state["context"] is None:
+        return json.dumps({"maps": False, "command": "", "line": line})
+    from assistant import nlu, registry as registry_module, understanding
+
+    known = registry_module.registry
+    text = str(line or "").strip()
+    try:
+        mapping = nlu.interpret(text, known) or nlu.resolve(text, known)
+    except Exception:
+        mapping = None
+    if mapping is not None:
+        return json.dumps({"maps": True, "command": mapping.command, "line": text})
+    try:
+        chosen = understanding.understand(text, _state["context"].config, known)
+    except Exception:
+        chosen = None
+    if not chosen:
+        return json.dumps({"maps": False, "command": "", "line": text})
+    rebuilt = chosen[0] + ((" " + " ".join(chosen[1])) if chosen[1] else "")
+    return json.dumps({"maps": True, "command": chosen[0], "line": rebuilt})
 
 
 def limits() -> str:

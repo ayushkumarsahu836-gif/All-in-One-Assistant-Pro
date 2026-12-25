@@ -301,6 +301,49 @@ object Engine {
         }
     }
 
+    /** Hand the phone's place, or the reason there is none, to the assistant. */
+    fun setHere(payload: String, done: (String) -> Unit) {
+        val m = module
+        if (m == null) {
+            main.post { done("") }
+            return
+        }
+        worker.execute {
+            val source = try {
+                JSONObject(m.callAttr("set_here", payload).toString()).optString("source")
+            } catch (t: Throwable) {
+                ""
+            }
+            main.post { done(source) }
+        }
+    }
+
+    /**
+     * Does this sentence reach a command, and which one? The same chain a run
+     * uses, so a dictated line is checked the way it will be run.
+     */
+    fun checkLine(line: String, done: (Boolean, String, String) -> Unit) {
+        val m = module
+        if (m == null) {
+            main.post { done(false, "", line) }
+            return
+        }
+        worker.execute {
+            var maps = false
+            var command = ""
+            var rebuilt = line
+            try {
+                val o = JSONObject(m.callAttr("check_line", line).toString())
+                maps = o.optBoolean("maps", false)
+                command = o.optString("command")
+                rebuilt = o.optString("line", line)
+            } catch (t: Throwable) {
+                maps = false
+            }
+            main.post { done(maps, command, rebuilt) }
+        }
+    }
+
     fun limits(done: (List<String>) -> Unit) {
         val m = module
         if (m == null) {

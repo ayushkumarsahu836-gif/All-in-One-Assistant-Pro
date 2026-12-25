@@ -55,7 +55,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import org.blindteck.allinone.Beep
 import org.blindteck.allinone.Engine
+import org.blindteck.allinone.Here
 import org.blindteck.allinone.Listener
 import org.blindteck.allinone.Model
 import org.blindteck.allinone.Reply
@@ -93,7 +95,12 @@ fun AioRoot() {
             version = Engine.version
             // Which voice to speak with is a setting the engine reads, so it is
             // asked for once the engine is up rather than guessed here.
-            if (error == null) Voice.start(context)
+            if (error == null) {
+                Voice.start(context)
+                // The phone's own place, worked out once at start when it is
+                // allowed, so the first weather question already has it.
+                if (Here.allowed(context)) Here.refresh(context) { }
+            }
         }
     }
 
@@ -166,6 +173,14 @@ private fun ChatScreen(
     var working by remember { mutableStateOf(false) }
     var readAloud by rememberSaveable { mutableStateOf(false) }
     var audioSpeaking by remember { mutableStateOf(false) }
+    // True when the words in the field came from dictation, so the answer can
+    // say "corrected" the way the desktop does.
+    var fromDictation by remember { mutableStateOf(false) }
+    // The permission prompt lives further down the screen than the code that
+    // needs it, so it is reached through a holder rather than by moving the
+    // Compose declaration out of order.
+    val askLocationRef = remember { mutableStateOf<((String) -> Unit)?>(null) }
+    var misses by remember { mutableStateOf(0) }
     var status by rememberSaveable { mutableStateOf("") }
     var conversing by rememberSaveable { mutableStateOf(false) }
 
@@ -196,16 +211,13 @@ private fun ChatScreen(
         }
     }
 
-    fun runLine(line: String) {
-        val text = line.trim()
-        if (text.isEmpty() || working) return
-        working = true
-        status = "Working."
+    fun runChecked(text: String) {
         Engine.run(text) { reply: Reply ->
             working = false
             answer = reply.text.ifBlank { reply.spoken }
             transcript = (transcript + "You: " + text + "\n\nAssistant: " + answer + "\n\n").trim()
             command = ""
+            fromDictation = false
             status = if (reply.ok) "" else "That did not work."
             if (reply.opened.isNotBlank()) {
                 try {
@@ -230,20 +242,70 @@ private fun ChatScreen(
         }
     }
 
+    fun runLine(line: String) {
+        val text = line.trim()
+        if (text.isEmpty() || working) return
+        working = true
+        status = "Working."
+        // What was said is checked before it is run, the same way it will be run.
+        // A transcript that reaches no command is not run at all, and a good one
+        // is confirmed with one word rather than a paragraph.
+        Engine.checkLine(text) { maps, commandName, rebuilt ->
+            if (!maps) {
+                working = false
+                misses += 1
+                if (fromDictation) {
+                    status = "I did not understand that. The words are still in the box; " +
+                        "correct them and press Send again."
+                    Voice.say("I did not understand that. Correct it and press Send.")
+                } else if (misses <= 1) {
+                    status = "I did not understand that."
+                    Voice.say("I did not understand that.")
+                } else {
+                    status = "I did not understand that."
+                }
+                return@checkLine
+            }
+            misses = 0
+            if (fromDictation) Voice.say("corrected")
+            val wanted = rebuilt.ifBlank { text }
+            if (commandName == "weather") {
+                // The weather is asked about the phone's own place, and the answer
+                // says which place that was, or why it had to fall back.
+                if (!Here.allowed(context)) {
+                    Voice.say("To answer the weather for your own district, allow location " +
+                        "for this app.")
+                    askLocationRef.value?.invoke(Manifest.permission.ACCESS_COARSE_LOCATION)
+                }
+                Here.refresh(context) { runChecked(wanted) }
+            } else {
+                runChecked(wanted)
+            }
+        }
+    }
+
     SideEffect { runner.value = { line: String -> runLine(line) } }
 
     LaunchedEffect(Unit) {
         if (ears.value == null) {
             ears.value = Listener(
                 context = context,
-                onHeard = { words ->
+                onHeard = { words, level ->
                     Voice.release()
                     val said = words.trim()
                     if (isStop(said)) {
                         closeConversation("Closed. Nothing is listening now.")
                     } else if (said.isNotEmpty()) {
-                        command = said
-                        runner.value(said)
+                        // A turn that reaches no command is noise: nothing is said
+                        // and the microphone simply opens again. A turn too quiet to
+                        // be speech is treated the same way, whatever it looked like
+                        // to the recogniser.
+                        if (level < -2f && !conversing) {
+                            status = "I did not hear anything."
+                        } else {
+                            command = said
+                            runner.value(said)
+                        }
                     }
                 },
                 onQuiet = {
@@ -281,6 +343,16 @@ private fun ChatScreen(
         }
     }
 
+    val askLocation = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        // Either way the place is worked out again: a grant gives a fix, a refusal
+        // sends the reason, and the answer says which place was used.
+        if (granted) Here.refresh(context) { } else Here.refresh(context) { }
+    }
+
+    SideEffect { askLocationRef.value = { permission -> askLocation.launch(permission) } }
+
     val dictate = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -289,7 +361,11 @@ private fun ChatScreen(
         val words = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
         if (!words.isNullOrBlank()) {
             command = words
-            status = "Heard: " + words
+            fromDictation = true
+            // One beep, then one word. The words themselves go into the field and
+            // are not announced, so the screen reader does not read the screen back.
+            Beep.once()
+            Voice.say("dictated")
         }
     }
 
@@ -421,10 +497,11 @@ private fun ChatScreen(
         )
 
         if (status.isNotBlank()) {
+            // Not a live region: the voice says the one word that matters, and a
+            // live region here would read the whole line back over it.
             Text(
                 text = status,
                 style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
 

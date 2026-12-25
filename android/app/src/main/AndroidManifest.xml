@@ -9,6 +9,8 @@
          app asks for the microphone itself. Nothing is recorded or kept: the
          recogniser hands back words and the audio is discarded. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Enough for the district the weather is asked about, and nothing finer. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <!-- Dictation uses the phone's own speech recogniser, so the app has to be
          able to name it on Android 11 and later. -->
