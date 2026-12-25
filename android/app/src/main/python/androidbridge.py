@@ -55,6 +55,10 @@ def start(data_dir: str) -> str:
     # is the phone's answer to the home folder the desktop uses.
     os.environ["XDG_CONFIG_HOME"] = str(data)
     os.environ["HOME"] = str(data)
+    # Windows decides where settings live from APPDATA rather than HOME, so that
+    # is pinned as well: everything this app keeps belongs in its own folder, and
+    # the phone must never read a machine-wide file that happens to exist.
+    os.environ["APPDATA"] = str(data)
     # The Python inside the app runs on Linux, so it has to be told it is the
     # phone: without this an update check would offer a desktop Linux program.
     os.environ["ALLINONE_PLATFORM"] = "android"
@@ -311,6 +315,11 @@ def voice() -> str:
         "languages": [{"code": key, "name": name} for key, name in
                       sorted(speech.CHATTERBOX_LANGUAGES.items(), key=lambda item: item[1])],
         "key_set": bool(str(config.get("chatterbox_api_key") or "")),
+        # The other Chatterbox route, offered on the phone as the desktop offers
+        # it, with the truth about it said in the list itself.
+        "local_note": ("Chatterbox downloaded to the phone cannot run here: it needs PyTorch "
+                       "and about 3.2 GB of weights, which a phone cannot carry. Choosing it "
+                       "leaves the phone's own voice in place, and this is the reason."),
         "url": speech.CHATTERBOX_API_URL,
         "chunk": speech.CHATTERBOX_API_CHUNK,
         "rate_per_1000": CHATTERBOX_RATE_PER_1000,

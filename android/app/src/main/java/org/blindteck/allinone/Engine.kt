@@ -40,6 +40,7 @@ data class VoiceInfo(
     val keySet: Boolean,
     val languages: List<Pair<String, String>>,
     val ratePer1000: Double,
+    val localNote: String = "",
 )
 
 /** One answer, cut into the pieces the hosted voice accepts. */
@@ -240,6 +241,7 @@ object Engine {
                     keySet = o.optBoolean("key_set", false),
                     languages = languages,
                     ratePer1000 = o.optDouble("rate_per_1000", 0.025),
+                    localNote = o.optString("local_note"),
                 )
             } catch (t: Throwable) {
                 VoiceInfo("android", "en", "English", false, emptyList(), 0.025)

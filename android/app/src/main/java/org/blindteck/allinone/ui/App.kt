@@ -477,6 +477,7 @@ private fun SettingsScreen(
     var chatterboxKeySet by rememberSaveable { mutableStateOf(false) }
     var languages by remember { mutableStateOf(emptyList<Pair<String, String>>()) }
     var rate by remember { mutableStateOf(0.025) }
+    var localNote by rememberSaveable { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         Engine.settings { current ->
@@ -491,6 +492,7 @@ private fun SettingsScreen(
         Engine.voice { info ->
             languages = info.languages
             rate = info.ratePer1000
+            localNote = info.localNote
             if (voiceLanguage.isBlank()) voiceLanguage = info.language
         }
         Engine.models { _, names -> providers = names }
@@ -560,6 +562,7 @@ private fun SettingsScreen(
         listOf(
             "android" to "This phone's own voice",
             "chatterbox-api" to "Chatterbox over the internet, paid per character",
+            "chatterbox" to "Chatterbox downloaded to the phone - cannot run on a phone",
         ).forEach { entry ->
             Row(
                 modifier = Modifier
@@ -567,7 +570,23 @@ private fun SettingsScreen(
                     .selectable(
                         selected = voice == entry.first,
                         role = Role.RadioButton,
-                        onClick = { voice = entry.first },
+                        onClick = {
+                            if (entry.first == "chatterbox") {
+                                // Offered like the other two, and honest about
+                                // itself: it cannot run here, so the choice stays
+                                // where it was and the reason is said plainly.
+                                message = if (localNote.isNotBlank()) {
+                                    localNote
+                                } else {
+                                    "Chatterbox downloaded to the phone cannot run here: it " +
+                                        "needs PyTorch and about 3.2 GB of weights. The phone's " +
+                                        "own voice stays in place."
+                                }
+                            } else {
+                                voice = entry.first
+                                message = ""
+                            }
+                        },
                     )
                     .heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -576,6 +595,12 @@ private fun SettingsScreen(
                 Spacer(Modifier.width(8.dp))
                 Text(text = entry.second, style = MaterialTheme.typography.bodyMedium)
             }
+        }
+        if (localNote.isNotBlank()) {
+            Text(
+                text = localNote,
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
 
         if (voice == "chatterbox-api") {
