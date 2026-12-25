@@ -94,6 +94,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - assistant/interrupt.py (362 lines, 13022 bytes): Escape twice to stop, real input pausing the plan, and one assistant acting at a time.
 - assistant/inventory.py (131 lines, 4922 bytes)
 - assistant/listening.py (108 lines, 4123 bytes)
+- assistant/live.py (238 lines, 9296 bytes)
 - assistant/modeltools.py (212 lines, 8381 bytes)
 - assistant/news.py (61 lines, 2324 bytes)
 - assistant/nlu.py (751 lines, 37122 bytes): Understanding ordinary sentences and turning them into commands.
@@ -172,6 +173,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/test_instant.py (112 lines, 4647 bytes): Tests for the instant commands that need no model.
 - tests/test_interrupt.py (168 lines, 6654 bytes): Tests for the stop, the pause and the acting lock.
 - tests/test_inventory.py (83 lines, 3696 bytes)
+- tests/test_live.py (183 lines, 7292 bytes)
 - tests/test_macos_intel.py (140 lines, 6586 bytes)
 - tests/test_macos_run.py (168 lines, 7176 bytes)
 - tests/test_menu.py (286 lines, 14318 bytes): Tests for the settings screen and the voice list.
@@ -232,4 +234,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_manifest.py (145 lines, 8847 bytes): Rebuilds this file.
 - tools/make_parity.py (94 lines, 3959 bytes)
 
-Total: 202 files, 46209 lines.
+Total: 204 files, 46630 lines.
