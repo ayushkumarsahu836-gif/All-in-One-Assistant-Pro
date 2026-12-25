@@ -209,10 +209,20 @@ class ActorLock:
 
     A lock on an open file, so a copy that crashes or is killed lets go at once:
     the operating system closes the file for it.
+
+    The note saying which copy is acting lives in its own file beside the lock,
+    and it has to. On Windows the lock is a byte range held on that handle, and
+    a file locked that way cannot be read through any other handle until the
+    lock goes - which is exactly what a lock should do, and useless for a note.
+    Keeping the two apart makes the same two things true on every platform: the
+    lock is the truth about who may act, and the note can be read while it is
+    held. The note can also be left behind by a crash; the lock cannot, so the
+    lock is what is trusted and the note is only a lead.
     """
 
     def __init__(self, path) -> None:
         self.path = Path(path)
+        self.note_path = self.path.with_suffix(".pid")
         self._handle = None
 
     def acquire(self) -> bool:
@@ -248,15 +258,29 @@ class ActorLock:
             except OSError:
                 pass
             return False
+        self._handle = handle
+        self._write_note()
+        return True
+
+    def _write_note(self) -> None:
+        """Say which copy is acting, in a file that can be read while it acts."""
         try:
-            handle.seek(0)
-            handle.truncate()
-            handle.write(str(os.getpid()) + "\n")
-            handle.flush()
+            self.note_path.write_text(str(os.getpid()) + "\n", encoding="utf-8")
         except OSError:
             pass
-        self._handle = handle
-        return True
+
+    def _clear_note(self) -> None:
+        try:
+            self.note_path.unlink()
+        except OSError:
+            pass
+
+    def who(self) -> str:
+        """The process id of the copy holding the lock, or "" when there is none."""
+        try:
+            return self.note_path.read_text(encoding="utf-8").strip()
+        except OSError:
+            return ""
 
     def release(self) -> None:
         handle, self._handle = self._handle, None
@@ -278,6 +302,7 @@ class ActorLock:
             handle.close()
         except OSError:
             pass
+        self._clear_note()
 
 
 class Watch:

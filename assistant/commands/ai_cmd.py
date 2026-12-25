@@ -864,8 +864,10 @@ def cmd_plan(ctx, args):
     watch = interrupt.Watch(ctx.config.path.parent / "acting.lock", extra_stop=stop)
     with watch as ready:
         if not ready:
+            holder = watch.lock.who()
             return fail("Another copy of this assistant is already doing something on this "
-                        "screen, and two of them would fight over it. Nothing was done.")
+                        "screen" + (" (process " + holder + ")" if holder else "")
+                        + ", and two of them would fight over it. Nothing was done.")
         ctx.emit(watch.describe_watching())
         worked, report = planner.run(plan, lambda line: run_line(line, ctx),
                                      should_stop=watch.should_stop)
