@@ -1447,9 +1447,17 @@ always printed.
   Says whether the hearing engine is installed, or installs its model.
   Also: `installhearing`
 
+- `keyboard <show | hide>`
+  Shows or hides the on-screen keyboard, for typing with the pointer.
+  Also: `osk`
+
 - `listen`
   Listens for spoken commands until you stop it. Nothing listens unless you type this.
   Also: `listening`, `microphone`
+
+- `media <play | pause | next | previous | stop>`
+  Plays, pauses or skips what is playing, with the media keys.
+  Also: `playback`
 
 - `mic`
   Says whether spoken commands can work here, and how to start them.
@@ -1459,7 +1467,7 @@ always printed.
   Numbers everything on screen, so anything can be chosen by saying its number.
   Also: `shownumbers`, `shownumbershere`
 
-- `press <keys>`
+- `press <keys> [times]`
   Presses keys in the window that has focus, for example press control s.
   Also: `hotkey`
 
@@ -1474,6 +1482,10 @@ always printed.
   Brings the window with that name to the front.
   Also: `switch`, `activate`, `focus`
 
+- `tripleclick <number or name>`
+  Triple clicks a control by its number or name, which selects a whole line or paragraph.
+  Also: `threeclick`
+
 - `type <text>`
   Types text into the window that has focus. Off by default.
   Also: `typeinto`
@@ -1481,6 +1493,10 @@ always printed.
 - `voiceaccess`
   Lists the Voice Access words this assistant understands.
   Also: `vacommands`
+
+- `window <minimise | maximise | restore | snap left | snap right | task view | show desktop | switch>`
+  Minimises, maximises, restores, snaps, switches or shows the desktop.
+  Also: `windowaction`
 
 ### Web
 
@@ -1500,7 +1516,7 @@ always printed.
   Says the weather now, for your place or one you name.
   Also: `mausam`, `temperature`
 
-Total: 93 commands.
+Total: 97 commands.
 
 ## The window
 

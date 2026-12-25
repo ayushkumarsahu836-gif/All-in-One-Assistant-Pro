@@ -11,7 +11,7 @@ A platform app is at parity when every command below exists there with
 the same meaning, and every capability below behaves the same way. The
 words may be adapted to the platform; the outcomes may not.
 
-## Commands (93)
+## Commands (97)
 
 ### ai
 
@@ -229,14 +229,20 @@ words may be adapted to the platform; the outcomes may not.
 - `hearing [install | status]` - Says whether the hearing engine is installed, or installs its model.
   Aliases: installhearing.
   Example: `hearing install`.
+- `keyboard <show | hide>` - Shows or hides the on-screen keyboard, for typing with the pointer.
+  Aliases: osk.
+  Example: `keyboard show`.
 - `listen` - Listens for spoken commands until you stop it. Nothing listens unless you type this.
   Aliases: listening, microphone.
+- `media <play | pause | next | previous | stop>` - Plays, pauses or skips what is playing, with the media keys.
+  Aliases: playback.
+  Example: `media next`.
 - `mic` - Says whether spoken commands can work here, and how to start them.
   Aliases: voiceinput.
 - `numbers [hide]` - Numbers everything on screen, so anything can be chosen by saying its number.
   Aliases: shownumbers, shownumbershere.
   Example: `numbers`.
-- `press <keys>` - Presses keys in the window that has focus, for example press control s.
+- `press <keys> [times]` - Presses keys in the window that has focus, for example press control s.
   Aliases: hotkey.
   Example: `press control s`.
 - `rightclick <number or name>` - Right clicks a control by its number or name, which opens its menu.
@@ -247,10 +253,16 @@ words may be adapted to the platform; the outcomes may not.
 - `switchto <window name>` - Brings the window with that name to the front.
   Aliases: switch, activate, focus.
   Example: `switchto notepad`.
+- `tripleclick <number or name>` - Triple clicks a control by its number or name, which selects a whole line or paragraph.
+  Aliases: threeclick.
+  Example: `tripleclick 4`.
 - `type <text>` - Types text into the window that has focus. Off by default.
   Aliases: typeinto.
 - `voiceaccess` - Lists the Voice Access words this assistant understands.
   Aliases: vacommands.
+- `window <minimise | maximise | restore | snap left | snap right | task view | show desktop | switch>` - Minimises, maximises, restores, snaps, switches or shows the desktop.
+  Aliases: windowaction.
+  Example: `window snap left`.
 ### web
 
 - `news` - Reads a few headlines, when you have turned news on.

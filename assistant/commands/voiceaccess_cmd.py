@@ -6,7 +6,9 @@ it cannot work here.
 """
 from __future__ import annotations
 
-from .. import uia, voiceaccess, winutil
+import re
+
+from .. import proc, uia, voiceaccess, winutil
 from ..registry import registry
 from ..result import fail, ok
 
@@ -97,6 +99,22 @@ def cmd_doubleclick(ctx, args):
 
 
 @registry.command(
+    "tripleclick",
+    "Triple clicks a control by its number or name, which selects a whole line or paragraph.",
+    "tripleclick <number or name>",
+    category="voice",
+    aliases=("threeclick",),
+    example="tripleclick 4",
+)
+def cmd_tripleclick(ctx, args):
+    problem = _needs_windows()
+    if problem:
+        return problem
+    target = " ".join(args).strip()
+    return _click_target(ctx, target, "triple clicks", count=3)
+
+
+@registry.command(
     "rightclick",
     "Right clicks a control by its number or name, which opens its menu.",
     "rightclick <number or name>",
@@ -116,7 +134,7 @@ def cmd_rightclick(ctx, args):
 @registry.command(
     "press",
     "Presses keys in the window that has focus, for example press control s.",
-    "press <keys>",
+    "press <keys> [times]",
     category="voice",
     aliases=("hotkey",),
     example="press control s",
@@ -125,10 +143,19 @@ def cmd_press(ctx, args):
     problem = _needs_windows()
     if problem:
         return problem
-    keys = " ".join(args).strip()
+    words = [word for word in args if word.strip()]
+    if words and words[-1].strip().lower() == "times":
+        words.pop()
+    times = 1
+    if len(words) > 1 and (words[-1].isdigit() or words[-1].isalpha()):
+        counted = voiceaccess.small_count(words[-1], 0)
+        if counted:
+            words.pop()
+            times = max(1, min(50, counted))
+    keys = " ".join(words).strip()
     if not keys:
         return fail("Which keys? For example: press control s")
-    said = uia.press(keys)
+    said = uia.press(keys, times=times)
     if said.lower().startswith(("the keys could not", "which keys")):
         return fail(said)
     return ok(said)
@@ -169,8 +196,13 @@ def cmd_switchto(ctx, args):
     if problem:
         return problem
     title = " ".join(args).strip()
-    if not title:
-        return fail("Which window should I switch to?")
+    # "switch to chrome" arrives as "to chrome", and "switch window" as "window".
+    # The words that only point at the window are taken off here, so the name
+    # that is searched for is the name of the program.
+    title = re.sub(r"^(?:to|the|my)\s+", "", title, flags=re.IGNORECASE).strip()
+    title = re.sub(r"\s+(?:window|app|program)$", "", title, flags=re.IGNORECASE).strip()
+    if not title or title.lower() in ("window", "this", "that", "it"):
+        return fail("Which window should I switch to? Say switch to and its name.")
     said = uia.activate(title)
     if said.lower().startswith(("no window", "the window could not", "which window")):
         return fail(said)
@@ -191,17 +223,121 @@ def cmd_closewindow(ctx, args):
     if problem:
         return problem
     title = " ".join(args).strip()
-    if not title:
-        return fail("Which window should I close?")
+    title = re.sub(r"^(?:the|this|that)\s+", "", title, flags=re.IGNORECASE).strip()
+    front = title.lower() in ("", "window", "this", "that", "it", "app", "program")
+    if front:
+        # "Close the window" means the one in front, and it is named from its
+        # own title so the question says which window is about to go.
+        title = uia.foreground_title() or "the window that has focus"
     if not ctx.confirm("This closes " + title + ", and anything unsaved in it may be lost."):
         return ok("Cancelled. Nothing was closed.")
-    said = uia.activate(title)
-    if said.lower().startswith("no window"):
-        return fail(said)
+    if not front:
+        said = uia.activate(title)
+        if said.lower().startswith("no window"):
+            return fail(said)
     keys = uia.press("alt f4")
     if keys.lower().startswith("the keys could not"):
         return fail(keys)
     return ok("Asked " + title + " to close.")
+
+
+#: What each window word does. The three that need the real Windows key are
+#: marked, because SendKeys' "win" is Control Escape and would do something else.
+WINDOW_KEYS = {
+    "minimise": ("press", "alt space n"),
+    "minimize": ("press", "alt space n"),
+    "maximise": ("press", "alt space x"),
+    "maximize": ("press", "alt space x"),
+    "restore": ("press", "alt space r"),
+    "restore the window": ("press", "alt space r"),
+    "snap left": ("win", "left"),
+    "snap right": ("win", "right"),
+    "snap up": ("win", "up"),
+    "snap down": ("win", "down"),
+    "move left": ("win", "left"),
+    "move right": ("win", "right"),
+    "show desktop": ("win", "d"),
+    "go to desktop": ("win", "d"),
+    "task view": ("win", "tab"),
+    "switch": ("press", "alt tab"),
+    "next": ("press", "alt tab"),
+    "previous": ("press", "alt shift tab"),
+    "maximise all": ("win", "up"),
+}
+
+
+@registry.command(
+    "window",
+    "Minimises, maximises, restores, snaps, switches or shows the desktop.",
+    "window <minimise | maximise | restore | snap left | snap right | task view | show desktop | switch>",
+    category="voice",
+    aliases=("windowaction",),
+    example="window snap left",
+)
+def cmd_window(ctx, args):
+    problem = _needs_windows()
+    if problem:
+        return problem
+    action = " ".join(args).strip().lower()
+    if not action:
+        return fail("What should the window do? Say window snap left, window maximise, "
+                    "window restore, window task view or window show desktop.")
+    how = WINDOW_KEYS.get(action)
+    if how is None:
+        return fail("I do not know that window action. I can minimise, maximise, restore, "
+                    "snap left, right, up or down, switch, show the task view, or show the desktop.")
+    kind, keys = how
+    said = uia.win_key(keys) if kind == "win" else uia.press(keys)
+    if said.lower().startswith(("the keys could not", "i do not know", "which keys")):
+        return fail(said)
+    return ok("Done: " + action + ".")
+
+
+@registry.command(
+    "media",
+    "Plays, pauses or skips what is playing, with the media keys.",
+    "media <play | pause | next | previous | stop>",
+    category="voice",
+    aliases=("playback",),
+    example="media next",
+)
+def cmd_media(ctx, args):
+    problem = _needs_windows()
+    if problem:
+        return problem
+    action = " ".join(args).strip().lower() or "play pause"
+    said = uia.media(action)
+    if said.lower().startswith(("the media key could not", "say media")):
+        return fail(said)
+    return ok("Done: media " + action + ".")
+
+
+@registry.command(
+    "keyboard",
+    "Shows or hides the on-screen keyboard, for typing with the pointer.",
+    "keyboard <show | hide>",
+    category="voice",
+    aliases=("osk",),
+    example="keyboard show",
+)
+def cmd_keyboard(ctx, args):
+    problem = _needs_windows()
+    if problem:
+        return problem
+    action = (args[0].strip().lower() if args else "show")
+    if action in ("hide", "off", "close"):
+        try:
+            done = proc.run(["taskkill", "/im", "osk.exe", "/f"], capture_output=True,
+                            text=True, timeout=15)
+        except Exception as exc:
+            return fail("The on-screen keyboard could not be closed: " + str(exc))
+        if done.returncode != 0:
+            return ok("The on-screen keyboard was not open.")
+        return ok("The on-screen keyboard is closed.")
+    worked, said = winutil.start_process(["osk.exe"])
+    if not worked:
+        return fail(said)
+    return ok("The on-screen keyboard is open.")
 
 
 @registry.command(

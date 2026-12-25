@@ -346,6 +346,30 @@ def _type_out(match: re.Match, line: str, original: str = "") -> Optional[Mappin
     return Mapping("type", tuple(words.split()), line, explicit=True)
 
 
+def _window(match: re.Match, line: str, original: str = "") -> Mapping:
+    """The window itself: snapped, put back, the desktop, the task view."""
+    action = (match.group(1) or "").strip().lower()
+    return Mapping("window", tuple(action.split()), line, explicit=True)
+
+
+def _media(match: re.Match, line: str, original: str = "") -> Mapping:
+    """Play, pause or skip what is playing."""
+    action = (match.group(1) or "").strip().lower()
+    return Mapping("media", tuple(action.split()), line, explicit=True)
+
+
+def _key_times(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
+    """A key pressed a number of times, in the words people use for it."""
+    keys = (match.group(1) or "").strip()
+    count = (match.group(2) or "").strip().lower()
+    words = {"once": 1, "twice": 2, "thrice": 3, "one": 1, "two": 2, "three": 3,
+             "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
+    times = int(count) if count.isdigit() else words.get(count, 0)
+    if not keys or not times:
+        return None
+    return Mapping("press", tuple(keys.split()) + (str(times), "times"), line, explicit=True)
+
+
 def _pointer(command: str) -> Callable[..., Mapping]:
     """A sentence that names what to click, for the click verbs beyond a plain click."""
 
@@ -445,10 +469,18 @@ PATTERNS: Tuple[Tuple[re.Pattern, Callable[[re.Match, str], Optional[Mapping]]],
     (re.compile(r"^(?:sleep|go to sleep|put the computer to sleep|computer ko sleep karo)$"), _explicit("sleep")),
     (re.compile(r"^(?:delete|remove|hatao)\s+(?:the\s+|this\s+|that\s+)?(.+)$"), _explicit("delete")),
     (re.compile(r"^(?:exit|quit|close the assistant|assistant band karo)$"), _explicit("exit")),
+    (re.compile(r"^(?:triple[ -]?click|triple[ -]?tap) (?:number |on number )?(\d{1,3})$"), _pointer("tripleclick")),
+    (re.compile(r"^(?:triple[ -]?click|triple[ -]?tap) (?:on )?(?:the )?(.+)$"), _pointer("tripleclick")),
     (re.compile(r"^(?:double[ -]?click|double[ -]?tap) (?:number |on number )?(\d{1,3})$"), _pointer("doubleclick")),
     (re.compile(r"^(?:double[ -]?click|double[ -]?tap) (?:on )?(?:the )?(.+)$"), _pointer("doubleclick")),
     (re.compile(r"^(?:right[ -]?click|right[ -]?tap) (?:number |on number )?(\d{1,3})$"), _pointer("rightclick")),
     (re.compile(r"^(?:right[ -]?click|right[ -]?tap) (?:on )?(?:the )?(.+)$"), _pointer("rightclick")),
+    (re.compile(r"^(?:snap|move) (?:the )?(?:window )?(?:to the |to )?(left|right|up|down)$"), _window),
+    (re.compile(r"^(minimise|minimize|maximise|maximize|restore)(?: the)?(?: window)?$"), _window),
+    (re.compile(r"^(show desktop|show the desktop|go to desktop|go home|task view|show task view|task switcher|list all windows|show all windows|switch window|switch windows)$"), _window),
+    (re.compile(r"^(?:media )?(play|pause|play pause|resume|next|next track|skip|previous|previous track|last track)(?: music| track| song)?$"), _media),
+    (re.compile(r"^(?:media stop|stop the music)$"), _media),
+    (re.compile(r"^(?:press|hit|send) (.+?) (\w+) times$"), _key_times),
     (re.compile(r"^(?:type|type this|type that)(?:\s+(.+))?$"), _type_out),
     (re.compile(r"^(?:add|put)\s+(?:it\s+)?(?:to\s+)?(?:my\s+)?(?:to-?do|todo|task)\s+list(?:\s+(.+))?$|^(?:to-?do|todo)\s+(?:add\s+)?(.+)$"), _todo),
     (re.compile(r"^(?:what(?:'s| is)? the (?:time|date)(?: now)?|what time is it|what(?:'s| is)? today(?:\'s date)?|(?:the )?(?:time|date)(?: now| please)?|current (?:time|date)|tell the time|kitne baje(?: hain?)?|samay kya hai)$"), _plain("time")),
