@@ -1,4 +1,5 @@
 """Tests for spoken output and the speech queue."""
+import threading
 import time
 import unittest
 from unittest import mock
@@ -74,6 +75,71 @@ class SpeakerTests(unittest.TestCase):
         speaker.say("   ")
         speaker.wait(1.0)
         self.assertEqual(backend.spoken, [])
+
+
+class CutOffBackend(Backend):
+    """A voice that speaks until it is stopped, then fails like a killed process."""
+
+    name = "cut-off"
+    available = True
+
+    def __init__(self) -> None:
+        self.calls = 0
+        self.started = threading.Event()
+        self.release = threading.Event()
+
+    def speak(self, text: str) -> None:
+        self.calls += 1
+        self.started.set()
+        self.release.wait(5.0)
+        raise RuntimeError("the voice process was stopped")
+
+    def stop(self) -> None:
+        self.release.set()
+
+
+class ClosingStopsTheVoiceTests(unittest.TestCase):
+    """Closing the window must not leave a voice process running behind it."""
+
+    def test_nothing_is_spoken_after_close(self):
+        backend = RecordingBackend()
+        speaker = Speaker(backend=backend)
+        for word in ("one", "two", "three"):
+            speaker.say(word)
+        speaker.close()
+        spoken_by_then = list(backend.spoken)
+        time.sleep(0.1)
+        self.assertEqual(backend.spoken, spoken_by_then)
+        speaker.say("after the close")
+        time.sleep(0.1)
+        self.assertEqual(backend.spoken, spoken_by_then)
+
+    def test_a_queued_sentence_is_dropped_rather_than_spoken(self):
+        backend = CutOffBackend()
+        speaker = Speaker(backend=backend)
+        speaker.say("one")
+        speaker.say("two")
+        self.assertTrue(backend.started.wait(2.0))
+        speaker.close()
+        self.assertEqual(backend.calls, 1)
+        self.assertFalse(speaker._busy())
+
+    def test_a_voice_cut_off_by_the_close_is_not_tried_again(self):
+        # The retry is what started a fresh PowerShell after the window had
+        # already swept up the children it knew about, so it is the thing to hold.
+        backend = CutOffBackend()
+        speaker = Speaker(backend=backend)
+        speaker.say("one")
+        self.assertTrue(backend.started.wait(2.0))
+        speaker.close()
+        time.sleep(0.1)
+        self.assertEqual(backend.calls, 1)
+
+    def test_closing_twice_is_harmless(self):
+        speaker = Speaker(backend=RecordingBackend())
+        speaker.close()
+        speaker.close()
+        self.assertFalse(speaker._busy())
 
 
 class PowerShellScriptTests(unittest.TestCase):
