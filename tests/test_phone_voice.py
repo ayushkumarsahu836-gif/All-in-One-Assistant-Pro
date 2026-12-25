@@ -31,7 +31,7 @@ class PhoneVoiceTests(unittest.TestCase):
         androidbridge.start(self.tmp)
 
     def restore(self):
-        for key in ("HOME", "XDG_CONFIG_HOME", "ALLINONE_PLATFORM"):
+        for key in ("HOME", "XDG_CONFIG_HOME", "APPDATA", "ALLINONE_PLATFORM"):
             if key in self.before:
                 os.environ[key] = self.before[key]
             else:
@@ -98,6 +98,30 @@ class PhoneVoiceTests(unittest.TestCase):
         androidbridge.save_settings(json.dumps({"voice_language": "hi-IN"}))
         plan = json.loads(androidbridge.voice_plan("Namaste"))
         self.assertEqual(plan["language"], "hindi")
+
+    def test_a_machine_wide_settings_folder_is_never_used(self):
+        """Windows takes the settings folder from APPDATA, so the bridge pins it.
+
+        Without this, a phone bridge on a Windows machine reads the real user's
+        settings file: a key saved by one run is already there in the next, which
+        is exactly how this failed on the Windows test run.
+        """
+        from unittest import mock
+
+        from assistant import config as config_module
+
+        decoy = Path(self.tmp) / "machine-wide"
+        decoy.mkdir()
+        os.environ["APPDATA"] = str(decoy)
+        androidbridge.start(self.tmp)
+        with mock.patch.object(sys, "platform", "win32"):
+            directory = config_module.default_config_dir()
+        self.assertEqual(Path(self.tmp).resolve(), directory.parent.resolve(),
+                         "the settings folder is not the app's own")
+        self.assertNotEqual(decoy.resolve(), directory.parent.resolve())
+        self.assertTrue(
+            str(androidbridge._state["context"].config.path).startswith(str(self.tmp)),
+            "the running assistant is not using the app's own settings file")
 
     def test_the_page_of_things_the_phone_cannot_do_says_this(self):
         lines = json.loads(androidbridge.limits())
