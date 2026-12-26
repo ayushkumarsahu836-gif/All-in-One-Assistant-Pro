@@ -9,9 +9,9 @@ Regenerate this list with `python tools/make_manifest.py`.
 - CHANGELOG.md (2330 lines, 113834 bytes): What changed in each version.
 - CONTRIBUTING.md (99 lines, 3578 bytes): The rules for changes, and how to add a command.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
-- MANIFEST.md (325 lines, 21939 bytes): This file list.
+- MANIFEST.md (325 lines, 21941 bytes): This file list.
 - PRIVACY.md (90 lines, 4216 bytes)
-- README.md (2296 lines, 113716 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
+- README.md (2300 lines, 113932 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
 - ROADMAP.md (119 lines, 6963 bytes)
 - SECURITY.md (45 lines, 1911 bytes)
 - THIRD-PARTY-NOTICES.md (50 lines, 2693 bytes)
@@ -224,7 +224,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - docs/API-SETUP.md (168 lines, 8546 bytes)
 - docs/COMMANDS.md (433 lines, 11703 bytes): Every command with its usage line, generated from the code.
 - docs/EVERYTHING.md (137 lines, 10638 bytes)
-- docs/FEATURE-PARITY.md (324 lines, 16196 bytes)
+- docs/FEATURE-PARITY.md (324 lines, 16198 bytes)
 - docs/INSTALLER.md (119 lines, 5328 bytes): How the Windows installer is built, and the one manual step.
 - docs/PUSH-TO-GITHUB.md (96 lines, 3553 bytes): How to publish the project on GitHub, with the keyboard.
 - docs/README.md (35 lines, 1590 bytes)
@@ -322,4 +322,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_manifest.py (145 lines, 8847 bytes): Rebuilds this file.
 - tools/make_parity.py (94 lines, 3959 bytes)
 
-Total: 292 files, 69724 lines.
+Total: 292 files, 69728 lines.

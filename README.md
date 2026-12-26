@@ -81,6 +81,10 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
+- 7.7.1: an update that cannot finish says so on the next start - what the
+  installer answered, the version you are still on, and that nothing was
+  replaced - instead of coming back on the old version in silence.
+
 - 7.7: live listening is how it works now and it is on when the app opens - say
   the assistant's name, speak, and it answers as soon as you stop, then keeps
   listening until you say stop; it says its name and asks for your command
