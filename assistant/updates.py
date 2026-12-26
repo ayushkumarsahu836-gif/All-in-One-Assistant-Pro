@@ -416,7 +416,8 @@ def restart_target() -> str:
 def apply_update(url: str, name: str, size: int = 0,
                  progress: Optional[Callable[[int, int], None]] = None,
                  launcher: Optional[Callable[[str], None]] = None,
-                 downloader: Optional[Callable[..., str]] = None) -> str:
+                 downloader: Optional[Callable[..., str]] = None,
+                 result_path: str = "") -> str:
     """Download, check, install without a question, and come back on the new copy.
 
     The setup runs with its silent switches, waits for this copy to close, and
@@ -444,7 +445,7 @@ def apply_update(url: str, name: str, size: int = 0,
         raise UpdateError("the download failed: the file was not written")
     if not is_windows_program(target):
         raise UpdateError("the download was not a Windows setup file, so it was not run")
-    script = write_update_script(folder, target, again)
+    script = write_update_script(folder, target, again, result_path=result_path)
     runner = launcher or _launch_detached
     try:
         runner(script)
@@ -468,7 +469,8 @@ def is_windows_program(path: str) -> bool:
         return False
 
 
-def write_update_script(folder: str, setup: str, again: str) -> str:
+def write_update_script(folder: str, setup: str, again: str,
+                        result_path: str = "") -> str:
     """Write the short command file that installs, then comes back.
 
     One long command line carrying several quoted paths is what Windows gets
@@ -482,8 +484,13 @@ def write_update_script(folder: str, setup: str, again: str) -> str:
     lines = [
         "@echo off",
         'start "" /wait "' + setup + '" /SILENT /CLOSEAPPLICATIONS /NORESTART',
-        'start "" "' + again + '"',
     ]
+    if result_path:
+        # What the setup answered, written down where the copy that comes back
+        # can read it. Without this a setup that could not replace a locked file
+        # leaves the old copy running and says nothing at all about it.
+        lines.append('> "' + result_path + '" echo %ERRORLEVEL%')
+    lines.append('start "" "' + again + '"')
     with open(script, "w", encoding="utf-8", newline="") as handle:
         handle.write("\r\n".join(lines) + "\r\n")
     return script

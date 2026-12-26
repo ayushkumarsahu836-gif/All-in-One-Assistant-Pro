@@ -96,7 +96,8 @@ def check(fetch: Optional[Callable[[str], object]] = None,
 
 
 def install(outcome: Outcome, progress: Optional[Callable[[int, int], None]] = None,
-            apply: Optional[Callable[..., str]] = None) -> Outcome:
+            apply: Optional[Callable[..., str]] = None,
+            result_path: str = "") -> Outcome:
     """Download the file an Outcome names and start the installer.
 
     Every failure comes back as an Outcome rather than an exception, because the
@@ -108,7 +109,11 @@ def install(outcome: Outcome, progress: Optional[Callable[[int, int], None]] = N
                        version=outcome.version, detail="no file to download")
     runner = apply or updates.apply_update
     try:
-        said = runner(outcome.url, outcome.name, outcome.size, progress=progress)
+        if runner is updates.apply_update:
+            said = runner(outcome.url, outcome.name, outcome.size, progress=progress,
+                          result_path=result_path)
+        else:
+            said = runner(outcome.url, outcome.name, outcome.size, progress=progress)
     except Exception as exc:
         return Outcome("failed",
                        "The update did not finish: " + str(exc) + ". Nothing was replaced.",
@@ -223,3 +228,32 @@ def updated_since_last_run(config_path) -> str:
     if updates.version_tuple(__version__) <= updates.version_tuple(was):
         return ""
     return __version__
+
+
+def result_path(config_path) -> str:
+    """Where the setup writes what it answered, beside the settings file."""
+    return str(Path(config_path).parent / "update-result.txt")
+
+
+def take_failed_update(config_path) -> str:
+    """What to say when the last install did not finish, or "" when it did.
+
+    The copy that downloads the update is closed by the setup, so it cannot stay
+    to report. The setup's own answer is written down, and the copy that comes
+    back reads it: a failed install says so plainly instead of leaving him on the
+    old version with nothing said.
+    """
+    place = Path(result_path(config_path))
+    try:
+        answered = place.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+    try:
+        place.unlink()
+    except OSError:
+        pass
+    if not answered or answered == "0":
+        return ""
+    return ("The update did not finish: the installer answered " + answered
+            + ", and this is still version " + __version__ + ". Nothing was replaced. "
+            "Check for updates can try again.")

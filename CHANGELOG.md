@@ -1,5 +1,16 @@
 # Changelog
 
+## 7.7.1 - 2026-12-26
+
+### Fixed
+
+- An update that cannot finish now says so. If the setup stops early, or cannot
+  replace a file because the old copy is still running, the next start says it
+  plainly: what the installer answered, the version you are still on, and that
+  nothing was replaced. Until now the app came back on the old version and said
+  nothing at all, so a failed update and a finished one looked exactly the same
+  from the outside.
+
 ## 7.7 - 2026-12-26
 
 ### Changed

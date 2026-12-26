@@ -1,6 +1,8 @@
 """The update flow's states and words, without a window."""
+import os
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from assistant import __version__, updateflow, updates
@@ -215,3 +217,83 @@ def release(tag, assets=None):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FailedInstallIsSaidOutLoudTests(unittest.TestCase):
+    """A setup that could not finish must not leave him on the old version in silence."""
+
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.config_path = os.path.join(self.folder.name, "config.json")
+
+    def tearDown(self):
+        self.folder.cleanup()
+
+    def write(self, answered):
+        with open(updateflow.result_path(self.config_path), "w", encoding="utf-8") as handle:
+            handle.write(answered + "\n")
+
+    def test_nothing_to_say_when_no_setup_ran(self):
+        self.assertEqual(updateflow.take_failed_update(self.config_path), "")
+
+    def test_a_successful_install_says_nothing_and_clears_the_note(self):
+        self.write("0")
+        self.assertEqual(updateflow.take_failed_update(self.config_path), "")
+        self.assertFalse(os.path.exists(updateflow.result_path(self.config_path)),
+                         "the note is read once")
+
+    def test_a_failed_install_says_so_with_the_code_and_the_version(self):
+        self.write("5")
+        said = updateflow.take_failed_update(self.config_path)
+        self.assertIn("did not finish", said)
+        self.assertIn("5", said)
+        self.assertIn(updateflow.__version__, said)
+        self.assertIn("Nothing was replaced", said)
+        self.assertIn("try again", said)
+        self.assertFalse(os.path.exists(updateflow.result_path(self.config_path)))
+
+    def test_it_is_said_once(self):
+        self.write("2")
+        self.assertTrue(updateflow.take_failed_update(self.config_path))
+        self.assertEqual(updateflow.take_failed_update(self.config_path), "")
+
+
+class UpdateScriptResultTests(unittest.TestCase):
+    """The command file writes down what the setup answered, before it comes back."""
+
+    def test_the_answer_is_written_before_the_app_comes_back(self):
+        with tempfile.TemporaryDirectory() as folder:
+            note = os.path.join(folder, "update-result.txt")
+            script = updates.write_update_script(
+                folder, r"C:\Temp\setup.exe", r"C:\App\App.exe", result_path=note)
+            with open(script, "r", encoding="utf-8", newline="") as handle:
+                lines = [line for line in handle.read().split("\r\n") if line.strip()]
+        wrote = [i for i, line in enumerate(lines) if note in line]
+        started = [i for i, line in enumerate(lines) if line.startswith("start \"\" \"C:\\App")]
+        self.assertEqual(len(wrote), 1, lines)
+        self.assertLess(wrote[0], started[0], "the answer is written before the app returns")
+
+    def test_no_note_when_there_is_nowhere_to_write_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            script = updates.write_update_script(folder, r"C:\Temp\setup.exe", r"C:\App\App.exe")
+            with open(script, "r", encoding="utf-8") as handle:
+                self.assertNotIn("ERRORLEVEL", handle.read())
+
+    def test_the_install_hands_the_note_path_to_the_script(self):
+        with tempfile.TemporaryDirectory():
+            launched = []
+
+            def downloader(_url, target, _size, progress=None):
+                with open(target, "wb") as handle:
+                    handle.write(b"MZ" + b"\0" * 10)
+                return target
+
+            note = "/tmp/does-not-need-to-exist/update-result.txt"
+            with mock.patch.object(updates, "can_install_here", return_value=True), \
+                    mock.patch.object(updates, "restart_target",
+                                      return_value=r"C:\App\App.exe"):
+                updates.apply_update("https://example.invalid/x.exe", "x.exe", 12,
+                                     launcher=launched.append, downloader=downloader,
+                                     result_path=note)
+            with open(launched[0], "r", encoding="utf-8") as handle:
+                self.assertIn(note, handle.read())

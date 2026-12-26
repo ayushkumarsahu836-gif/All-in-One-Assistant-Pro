@@ -875,6 +875,13 @@ if AVAILABLE:
                 gap = speech.voice_gap(str(context.config.get("speech_voice_language") or ""))
                 if gap:
                     self.say(gap)
+            # A setup that could not finish leaves its answer beside the settings
+            # file, because the copy that started it is gone by then. Saying it
+            # here is the difference between a failed update and silence.
+            unfinished = updateflow.take_failed_update(context.config.path)
+            if unfinished:
+                self.show_words(unfinished)
+                self.say(unfinished)
             self._listening = False
             self._stop_listening = None
             self._live_on = False
@@ -1673,7 +1680,9 @@ if AVAILABLE:
             if planned is None:
                 self.update_failed.emit("there is nothing to install")
                 return
-            done = updateflow.install(planned, progress=self._update_progress)
+            done = updateflow.install(planned, progress=self._update_progress,
+                                      result_path=updateflow.result_path(
+                                          self.context.config.path))
             if done.state == "failed":
                 self.update_failed.emit(done.detail or done.sentence)
                 return

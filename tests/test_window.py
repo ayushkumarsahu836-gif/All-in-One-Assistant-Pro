@@ -566,6 +566,22 @@ class OpeningCleanlyTests(unittest.TestCase):
             self.assertTrue(shown.called)
             self.assertEqual(shown.call_args[0][1], 50)
 
+    def test_a_failed_update_is_said_on_the_next_start(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            note = pathlib.Path(tmp) / "update-result.txt"
+            note.write_text("5\n", encoding="utf-8")
+            app, context, win = build(tmp)
+            self.assertIn("did not finish", win.answers.toPlainText())
+            self.assertIn("still version", win.answers.toPlainText())
+            self.assertFalse(note.exists(), "it is said once")
+
+    def test_nothing_is_said_about_an_update_that_worked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            note = pathlib.Path(tmp) / "update-result.txt"
+            note.write_text("0\n", encoding="utf-8")
+            app, context, win = build(tmp)
+            self.assertNotIn("did not finish", win.answers.toPlainText())
+
     def test_a_copy_that_cannot_install_offers_the_page_instead(self):
         with tempfile.TemporaryDirectory() as tmp:
             app, context, win = build(tmp)
