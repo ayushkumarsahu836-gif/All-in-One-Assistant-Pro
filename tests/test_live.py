@@ -86,6 +86,15 @@ class StateTests(unittest.TestCase):
         self.assertEqual(listener.state, "awake")
         self.assertEqual(listener.handle_text("open notepad"), "act")
         listener.finished_acting()
+        self.assertEqual(listener.state, "awake",
+                         "live listening keeps the door open after an answer")
+
+    def test_one_turn_mode_shuts_the_door_after_the_answer(self):
+        listener = live.LiveListener(clock=lambda: 0.0, keep_listening=False)
+        listener.start()
+        listener.handle_text("assistant")
+        listener.handle_text("open notepad")
+        listener.finished_acting()
         self.assertEqual(listener.state, "waiting")
 
     def test_while_acting_it_does_not_start_another_phrase(self):
@@ -232,11 +241,12 @@ class LiveSessionTests(unittest.TestCase):
                                    act=lambda words: said.append(words))
         return session, said, listener
 
-    def test_the_name_then_a_command_acts_and_the_door_shuts(self):
+    def test_the_name_then_a_command_acts_and_it_keeps_listening(self):
         session, said, listener = self.make(["assistant", "open notepad"])
         self.assertEqual(session.step(), "acted")
         self.assertEqual(said, ["open notepad"])
-        self.assertEqual(listener.state, "waiting", "the name is needed again next time")
+        self.assertEqual(listener.state, "awake",
+                         "live listening stays open for the next thing he says")
 
     def test_the_room_between_commands_does_nothing_at_all(self):
         session, said, listener = self.make(["the door is open", "can you pass the salt"])
@@ -245,11 +255,12 @@ class LiveSessionTests(unittest.TestCase):
         self.assertEqual(said, [])
         self.assertEqual(listener.state, "waiting")
 
-    def test_the_name_with_nothing_after_it_closes_the_door_silently(self):
+    def test_the_name_with_nothing_after_it_stays_open_in_silence(self):
         session, said, listener = self.make(["assistant", ""])
         self.assertEqual(session.step(), "ignored")
-        self.assertEqual(said, [])
-        self.assertEqual(listener.state, "waiting")
+        self.assertEqual(said, [], "nothing at all is said about the quiet")
+        self.assertEqual(listener.state, "awake",
+                         "the door stays open, and closes by itself after a while")
 
     def test_a_question_after_the_name_is_answered_like_a_typed_line(self):
         session, said, listener = self.make(["assistant", "write me a poem about the sea"])
@@ -321,106 +332,71 @@ class WakeLineTests(unittest.TestCase):
         self.assertEqual(spoken, [])
 
 
-class LongTurnTests(unittest.TestCase):
-    """The reel's flow: keep listening, he stops it, it answers."""
+class LiveTurnTests(unittest.TestCase):
+    """How it works now: the name opens it, it answers when he stops, it stays."""
 
-    def make(self, phrases, stopped=None):
+    def make(self, phrases, keep=True):
         heard = [Heard(phrase) for phrase in phrases]
         said = []
-        stop = {"now": False}
-        if stopped is not None:
-            stop["now"] = stopped
-        turn = live.LongTurn(hear=lambda: heard.pop(0) if heard else Heard(),
-                             act=lambda words: said.append(words),
-                             stop=lambda: stop["now"],
-                             is_stop=lambda text: text.strip().lower() in ("stop", "that is it"))
-        return turn, said, stop
+        spoken = []
+        listener = live.LiveListener(keep_listening=keep)
+        listener.start()
+        session = live.LiveSession(
+            listener, hear=lambda: heard.pop(0) if heard else Heard(),
+            act=lambda words: said.append(words),
+            say=lambda line: spoken.append(line),
+            cue=live.LISTENING_CUE,
+            is_stop=lambda text: " ".join(text.lower().split()) == "stop")
+        return session, listener, said, spoken
 
-    def test_a_pause_in_the_middle_does_not_end_the_turn(self):
-        turn, said, stop = self.make(["open", "notepad and", "type hello", "stop"])
-        self.assertEqual(turn.run(), "acted")
-        self.assertEqual(said, ["open notepad and type hello"])
+    def test_the_name_then_two_things_without_saying_it_again(self):
+        session, listener, said, _spoken = self.make(
+            ["assistant", "open notepad", "what is the weather"])
+        self.assertEqual(session.step(), "acted")
+        self.assertEqual(listener.state, "awake", "the door stays open after an answer")
+        self.assertEqual(session.step(), "acted")
+        self.assertEqual(said, ["open notepad", "what is the weather"])
 
-    def test_the_stop_control_ends_the_turn_and_it_answers(self):
-        turn, said, stop = self.make(["what is the weather"])
-        stop["now"] = False
-        turn.hear = lambda: Heard("what is the weather")
-        # The control is pressed after the first phrase.
-        calls = {"n": 0}
+    def test_the_word_is_said_each_time_the_microphone_opens_again(self):
+        session, _listener, _said, spoken = self.make(["assistant", "open notepad"])
+        session.step()
+        self.assertEqual(spoken, [], "the wake line is the only thing said first")
+        session.reopen()
+        self.assertEqual(spoken, [live.LISTENING_CUE])
 
-        def hear():
-            calls["n"] += 1
-            if calls["n"] == 1:
-                return Heard("what is the weather")
-            # The stop control is pressed while the microphone is open.
-            stop["now"] = True
-            return Heard("")
+    def test_nothing_is_said_when_the_door_has_shut(self):
+        session, _listener, _said, spoken = self.make(["assistant", "open notepad"], keep=False)
+        session.step()
+        session.reopen()
+        self.assertEqual(spoken, [])
 
-        turn.hear = hear
-        self.assertEqual(turn.run(), "acted")
-        self.assertEqual(said, ["what is the weather"])
+    def test_stop_ends_the_turn_and_the_mode_waits_for_the_name(self):
+        session, listener, said, _spoken = self.make(
+            ["assistant", "open notepad", "stop", "the door is open"])
+        self.assertEqual(session.step(), "acted")
+        self.assertEqual(session.step(), "stopped_turn")
+        self.assertEqual(listener.state, "waiting", "stop ends the turn, not the mode")
+        self.assertEqual(session.step(), "ignored", "the room is invisible again")
+        self.assertEqual(said, ["open notepad"])
 
-    def test_nothing_said_answers_nothing(self):
-        turn, said, stop = self.make(["stop"])
-        self.assertEqual(turn.run(), "empty")
-        self.assertEqual(said, [])
+    def test_the_door_closes_by_itself_after_a_while_of_quiet(self):
+        clock = {"t": 0.0}
+        listener = live.LiveListener(clock=lambda: clock["t"], awake_seconds=25.0,
+                                     keep_listening=True)
+        listener.start()
+        self.assertEqual(listener.handle_text("assistant"), "wake")
+        listener.finished_acting()
+        self.assertEqual(listener.state, "awake")
+        clock["t"] = 30.0
+        listener.tick(0)
+        self.assertEqual(listener.state, "waiting")
 
-    def test_a_turn_cannot_run_forever(self):
-        now = {"t": 0.0}
-
-        def clock():
-            now["t"] += 10.0
-            return now["t"]
-
-        turn = live.LongTurn(hear=lambda: Heard("and another thing"),
-                             act=lambda words: None, clock=clock, longest_seconds=60.0)
-        self.assertEqual(turn.run(), "acted")
-
-
-class LongTurnCueTests(unittest.TestCase):
-    """The one word at the start: how a man who cannot see it knows it is listening."""
-
-    def make(self, phrases, on=True):
-        heard = [Heard(phrase) for phrase in phrases]
-        events = []
-
-        def hear():
-            events.append("hear")
-            return heard.pop(0) if heard else Heard()
-
-        turn = live.LongTurn(
-            hear=hear,
-            act=lambda words: events.append("act:" + words),
-            stop=lambda: False,
-            cue=live.long_cue({"long_dictation": on}),
-            say=lambda words: events.append("say:" + words),
-            after_say=lambda: events.append("voice off"),
-        )
-        return turn, events
-
-    def test_the_word_listening_is_said_once_before_the_microphone_opens(self):
-        turn, events = self.make(["open notepad", "stop"])
-        turn.run()
-        self.assertEqual(events.count("say:Listening."), 1, events)
-        self.assertEqual(events[0], "say:Listening.")
-        self.assertEqual(events[1], "voice off")
-        self.assertEqual(events[2], "hear")
-
-    def test_the_microphone_opens_only_after_the_word_has_finished(self):
-        turn, events = self.make(["what is the weather", "stop"])
-        turn.run()
-        first_hear = events.index("hear")
-        self.assertLess(events.index("say:Listening."), events.index("voice off"))
-        self.assertLess(events.index("voice off"), first_hear,
-                        "the microphone must not open while the word is still being said")
-        self.assertEqual(events[-1], "act:what is the weather")
-
-    def test_no_word_when_long_dictation_is_off(self):
-        self.assertEqual(live.long_cue({}), "")
-        turn, events = self.make(["open notepad", "stop"], on=False)
-        turn.run()
-        self.assertEqual([event for event in events if event.startswith("say:")], [])
-        self.assertEqual(events[0], "voice off")
+    def test_one_turn_shuts_the_door_when_it_is_told_to(self):
+        _session, listener, _said, _spoken = self.make(["assistant", "open notepad"], keep=False)
+        listener.start()
+        listener.handle_text("assistant")
+        listener.finished_acting()
+        self.assertEqual(listener.state, "waiting")
 
 
 if __name__ == "__main__":

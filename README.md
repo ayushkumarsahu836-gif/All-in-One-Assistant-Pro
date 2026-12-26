@@ -81,10 +81,11 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
-- 7.6: it says its name and asks for your command before it listens, calls you
-  Sir, and adds long dictation, which keeps the microphone open until you say
-  stop; Download and install in Check for updates now finishes and brings the
-  app back on the new version.
+- 7.7: live listening is how it works now and it is on when the app opens - say
+  the assistant's name, speak, and it answers as soon as you stop, then keeps
+  listening until you say stop; it says its name and asks for your command
+  before it listens, calls you Sir, and Download and install in Check for
+  updates finishes and brings the app back on the new version.
 
 - 7.5: live listening behind a switch in Settings - the microphone waits for
   the name, opens for one sentence, acts and closes again - plus five new
@@ -738,12 +739,13 @@ so it is the same with a model on this machine, a hosted one, or no network at
 all. The setting `wake_line` chooses the whole line, the single word "Active.",
 or nothing at all.
 
-**Long dictation** is the other way to talk to it, off until you turn it on: the
-microphone stays open while you say a whole instruction, a pause in the middle
-does not end it, and it finishes when you press Stop or say "stop". Then it runs
-what you said straight away, with no Send to press. It says the one word
-"Listening." as it opens the microphone, so you know it is listening without
-seeing the window, and it says nothing else until your words are done.
+**Live listening** is how it works, and it is on when the app opens: say the
+assistant's name, then speak, and it answers as soon as you stop - no Send, no
+second button. The microphone opens again by itself and it says the one word
+"Listening." each time, so you know it is still there without seeing the window.
+A pause in the middle of a sentence does not end it. It stops when you say
+"stop" or press Stop, and then it waits for the name again; turn live listening
+off in Settings to stop it listening altogether.
 
 The microphone stays open for the whole turn, up to two minutes, so anything said
 in the room while it is open becomes part of what you said. End the turn as soon

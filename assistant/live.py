@@ -172,12 +172,19 @@ class LiveSession:
                  act: Callable[[str], object], stop: Optional[Callable[[], bool]] = None,
                  say: Optional[Callable[[str], object]] = None,
                  wake_line: str = "",
-                 after_say: Optional[Callable[[], object]] = None) -> None:
+                 after_say: Optional[Callable[[], object]] = None,
+                 cue: str = "",
+                 is_stop: Optional[Callable[[str], bool]] = None) -> None:
         self.listener = listener
         self.hear = hear
         self.act = act
         self.stop = stop or (lambda: False)
         self.say = say
+        #: The one word said as the microphone opens again, and nothing at all
+        #: when there is nothing to say.
+        self.cue = cue
+        #: What ends the turn when he says it.
+        self.is_stop = is_stop or (lambda text: " ".join(text.lower().split()) == "stop")
         #: What it says when the door opens, and nothing at all when it is empty.
         self.wake_line = wake_line
         #: Waits for that line to finish being spoken before the microphone opens,
@@ -202,6 +209,11 @@ class LiveSession:
             # Nothing is said, written or beeped: the room, and the door stays shut.
             return "ignored"
         words = self.listener.last_words
+        if self.is_stop(words):
+            # "stop" ends the turn, not the mode: the door shuts and the mode
+            # goes back to waiting for the name.
+            self.listener.stop_turn()
+            return "stopped_turn"
         if verdict == "wake":
             if self.wake_line and self.say:
                 self.say(self.wake_line)
@@ -214,6 +226,9 @@ class LiveSession:
                 self.listener.finished_acting()
                 return "ignored"
             words = self.listener.last_words
+            if self.is_stop(words):
+                self.listener.stop_turn()
+                return "stopped_turn"
         try:
             self.act(words)
         finally:
@@ -222,93 +237,38 @@ class LiveSession:
             self.listener.finished_acting()
         return "acted"
 
+    def reopen(self) -> None:
+        """The answer has been given: say the word and open the microphone again.
+
+        Only when the door stayed open. If it shut, the next thing he says has to
+        start with the name, and there is nothing to announce.
+        """
+        if self.listener.state != "awake" or self.stop():
+            return
+        if self.cue and self.say is not None:
+            self.say(self.cue)
+            if self.after_say:
+                self.after_say()
+
     def run(self) -> None:
         """Keep taking turns until the mode is stopped."""
         while not self.stop() and self.listener.state != "off":
-            if self.step() == "stopped":
+            result = self.step()
+            if result == "stopped":
                 return
+            if result == "acted":
+                self.reopen()
 
 
-#: The one word said when a long turn starts. It is not commentary between
-#: commands: it is the only way a person who cannot see the window can tell that
-#: the microphone has opened, and it is said before the microphone opens.
-LONG_CUE = "Listening."
+#: The one word said when the microphone opens again after an answer. It is not
+#: commentary between commands: it is the only way a person who cannot see the
+#: window can tell that it is still there and still listening.
+LISTENING_CUE = "Listening."
 
 
-def long_cue(config) -> str:
-    """The word a long turn starts with, or nothing at all when the mode is off."""
-    return LONG_CUE if bool(config.get("long_dictation")) else ""
-
-
-class LongTurn:
-    """One long dictation, the way the reel does it: talk, stop it, it answers.
-
-    The microphone stays open and the voice stays off for the whole turn. It ends
-    when he presses the stop control or says stop, and then the words are run at
-    once, with no Send to press. A pause in the middle is not the end of the turn,
-    which is the difference between this and the door.
-
-    The turn opens with one word, `cue`, said through `say`, and `after_say` runs
-    before the first hearing: that is where the caller switches the voice off, so
-    the word is heard and nothing after it can talk over him. Both are optional
-    and the turn works without them.
-
-    Because the microphone is open for the whole turn, anything said in the room
-    joins the command. That is why the word exists and why the turn is meant to
-    be ended as soon as he has finished.
-    """
-
-    def __init__(self, hear: Callable[[], object], act: Callable[[str], object],
-                 stop: Optional[Callable[[], bool]] = None,
-                 is_stop: Optional[Callable[[str], bool]] = None,
-                 clock: Callable[[], float] = time.monotonic,
-                 longest_seconds: float = 120.0,
-                 cue: str = "",
-                 say: Optional[Callable[[str], object]] = None,
-                 after_say: Optional[Callable[[], object]] = None) -> None:
-        self.hear = hear
-        self.act = act
-        self.stop = stop or (lambda: False)
-        self.is_stop = is_stop or (lambda text: " ".join(text.lower().split()) == "stop")
-        self.clock = clock
-        self.longest_seconds = longest_seconds
-        #: The one word at the start, and nothing at all when it is empty.
-        self.cue = cue
-        self.say = say
-        #: Runs after that word and before the first hearing, so the microphone
-        #: never opens while it is still being spoken.
-        self.after_say = after_say
-
-    def say_the_word(self) -> str:
-        """Say the word once, then do whatever has to happen before hearing."""
-        said = ""
-        if self.cue and self.say is not None:
-            self.say(self.cue)
-            said = self.cue
-        if self.after_say is not None:
-            self.after_say()
-        return said
-
-    def run(self) -> str:
-        """"acted" when there were words, "empty" when there were none."""
-        self.say_the_word()
-        started = self.clock()
-        words = []
-        while not self.stop():
-            if self.clock() - started >= self.longest_seconds:
-                break
-            heard = LiveSession.words_of(self.hear())
-            if not heard:
-                # Nothing came through: not an end of the turn, just a quiet moment.
-                continue
-            if self.is_stop(heard):
-                break
-            words.append(heard)
-        sentence = " ".join(words).strip()
-        if not sentence:
-            return "empty"
-        self.act(sentence)
-        return "acted"
+def listening_cue(config) -> str:
+    """The word said as the microphone opens again, or nothing when it is off."""
+    return LISTENING_CUE if bool(config.get("live_listening", True)) else ""
 
 
 class LiveListener:
@@ -328,11 +288,16 @@ class LiveListener:
     def __init__(self, gate: Gate = DEFAULT_GATE, name: str = "",
                  reads: Optional[Callable[[str], bool]] = None,
                  clock: Callable[[], float] = time.monotonic,
-                 awake_seconds: float = 10.0) -> None:
+                 awake_seconds: float = 25.0,
+                 keep_listening: bool = True) -> None:
         self.gate = gate
         self.name = name
         self.clock = clock
         self.awake_seconds = awake_seconds
+        #: After an answer the door stays open, so he can go on talking without
+        #: saying the name again. It closes by itself after `awake_seconds` of
+        #: quiet, so a room talking to itself does not become commands.
+        self.keep_listening = keep_listening
         self.awake_since = 0.0
         self.levels = LevelGate(gate)
         self.phrase = EndOfPhrase(gate)
@@ -382,9 +347,22 @@ class LiveListener:
         self.phrase.reset()
 
     def finished_acting(self) -> None:
-        """The work is done: close the door and wait for the name again."""
-        if self._state in ("acting", "awake"):
+        """The work is done: stay listening, or close the door when it is one turn."""
+        if self._state not in ("acting", "awake"):
+            return
+        if self.keep_listening:
+            # The door stays open for the next thing he says, and the quiet
+            # count starts again from now.
+            self._state = "awake"
+            self.awake_since = self.clock()
+            self.levels = LevelGate(self.gate)
+            self.phrase.reset()
+        else:
             self._waiting()
+
+    def stop_turn(self) -> None:
+        """He said stop: the door shuts and the mode keeps waiting for the name."""
+        self._waiting()
 
     def handle_text(self, text: str) -> str:
         """What one sentence is: "wake", "act", "ask", or "ignore" for the room.

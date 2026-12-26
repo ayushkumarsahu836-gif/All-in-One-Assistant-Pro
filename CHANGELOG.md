@@ -1,5 +1,36 @@
 # Changelog
 
+## 7.7 - 2026-12-26
+
+### Changed
+
+- Live listening is how the assistant works now, and it is on when the app opens.
+  Say the assistant's name and then speak: it answers as soon as you stop, with
+  no Send and no second button, and it goes on listening. The microphone opens
+  again by itself and it says the one word "Listening." each time, so you know
+  it is still there without seeing the window. Say "stop", or press Stop, to end
+  the turn, and it waits for the name again. Settings has the switch, and on is
+  what it comes with: turning it off is the only way to stop it listening.
+- Long dictation is gone as a separate thing. It was the same idea under another
+  name, so the way it worked is live listening now, on by default. The Dictate
+  button is back to one press that puts the words in the field where you can
+  check them before they run.
+
+### Kept
+
+- It says its name and asks for your command before it opens the microphone, it
+  calls you Sir, it says "Listening." as the microphone opens, and stop works by
+  voice and by the Stop button. Download and install in Check for updates still
+  finishes and brings the app back on the new version.
+
+### Not tested
+
+- There is no microphone on the machine this was built on, so the live turn is
+  tested with a stand-in for the microphone. The door, the word, the stop, the
+  quiet window and the answer are all covered; the recogniser is not.
+- The install step and the app coming back are Windows-only and are tested with
+  the launcher stubbed, not against a real install.
+
 ## 7.6 - 2026-12-26
 
 ### Added

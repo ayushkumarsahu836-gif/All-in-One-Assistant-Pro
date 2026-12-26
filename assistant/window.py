@@ -806,7 +806,7 @@ if AVAILABLE:
             self.stop_capture.setAccessibleName("Stop listening")
             self.stop_capture.setAccessibleDescription(
                 "Stops the microphone. What was already heard stays in the command field, "
-                "or, in a long dictation, ends the turn and runs what you said.")
+                "or, in live listening, ends the turn so the next thing you say starts with the name again.")
             self.stop_capture.clicked.connect(self.stop_listening)
             row.addWidget(self.stop_capture)
             self.stop = QPushButton("S&top speaking")
@@ -879,7 +879,6 @@ if AVAILABLE:
             self._stop_listening = None
             self._live_on = False
             self._live_stop = None
-            self._long_stop = None
             self._live_listener = None
             self._live_thread = None
             self._listen_thread = None
@@ -894,10 +893,19 @@ if AVAILABLE:
             self.heard.connect(self.handle_heard)
             self.live_words.connect(self.handle_live_words)
             self.saying.connect(self.show_words)
-            self.dictated_done.connect(self.handle_dictated_done)
             self.audio.connect(self.handle_audio)
             self.dictated.connect(self.handle_dictated)
             self.answered.connect(self.handle_answered)
+            if (bool(context.config.get("live_listening", True))
+                    and hearing.can_listen(context.config)
+                    and not self._shutting_down):
+                # This is how it works now, so it is already listening when the
+                # window opens. It waits for the name, so the microphone is not
+                # open yet and one short line about it cannot talk over him.
+                self.start_live_listening(announce=False)
+                if not opens_by_itself:
+                    self.say("Live listening is on. Say the assistant's name when you "
+                             "want me.")
             self.hearing_said.connect(self.say)
             self._warned_fallback = False
             self.update_ready.connect(self.finish_update)
@@ -1007,10 +1015,14 @@ if AVAILABLE:
             threading.Thread(target=afterwards, name="assistant-mic-again", daemon=True).start()
 
         def stop_listening(self) -> None:
-            """Close the microphone at once, release it, and say so."""
-            if getattr(self, "_long_stop", None) is not None:
-                # A long dictation ends on the same Stop control.
-                self._long_stop.set()
+            """Close the microphone at once, release it, and say so.
+
+            In live listening this ends the turn that is open: the microphone
+            shuts and the mode goes back to waiting for the name, still on.
+            """
+            listener = getattr(self, "_live_listener", None)
+            if listener is not None and self._live_on:
+                listener.stop_turn()
             if self._stop_listening is not None:
                 self._stop_listening.set()
             self._listening = False
@@ -1056,12 +1068,23 @@ if AVAILABLE:
                 return
             if on and not self._live_on:
                 self.start_live_listening()
-            elif not on and self._live_on:
+            elif not on and (self._live_on or self.action_live.isChecked()):
+                # Turning it off must work even when the loop never started here,
+                # so the switch and the setting agree with what is on screen.
                 self.stop_live_listening()
 
-        def start_live_listening(self) -> None:
-            """Wait for the name, take one command, close, and wait again."""
+        def start_live_listening(self, announce: bool = True) -> None:
+            """Wait for the name, then listen: it answers when he stops, and goes on.
+
+            This is how the assistant works now, not a mode he has to find: the
+            name opens it, he speaks, it answers as soon as he stops, and the
+            microphone opens again by itself with the one word Listening. It ends
+            on the word stop or the Stop button, and the mode goes back to
+            waiting for the name.
+            """
             import threading
+
+            from . import listening as listening_module
 
             if self._live_on or self._shutting_down:
                 return
@@ -1070,7 +1093,9 @@ if AVAILABLE:
             self.action_live.setChecked(True)
             self.context.config.set("live_listening", True)
             self.context.config.save()
-            self.say("Live listening is on. Say the name, then what you want.")
+            if announce:
+                self.say("Live listening is on. Say the name, then speak. It answers as "
+                         "soon as you stop, and keeps listening until you say stop.")
             stop = self._live_stop
 
             def hear():
@@ -1090,7 +1115,10 @@ if AVAILABLE:
                 self.live_words.emit(words)
 
             self._live_listener = live.LiveListener(
-                name=str(self.context.config.get("assistant_name") or ""))
+                name=str(self.context.config.get("assistant_name") or ""),
+                # The door stays open after an answer, which is the whole point of
+                # live listening: he talks, it answers, he talks again.
+                keep_listening=True)
             self._live_listener.start()
             session = live.LiveSession(
                 self._live_listener, hear=hear, act=act,
@@ -1101,13 +1129,16 @@ if AVAILABLE:
                 wake_line=style.wake_line(self.context.config),
                 # The microphone waits for the line to finish, so it never talks
                 # over the command it has just asked for.
-                after_say=lambda: self.context.speaker.wait(6.0))
+                after_say=lambda: self.context.speaker.wait(6.0),
+                # The one word each time the microphone opens again.
+                cue=live.listening_cue(self.context.config),
+                is_stop=listening_module.is_stop)
             self._live_thread = threading.Thread(target=session.run, daemon=True,
                                                  name="AIO live listening")
             self._live_thread.start()
 
         def stop_live_listening(self, quiet: bool = False) -> None:
-            if not self._live_on:
+            if not self._live_on and not self.action_live.isChecked():
                 return
             self._live_on = False
             if self._live_stop is not None:
@@ -1198,13 +1229,10 @@ if AVAILABLE:
         def dictate(self) -> None:
             """Listen once, put the words in the command field, and let him send them.
 
-            With long dictation on, it keeps listening instead, until he presses
-            Stop or says stop, and then runs what he said with no Send to press.
+            The live turn is live listening itself now, so this stays the one
+            press that puts words in the field where he can check them.
             """
             if self._dictating or self._shutting_down:
-                return
-            if bool(self.context.config.get("long_dictation")):
-                self.long_dictate()
                 return
             if self._listening:
                 self.stop_listening()
@@ -1229,62 +1257,6 @@ if AVAILABLE:
                 self.dictated.emit(result)
 
             threading.Thread(target=work, daemon=True).start()
-
-        def long_dictate(self) -> None:
-            """The reel's turn: the microphone stays open until he stops it."""
-            import threading
-
-            from . import listening as listening_module
-
-            if self._listening:
-                self.stop_listening()
-            self._dictating = True
-            self.dictate_button.setEnabled(False)
-            self.level_label.setText("Microphone level: listening until you stop it")
-            self.show_words("Listening. Say stop, or press Stop, when you have finished.")
-            stop = threading.Event()
-            self._long_stop = stop
-            was_on = bool(getattr(self.context.speaker, "enabled", True))
-
-            def hear():
-                if stop.is_set() or self._shutting_down:
-                    return None
-                self._mic_open = True
-                try:
-                    return hearing.hear(self.context.config)
-                finally:
-                    self._mic_open = False
-
-            def act(words: str) -> None:
-                self.live_words.emit(words)
-
-            def mute_for_the_turn() -> None:
-                # The word has been said and finished; now the voice goes off for
-                # as long as the microphone is open, the rule a dictation follows.
-                self.context.speaker.stop()
-                self.context.speaker.enabled = False
-
-            turn = live.LongTurn(hear=hear, act=act, stop=lambda: stop.is_set(),
-                                 is_stop=listening_module.is_stop,
-                                 cue=live.long_cue(self.context.config),
-                                 say=self.say_from_a_thread,
-                                 after_say=mute_for_the_turn)
-
-            def work() -> None:
-                try:
-                    turn.run()
-                finally:
-                    self.context.speaker.enabled = was_on
-                    self._mic_open = False
-                    self.dictated_done.emit("")
-
-            threading.Thread(target=work, daemon=True, name="AIO long dictation").start()
-
-        def handle_dictated_done(self, _nothing: str = "") -> None:
-            """The long turn is over: the microphone is closed and the words are running."""
-            self._dictating = False
-            self.dictate_button.setEnabled(True)
-            self.level_label.setText("Microphone level: not listening")
 
         def handle_dictated(self, result) -> None:
             """The words from one Dictate press, in the command field, ready to check."""
@@ -1423,8 +1395,9 @@ if AVAILABLE:
             self.action_live = QAction("&Live listening", self)
             self.action_live.setCheckable(True)
             self.action_live.setChecked(bool(self.context.config.get("live_listening")))
-            self.action_live.setStatusTip("Waits for the name, takes one spoken command, "
-                                          "and closes the microphone again")
+            self.action_live.setStatusTip("Waits for the name, then listens: it answers as "
+                                          "soon as you stop and keeps listening until you "
+                                          "say stop. On by default.")
             self.action_live.triggered.connect(self.toggle_live_listening)
             settings_menu.addAction(self.action_live)
 
