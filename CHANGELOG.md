@@ -1,5 +1,67 @@
 # Changelog
 
+## 7.6 - 2026-12-26
+
+### Added
+
+- The assistant says its name and asks for your command before it opens the
+  microphone: "All-in-One Assistant Pro. Active. What is your command, sir?"
+  The line is fixed text, so it is the same with a model on this machine, a
+  hosted model, or no network at all, and it is said before listening starts so
+  it never talks over the command it has just asked for. The setting `wake_line`
+  chooses the whole line, the single word "Active.", or nothing.
+- It calls you Sir by default, and a title you set yourself still wins.
+- Long dictation, off until you turn it on: the microphone stays open for a
+  whole instruction, a pause in the middle does not end it, and it finishes on
+  the word "stop" or on the Stop button, then runs what you said with no Send to
+  press. It says the one word "Listening." as it opens the microphone, so you
+  know it is listening without seeing the window.
+
+### Fixed
+
+- Download and install, in the Check for updates window, now finishes what it
+  starts: it downloads the setup, starts it, and the app comes back on the new
+  version by itself. The progress line and the bar move while it downloads, and
+  a download that is not really a Windows setup file is refused out loud instead
+  of being run.
+
+### Not tested
+
+- The install step and the app coming back are Windows-only. They are tested
+  with the launcher stubbed, not against a real install on this machine.
+- Long dictation with your own voice, and the wake word, still need one round of
+  your voice before they can be called done.
+
+## 7.5 - 2026-12-25
+
+### Added
+
+- `front` says which window has focus.
+- `readwindow` reads the title and the controls of the window in front, through
+  the Windows accessibility layer.
+- `screenshot` and `screenshot window` save a picture into Pictures, in a folder
+  called Assistant screenshots, and say the full path out loud.
+- `clipboard` reads what was last copied.
+- `typein` types the words and presses Enter, behind the same typed confirmation
+  as any other typing.
+- Live listening, off until it is turned on in Settings. The microphone waits for
+  the name, opens for exactly one sentence, acts on it and closes again. The name
+  alone makes no sound, and nothing follows it, the door shuts in silence after
+  ten seconds. After the name the sentence is read exactly as a typed line: a
+  command runs, and anything else is answered by the model.
+
+### Not tested
+
+- The wake word is heard by the machine's own recogniser, which is the least
+  predictable part: it may need the name said twice, or a slightly different
+  name, and one round of his voice is needed before it can be called done.
+- Everything Windows-only in this build is unproven here: the accessibility
+  layer, the screenshot folder, the clipboard, the Windows key and the media
+  keys. They have been reasoned about, not run.
+- While live listening is on, the microphone is in use: the Dictate button and
+  any other program that wants the microphone will not get it until the mode is
+  turned off.
+
 ## 7.4 - 2026-12-25
 
 ### Added

@@ -81,6 +81,15 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
+- 7.6: it says its name and asks for your command before it listens, calls you
+  Sir, and adds long dictation, which keeps the microphone open until you say
+  stop; Download and install in Check for updates now finishes and brings the
+  app back on the new version.
+
+- 7.5: live listening behind a switch in Settings - the microphone waits for
+  the name, opens for one sentence, acts and closes again - plus five new
+  commands: `front`, `readwindow`, `screenshot`, `clipboard` and `typein`.
+
 - 7.4: weather answers for your own place and says which place it used, with
   `place` to set it; after a dictation you hear "dictated" and then "corrected"
   or one short sentence, never a paragraph; window commands to close, switch,

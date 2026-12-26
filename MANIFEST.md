@@ -6,12 +6,12 @@ Regenerate this list with `python tools/make_manifest.py`.
 ## Top level
 
 - .gitignore (22 lines, 236 bytes): Files Git must never upload: caches, build output, and the settings the assistant writes.
-- CHANGELOG.md (2226 lines, 108796 bytes): What changed in each version.
+- CHANGELOG.md (2288 lines, 111839 bytes): What changed in each version.
 - CONTRIBUTING.md (99 lines, 3578 bytes): The rules for changes, and how to add a command.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
-- MANIFEST.md (237 lines, 15155 bytes): This file list.
+- MANIFEST.md (339 lines, 22322 bytes): This file list.
 - PRIVACY.md (90 lines, 4216 bytes)
-- README.md (2285 lines, 113062 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
+- README.md (2294 lines, 113556 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
 - ROADMAP.md (119 lines, 6963 bytes)
 - SECURITY.md (45 lines, 1911 bytes)
 - THIRD-PARTY-NOTICES.md (50 lines, 2693 bytes)
@@ -121,12 +121,12 @@ Regenerate this list with `python tools/make_manifest.py`.
 - assistant/uia.py (767 lines, 30716 bytes)
 - assistant/understanding.py (124 lines, 4983 bytes)
 - assistant/updateflow.py (225 lines, 9158 bytes)
-- assistant/updates.py (479 lines, 18767 bytes): Reading the project's releases and comparing versions.
+- assistant/updates.py (515 lines, 20225 bytes): Reading the project's releases and comparing versions.
 - assistant/voiceaccess.py (487 lines, 22907 bytes)
 - assistant/watchdog.py (103 lines, 3740 bytes)
 - assistant/weather.py (111 lines, 4583 bytes)
 - assistant/whatsnew.py (132 lines, 4652 bytes)
-- assistant/window.py (1815 lines, 87158 bytes)
+- assistant/window.py (1827 lines, 87790 bytes)
 - assistant/winutil.py (414 lines, 16189 bytes): Safe wrappers around Windows: PowerShell, opening files, starting programs, the local address.
 
 ## docs/
@@ -208,14 +208,14 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/test_tools.py (243 lines, 10283 bytes): Tests for the everyday tools and the to-do list.
 - tests/test_understanding.py (127 lines, 5880 bytes)
 - tests/test_updateflow.py (217 lines, 9653 bytes)
-- tests/test_updates.py (447 lines, 20501 bytes): Tests for the update check, with no network.
+- tests/test_updates.py (519 lines, 24207 bytes): Tests for the update check, with no network.
 - tests/test_v668.py (294 lines, 12885 bytes)
 - tests/test_v669.py (75 lines, 3234 bytes)
 - tests/test_v669_speech.py (291 lines, 12823 bytes)
 - tests/test_voice_engines.py (250 lines, 10043 bytes)
 - tests/test_voice_stop.py (156 lines, 4819 bytes): Tests that stopping the voice really stops it, including a child process.
 - tests/test_voiceaccess.py (217 lines, 10098 bytes)
-- tests/test_window.py (932 lines, 44115 bytes)
+- tests/test_window.py (951 lines, 45056 bytes)
 - tests/test_window_verbs.py (167 lines, 7083 bytes)
 - tests/test_windows_run.py (58 lines, 2204 bytes)
 - tests/test_workflow.py (164 lines, 7570 bytes)
@@ -234,4 +234,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_manifest.py (145 lines, 8847 bytes): Rebuilds this file.
 - tools/make_parity.py (94 lines, 3959 bytes)
 
-Total: 204 files, 47394 lines.
+Total: 204 files, 47706 lines.
