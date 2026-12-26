@@ -1,4 +1,5 @@
 """Tests for the update check. No test ever touches the network."""
+import os
 import tempfile
 import unittest
 import urllib.error
@@ -445,3 +446,74 @@ class AssetNamingTests(unittest.TestCase):
                         "browser_download_url": "https://example.invalid/notes.txt"}]}
         with self.assertRaises(updates.NoInstaller):
             updates.file_for_this_machine(odd, name="linux")
+
+
+class UpdateLaunchTests(unittest.TestCase):
+    """The step that runs the setup: the part that made the button do nothing."""
+
+    def test_the_setup_is_started_from_a_command_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            script = updates.write_update_script(
+                folder, r"C:\Temp\aio update\setup.exe", r"C:\Program Files\App\App.exe")
+            self.assertTrue(script.endswith(".cmd"))
+            with open(script, "r", encoding="utf-8", newline="") as handle:
+                text = handle.read()
+        lines = [line for line in text.split("\r\n") if line.strip()]
+        self.assertEqual(lines[0], "@echo off")
+        # One path per line, so no pair of quotes can be stripped or misread.
+        self.assertEqual(len(lines), 3)
+        self.assertIn('"C:\\Temp\\aio update\\setup.exe"', lines[1])
+        self.assertIn("/SILENT", lines[1])
+        self.assertIn("/CLOSEAPPLICATIONS", lines[1])
+        # The setup is waited for, so the app comes back only once it is done.
+        self.assertIn("/wait", lines[1])
+        self.assertIn('"C:\\Program Files\\App\\App.exe"', lines[2])
+        self.assertTrue(lines[2].startswith("start "))
+
+    def test_a_file_that_is_not_a_windows_program_is_refused(self):
+        with tempfile.TemporaryDirectory() as folder:
+            page = os.path.join(folder, "setup.exe")
+            with open(page, "w", encoding="utf-8") as handle:
+                handle.write("<html>not found</html>")
+            self.assertFalse(updates.is_windows_program(page))
+            program = os.path.join(folder, "real.exe")
+            with open(program, "wb") as handle:
+                handle.write(b"MZ" + b"\0" * 10)
+            self.assertTrue(updates.is_windows_program(program))
+
+    def test_the_install_never_runs_a_download_that_is_not_a_program(self):
+        with tempfile.TemporaryDirectory():
+            launched = []
+
+            def downloader(_url, target, _size, progress=None):
+                with open(target, "w", encoding="utf-8") as handle:
+                    handle.write("<html>not found</html>")
+                return target
+
+            with mock.patch.object(updates, "can_install_here", return_value=True), \
+                    mock.patch.object(updates, "restart_target",
+                                      return_value=r"C:\Program Files\App\App.exe"):
+                with self.assertRaises(UpdateError) as caught:
+                    updates.apply_update("https://example.invalid/x.exe", "x.exe", 10,
+                                         launcher=launched.append, downloader=downloader)
+            self.assertIn("not a Windows setup file", str(caught.exception))
+            self.assertEqual(launched, [])
+
+    def test_the_launcher_is_given_the_command_file(self):
+        with tempfile.TemporaryDirectory():
+            launched = []
+
+            def downloader(_url, target, _size, progress=None):
+                with open(target, "wb") as handle:
+                    handle.write(b"MZ" + b"\0" * 10)
+                return target
+
+            with mock.patch.object(updates, "can_install_here", return_value=True), \
+                    mock.patch.object(updates, "restart_target",
+                                      return_value=r"C:\Program Files\App\App.exe"):
+                said = updates.apply_update("https://example.invalid/x.exe", "x.exe", 12,
+                                            launcher=launched.append, downloader=downloader)
+            self.assertEqual(len(launched), 1)
+            self.assertTrue(launched[0].endswith(".cmd"))
+            self.assertTrue(os.path.exists(launched[0]))
+            self.assertIn("installing now", said)

@@ -138,8 +138,10 @@ class SelfUpdateTests(unittest.TestCase):
         self.downloaded = {}
 
     def downloader(self, url, target, size=0, progress=None):
+        # A real download is a Windows program, so the stand-in starts with MZ
+        # the way one does; anything else is refused before it can be run.
         with open(target, "wb") as handle:
-            handle.write(b"x" * 100)
+            handle.write(b"MZ" + b"x" * 98)
         self.downloaded["url"] = url
         if progress:
             progress(50, 100)
@@ -154,7 +156,10 @@ class SelfUpdateTests(unittest.TestCase):
                                         launcher=lambda command: launched.setdefault("c", command),
                                         downloader=self.downloader)
         self.assertIn("installing", said)
-        command = launched["c"]
+        script = launched["c"]
+        self.assertTrue(script.endswith(".cmd"))
+        with open(script, "r", encoding="utf-8") as handle:
+            command = handle.read()
         self.assertIn("/SILENT", command)
         self.assertIn("/CLOSEAPPLICATIONS", command)
         self.assertIn("C:/App/app.exe", command)

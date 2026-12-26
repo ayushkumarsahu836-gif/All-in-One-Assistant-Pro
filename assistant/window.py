@@ -756,6 +756,7 @@ if AVAILABLE:
         hearing_said = Signal(str)
         update_ready = Signal(str)
         update_failed = Signal(str)
+        update_progress = Signal(str, int)
 
         def __init__(self, context: Context) -> None:
             super().__init__()
@@ -901,6 +902,7 @@ if AVAILABLE:
             self._warned_fallback = False
             self.update_ready.connect(self.finish_update)
             self.update_failed.connect(self.update_went_wrong)
+            self.update_progress.connect(self.show_update_progress)
             self._update_thread = None
             self._answering = None
             self._announced = set()
@@ -1668,15 +1670,25 @@ if AVAILABLE:
                      + ". The address is " + updates.RELEASES_PAGE)
 
         def _update_progress(self, written: int, expected: int) -> None:
-            """Show how far the download has got, and say it at wide steps."""
+            """Show how far the download has got, and say it at wide steps.
+
+            This runs on the download's own thread, so it only sends a signal
+            and never touches the window: a window is drawn by the thread that
+            made it, and a dialog changed from here is how a download turns
+            into a window that stops answering and never finishes.
+            """
             percent = int(written * 100 / expected) if expected else -1
             text = updateflow.progress_text(written, expected)
-            dialog = getattr(self, "update_dialog", None)
-            if dialog is not None:
-                dialog.show_progress(text, percent)
+            self.update_progress.emit(text, percent)
             said = updateflow.announcement(written, expected, self._announced)
             if said:
                 self.hearing_said.emit(said)
+
+        def show_update_progress(self, text: str, percent: int) -> None:
+            """The window's own thread: put one progress line on the dialog."""
+            dialog = getattr(self, "update_dialog", None)
+            if dialog is not None:
+                dialog.show_progress(text, percent)
 
         def _fetch_update(self) -> None:
             """Background thread: download this computer's file and install it.

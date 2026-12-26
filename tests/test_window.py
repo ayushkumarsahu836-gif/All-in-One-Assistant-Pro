@@ -2,6 +2,7 @@
 import os
 import pathlib
 import tempfile
+import threading
 import unittest
 from unittest import mock
 
@@ -546,6 +547,24 @@ class OpeningCleanlyTests(unittest.TestCase):
             # The dialog said what was happening, and the app is on its way out so
             # the installer can replace it.
             self.assertIn("Installing", win.update_dialog.status.text())
+
+    def test_progress_from_the_download_thread_reaches_the_dialog(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            with mock.patch.object(window.updateflow, "check", return_value=ready_to_install()):
+                win.check_for_updates()
+            dialog = win.update_dialog
+            win._announced = set()
+            with mock.patch.object(dialog, "show_progress") as shown:
+                worker = threading.Thread(target=win._update_progress, args=(512, 1024))
+                worker.start()
+                worker.join(5)
+                # The download's own thread must not draw the window: it sends a
+                # signal and the window's thread does the drawing.
+                shown.assert_not_called()
+                app.processEvents()
+            self.assertTrue(shown.called)
+            self.assertEqual(shown.call_args[0][1], 50)
 
     def test_a_copy_that_cannot_install_offers_the_page_instead(self):
         with tempfile.TemporaryDirectory() as tmp:

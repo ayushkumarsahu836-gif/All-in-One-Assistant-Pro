@@ -442,26 +442,62 @@ def apply_update(url: str, name: str, size: int = 0,
         raise UpdateError("the download failed: " + str(exc)) from None
     if not os.path.exists(target):
         raise UpdateError("the download failed: the file was not written")
-    command = ('"' + target + '" /SILENT /CLOSEAPPLICATIONS /NORESTART & '
-               'start "" "' + again + '"')
+    if not is_windows_program(target):
+        raise UpdateError("the download was not a Windows setup file, so it was not run")
+    script = write_update_script(folder, target, again)
     runner = launcher or _launch_detached
     try:
-        runner(command)
+        runner(script)
     except Exception as exc:
         raise UpdateError("the install could not start: " + str(exc)) from None
     return ("The update is installing now, and the app will come back on the new "
             "version by itself.")
 
 
-def _launch_detached(command: str) -> None:
-    """Start the setup so it outlives this copy, then come back on the new one."""
+def is_windows_program(path: str) -> bool:
+    """True when the file starts with MZ, as every Windows program does.
+
+    A download that is really an error page, or one that stopped early, is
+    refused here, where it can be said out loud, instead of being handed to
+    Windows and failing with nothing to show for it.
+    """
+    try:
+        with open(path, "rb") as handle:
+            return handle.read(2) == b"MZ"
+    except OSError:
+        return False
+
+
+def write_update_script(folder: str, setup: str, again: str) -> str:
+    """Write the short command file that installs, then comes back.
+
+    One long command line carrying several quoted paths is what Windows gets
+    wrong: `cmd /c` drops the outer pair of quotes, so the setup is started with
+    a stray quote in its path and nothing runs at all. A command file puts one
+    path on each line, where no quote can be misread, and `start /wait` holds
+    the file open until the setup has finished, so the app comes back only once
+    the new copy is in place.
+    """
+    script = os.path.join(folder, "finish-update.cmd")
+    lines = [
+        "@echo off",
+        'start "" /wait "' + setup + '" /SILENT /CLOSEAPPLICATIONS /NORESTART',
+        'start "" "' + again + '"',
+    ]
+    with open(script, "w", encoding="utf-8", newline="") as handle:
+        handle.write("\r\n".join(lines) + "\r\n")
+    return script
+
+
+def _launch_detached(script: str) -> None:
+    """Start the command file so it outlives this copy, then come back on the new one."""
     import subprocess
 
     flags = 0
     if sys.platform.startswith("win"):
         flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(
             subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-    proc.popen(["cmd", "/c", command] if sys.platform.startswith("win") else ["sh", "-c", command],
+    proc.popen(["cmd", "/c", "call", script] if sys.platform.startswith("win") else ["sh", script],
                creationflags=flags)
 
 

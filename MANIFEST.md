@@ -9,7 +9,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - CHANGELOG.md (2288 lines, 111839 bytes): What changed in each version.
 - CONTRIBUTING.md (99 lines, 3578 bytes): The rules for changes, and how to add a command.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
-- MANIFEST.md (339 lines, 22322 bytes): This file list.
+- MANIFEST.md (237 lines, 15155 bytes): This file list.
 - PRIVACY.md (90 lines, 4216 bytes)
 - README.md (2294 lines, 113556 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
 - ROADMAP.md (119 lines, 6963 bytes)
@@ -211,7 +211,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/test_updates.py (519 lines, 24207 bytes): Tests for the update check, with no network.
 - tests/test_v668.py (294 lines, 12885 bytes)
 - tests/test_v669.py (75 lines, 3234 bytes)
-- tests/test_v669_speech.py (291 lines, 12823 bytes)
+- tests/test_v669_speech.py (296 lines, 13128 bytes)
 - tests/test_voice_engines.py (250 lines, 10043 bytes)
 - tests/test_voice_stop.py (156 lines, 4819 bytes): Tests that stopping the voice really stops it, including a child process.
 - tests/test_voiceaccess.py (217 lines, 10098 bytes)
@@ -234,4 +234,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_manifest.py (145 lines, 8847 bytes): Rebuilds this file.
 - tools/make_parity.py (94 lines, 3959 bytes)
 
-Total: 204 files, 47706 lines.
+Total: 204 files, 47609 lines.
