@@ -708,6 +708,24 @@ class LiveListeningSwitchTests(unittest.TestCase):
             app.processEvents()
             self.assertFalse(win._live_on)
 
+    def test_live_listening_starts_with_the_window_and_close_stops_it(self):
+        import time as clock
+
+        def quiet_ears(_config, seconds=None):
+            clock.sleep(0.05)
+            return window.hearing.Hearing()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(window.hearing, "can_listen", return_value=True), \
+                 mock.patch.object(window.hearing, "hear", side_effect=quiet_ears):
+                app, context, win = build(tmp)
+                # It is listening before he presses anything, and everything the
+                # loop touches already exists by then.
+                self.assertTrue(win._live_on, "live listening starts with the window")
+                app.processEvents()
+                win.close()
+            self.assertFalse(win._live_on)
+
     def test_closing_the_window_stops_it(self):
         import time as clock
 

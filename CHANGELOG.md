@@ -10,6 +10,9 @@
   nothing was replaced. Until now the app came back on the old version and said
   nothing at all, so a failed update and a finished one looked exactly the same
   from the outside.
+- Live listening starts reliably the moment the window opens, and closing the
+  window stops it and everything it had running, so nothing of ours is left
+  behind.
 
 ## 7.7 - 2026-12-26
 

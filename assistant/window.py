@@ -903,16 +903,6 @@ if AVAILABLE:
             self.audio.connect(self.handle_audio)
             self.dictated.connect(self.handle_dictated)
             self.answered.connect(self.handle_answered)
-            if (bool(context.config.get("live_listening", True))
-                    and hearing.can_listen(context.config)
-                    and not self._shutting_down):
-                # This is how it works now, so it is already listening when the
-                # window opens. It waits for the name, so the microphone is not
-                # open yet and one short line about it cannot talk over him.
-                self.start_live_listening(announce=False)
-                if not opens_by_itself:
-                    self.say("Live listening is on. Say the assistant's name when you "
-                             "want me.")
             self.hearing_said.connect(self.say)
             self._warned_fallback = False
             self.update_ready.connect(self.finish_update)
@@ -939,6 +929,17 @@ if AVAILABLE:
                 pass
             if opens_by_itself:
                 self.start_listening(quiet=True)
+            # Last, once everything it touches exists: this is how it works now,
+            # so it is already listening when the window opens. It waits for the
+            # name, so the microphone is not open yet and one short line about it
+            # cannot talk over him.
+            if (bool(context.config.get("live_listening", True))
+                    and hearing.can_listen(context.config)
+                    and not self._shutting_down):
+                self.start_live_listening(announce=False)
+                if not opens_by_itself:
+                    self.say("Live listening is on. Say the assistant's name when you "
+                             "want me.")
 
         def start_listening(self, quiet: bool = False) -> None:
             """Open the microphone, with the best engine this machine has.
@@ -1108,8 +1109,9 @@ if AVAILABLE:
             def hear():
                 # Never listen while the assistant is speaking: the microphone
                 # would hear the answer and take it for his next command.
-                if self._answering is not None:
-                    self._answering.wait()
+                answering = getattr(self, "_answering", None)
+                if answering is not None:
+                    answering.wait()
                 if stop.is_set():
                     return None
                 self._mic_open = True
@@ -1334,6 +1336,13 @@ if AVAILABLE:
                 self.stop_live_listening(quiet=True)
             except Exception:
                 pass
+            live_thread = getattr(self, "_live_thread", None)
+            if (live_thread is not None and live_thread.is_alive()
+                    and live_thread is not threading.current_thread()):
+                # The live turn may be inside a hearing call right now. Wait for
+                # it to come back before the children are stopped, or it starts
+                # another one after they are.
+                live_thread.join(3.0)
             try:
                 self.context.speaker.stop()
                 self.context.speaker.close()
