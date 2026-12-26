@@ -802,6 +802,18 @@ if AVAILABLE:
                 "as a command.")
             self.dictate_button.clicked.connect(self.dictate)
             row.addWidget(self.dictate_button)
+            self.live_button = QPushButton("&Live listening")
+            self.live_button.setCheckable(True)
+            self.live_button.setAccessibleName("Live listening")
+            self.live_button.setAccessibleDescription(
+                "Live listening: say the assistant's name and then speak. It answers as "
+                "soon as you stop talking, with nothing to press. On by default; press "
+                "this to turn it off, and press again to turn it back on.")
+            self.live_button.setChecked(bool(context.config.get("live_listening", True)))
+            self.live_button.setToolTip("Live listening is on" if self.live_button.isChecked()
+                                        else "Live listening is off")
+            self.live_button.clicked.connect(self.toggle_live_listening)
+            row.addWidget(self.live_button)
             self.stop_capture = QPushButton("Sto&p")
             self.stop_capture.setAccessibleName("Stop listening")
             self.stop_capture.setAccessibleDescription(
@@ -927,15 +939,19 @@ if AVAILABLE:
                 applog.started(applog.folder_for(self.context.config), __version__)
             except Exception:
                 pass
-            if opens_by_itself:
+            live_wanted = (bool(context.config.get("live_listening", True))
+                           and hearing.can_listen(context.config)
+                           and not self._shutting_down)
+            # One loop owns the microphone, never two. When live listening is on it
+            # is the live loop; the press-to-talk loop would hear the same words and
+            # answer them a second way.
+            if opens_by_itself and not live_wanted:
                 self.start_listening(quiet=True)
             # Last, once everything it touches exists: this is how it works now,
             # so it is already listening when the window opens. It waits for the
             # name, so the microphone is not open yet and one short line about it
             # cannot talk over him.
-            if (bool(context.config.get("live_listening", True))
-                    and hearing.can_listen(context.config)
-                    and not self._shutting_down):
+            if live_wanted:
                 self.start_live_listening(announce=False)
                 if not opens_by_itself:
                     self.say("Live listening is on. Say the assistant's name when you "
@@ -950,6 +966,12 @@ if AVAILABLE:
             import threading
 
             if self._listening or self._shutting_down:
+                return
+            if getattr(self, "_live_on", False):
+                # Live listening owns the microphone. A second loop hears the same
+                # words and does the other thing with them: it puts them in the
+                # command field and asks him to press Enter, and it speaks its
+                # "not sure" line over him while he is still talking.
                 return
             self._listening = True
             self._stop_listening = threading.Event()
@@ -1099,6 +1121,8 @@ if AVAILABLE:
             self._live_on = True
             self._live_stop = threading.Event()
             self.action_live.setChecked(True)
+            self.live_button.setChecked(True)
+            self.live_button.setToolTip("Live listening is on")
             self.context.config.set("live_listening", True)
             self.context.config.save()
             if announce:
@@ -1123,6 +1147,8 @@ if AVAILABLE:
             def act(words: str) -> None:
                 self.live_words.emit(words)
 
+            if getattr(self, "_answering", None) is None:
+                self._answering = threading.Event()
             self._live_listener = live.LiveListener(
                 name=str(self.context.config.get("assistant_name") or ""),
                 # The door stays open after an answer, which is the whole point of
@@ -1155,6 +1181,8 @@ if AVAILABLE:
             if self._live_listener is not None:
                 self._live_listener.stop()
             self.action_live.setChecked(False)
+            self.live_button.setChecked(False)
+            self.live_button.setToolTip("Live listening is off")
             try:
                 self.context.config.set("live_listening", False)
                 self.context.config.save()
@@ -1164,10 +1192,37 @@ if AVAILABLE:
                 self.say("Live listening is off.")
 
         def handle_live_words(self, words: str) -> None:
-            """One command that came through the door: run it as if he had typed it."""
+            """One command that came through the door: run it as if he had typed it.
+
+            It is run, not put in the field: the end of his speech is the Send.
+            """
             if self._shutting_down or not words.strip():
                 return
+            self.live_turn_answering()
             self.start_command(words)
+
+        def live_turn_answering(self) -> None:
+            """Hold the microphone shut while the answer to a live turn is spoken."""
+            import threading
+
+            if getattr(self, "_answering", None) is None:
+                self._answering = threading.Event()
+            self._answering.set()
+
+        def live_turn_answered(self) -> None:
+            """The answer has been said: let the listening loop open the microphone again."""
+            import threading
+
+            event = getattr(self, "_answering", None)
+            if event is None:
+                return
+
+            def afterwards() -> None:
+                self.context.speaker.wait(30.0)
+                event.clear()
+
+            threading.Thread(target=afterwards, name="assistant-live-again",
+                             daemon=True).start()
 
         def handle_heard(self, words: str) -> None:
             """One phrase from the microphone, handled in the window's own thread."""
@@ -1551,13 +1606,17 @@ if AVAILABLE:
             if getattr(result, "text", ""):
                 self.show_words(result.text)
             if getattr(result, "spoken", ""):
-                self.context.speaker.say(result.spoken)
+                # Through say(), so nothing is spoken while the microphone is
+                # open: silence from the app while he talks is the rule.
+                self.say(result.spoken)
             if getattr(result, "exit_requested", False):
                 self.close()
             # The microphone, if it was open, is opened again by its own path.
             if self._listening and self._stop_listening is not None \
                     and not self._stop_listening.is_set():
                 self.let_the_microphone_open_again()
+            if getattr(self, "_live_on", False):
+                self.live_turn_answered()
 
         def run_command(self, line: str) -> Result:
             """Run one line exactly as the console would.
@@ -1586,6 +1645,11 @@ if AVAILABLE:
             on = not bool(self.context.config.get("microphone_enabled", True))
             self.context.config.set("microphone_enabled", on)
             self.context.config.save()
+            if on and getattr(self, "_live_on", False):
+                # Live listening already owns the microphone; starting the other
+                # loop would hear the same words and answer them twice.
+                self.say("Live listening is on, so the microphone is already listening.")
+                return
             if on:
                 self.start_listening()
             else:

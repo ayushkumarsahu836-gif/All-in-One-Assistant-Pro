@@ -81,6 +81,10 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
+- 7.7.2: the assistant stays silent while you speak, the end of your speech runs
+  the command with no Enter, and live listening has its own button in the
+  window, on by default.
+
 - 7.7.1: an update that cannot finish says so on the next start - what the
   installer answered, the version you are still on, and that nothing was
   replaced - instead of coming back on the old version in silence.

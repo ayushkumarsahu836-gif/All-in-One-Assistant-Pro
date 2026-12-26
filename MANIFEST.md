@@ -6,12 +6,12 @@ Regenerate this list with `python tools/make_manifest.py`.
 ## Top level
 
 - .gitignore (22 lines, 236 bytes): Files Git must never upload: caches, build output, and the settings the assistant writes.
-- CHANGELOG.md (2333 lines, 113998 bytes): What changed in each version.
+- CHANGELOG.md (2348 lines, 114739 bytes): What changed in each version.
 - CONTRIBUTING.md (99 lines, 3578 bytes): The rules for changes, and how to add a command.
 - LICENSE (21 lines, 1073 bytes): The MIT licence, which lets anyone use, change and share the code.
-- MANIFEST.md (325 lines, 21941 bytes): This file list.
+- MANIFEST.md (325 lines, 21942 bytes): This file list.
 - PRIVACY.md (90 lines, 4216 bytes)
-- README.md (2300 lines, 113932 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
+- README.md (2304 lines, 114113 bytes): What the project is, how to install it, how to run it, every command, and what is not tested yet.
 - ROADMAP.md (119 lines, 6963 bytes)
 - SECURITY.md (45 lines, 1911 bytes)
 - THIRD-PARTY-NOTICES.md (50 lines, 2693 bytes)
@@ -34,11 +34,11 @@ Regenerate this list with `python tools/make_manifest.py`.
 - android/.gradle/8.11.1/checksums/checksums.lock (1 lines, 17 bytes)
 - android/.gradle/8.11.1/checksums/md5-checksums.bin (60 lines, 40947 bytes)
 - android/.gradle/8.11.1/checksums/sha1-checksums.bin (145 lines, 95441 bytes)
-- android/.gradle/8.11.1/executionHistory/executionHistory.bin (565 lines, 2002601 bytes)
+- android/.gradle/8.11.1/executionHistory/executionHistory.bin (560 lines, 2002601 bytes)
 - android/.gradle/8.11.1/executionHistory/executionHistory.lock (1 lines, 17 bytes)
 - android/.gradle/8.11.1/expanded/expanded.lock (1 lines, 17 bytes)
 - android/.gradle/8.11.1/fileChanges/last-build.bin (1 lines, 1 bytes)
-- android/.gradle/8.11.1/fileHashes/fileHashes.bin (211 lines, 161933 bytes)
+- android/.gradle/8.11.1/fileHashes/fileHashes.bin (210 lines, 161933 bytes)
 - android/.gradle/8.11.1/fileHashes/fileHashes.lock (1 lines, 17 bytes)
 - android/.gradle/8.11.1/fileHashes/resourceHashesCache.bin (3 lines, 19041 bytes)
 - android/.gradle/8.11.1/gc.properties (0 lines, 0 bytes)
@@ -130,7 +130,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - android/app/src/main/python/assistant/watchdog.py (103 lines, 3740 bytes)
 - android/app/src/main/python/assistant/weather.py (111 lines, 4583 bytes)
 - android/app/src/main/python/assistant/whatsnew.py (132 lines, 4652 bytes)
-- android/app/src/main/python/assistant/window.py (1809 lines, 87807 bytes)
+- android/app/src/main/python/assistant/window.py (1818 lines, 88346 bytes)
 - android/app/src/main/python/assistant/winutil.py (414 lines, 16189 bytes)
 - android/app/src/main/res/drawable/ic_launcher_foreground.xml (15 lines, 620 bytes)
 - android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml (5 lines, 270 bytes)
@@ -214,7 +214,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - assistant/watchdog.py (103 lines, 3740 bytes)
 - assistant/weather.py (111 lines, 4583 bytes)
 - assistant/whatsnew.py (132 lines, 4652 bytes)
-- assistant/window.py (1818 lines, 88346 bytes)
+- assistant/window.py (1882 lines, 91712 bytes)
 - assistant/winutil.py (414 lines, 16189 bytes): Safe wrappers around Windows: PowerShell, opening files, starting programs, the local address.
 
 ## docs/
@@ -303,7 +303,7 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tests/test_voice_engines.py (250 lines, 10043 bytes)
 - tests/test_voice_stop.py (156 lines, 4819 bytes): Tests that stopping the voice really stops it, including a child process.
 - tests/test_voiceaccess.py (217 lines, 10098 bytes)
-- tests/test_window.py (990 lines, 47012 bytes)
+- tests/test_window.py (1057 lines, 50369 bytes)
 - tests/test_window_verbs.py (167 lines, 7083 bytes)
 - tests/test_windows_run.py (58 lines, 2204 bytes)
 - tests/test_workflow.py (164 lines, 7570 bytes)
@@ -322,4 +322,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_manifest.py (145 lines, 8847 bytes): Rebuilds this file.
 - tools/make_parity.py (94 lines, 3959 bytes)
 
-Total: 292 files, 69846 lines.
+Total: 292 files, 69999 lines.

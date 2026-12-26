@@ -1,5 +1,20 @@
 # Changelog
 
+## 7.7.2 - 2026-12-27
+
+### Fixed
+
+- It is silent while you speak. An older listening loop was still running beside
+  live listening; that loop heard your words, put them in the command field and
+  said its "not sure" line over you. Live listening now owns the microphone
+  alone, and while the microphone is open nothing is spoken at all.
+- When you stop speaking, the command runs. It was landing in the command field
+  and waiting for Enter; the end of your speech is the Send now, through the same
+  path Enter uses.
+- Live listening has a button of its own in the window, beside Dictate: "Live
+  listening", on by default, and pressing it says whether it is on or off. The
+  Settings menu entry is still there and the two always agree.
+
 ## 7.7.1 - 2026-12-26
 
 ### Fixed

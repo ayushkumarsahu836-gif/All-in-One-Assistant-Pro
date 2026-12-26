@@ -726,6 +726,73 @@ class LiveListeningSwitchTests(unittest.TestCase):
                 win.close()
             self.assertFalse(win._live_on)
 
+    def test_live_listening_means_the_press_to_talk_loop_never_runs(self):
+        import time as clock
+
+        def quiet_ears(_config, seconds=None):
+            clock.sleep(0.05)
+            return window.hearing.Hearing()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(window.hearing, "can_listen", return_value=True), \
+                 mock.patch.object(window.hearing, "hear", side_effect=quiet_ears):
+                app, context, win = build(tmp)
+                self.assertTrue(win._live_on)
+                # One loop owns the microphone: the other one would put his words
+                # in the command field and talk over him while he speaks.
+                self.assertFalse(win._listening)
+                win.start_listening()
+                self.assertFalse(win._listening, "a second loop is never started")
+                win.close()
+
+    def test_a_live_command_is_run_and_not_left_in_the_field(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            with mock.patch.object(win, "start_command") as started:
+                win.handle_live_words("open word")
+            started.assert_called_once_with("open word")
+            self.assertEqual(win.command.text(), "", "nothing is left waiting for Enter")
+
+    def test_nothing_is_spoken_while_the_microphone_is_open(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            win._mic_open = True
+            with mock.patch.object(context.speaker, "say") as spoken:
+                win.say("a line while he talks")
+                answered = mock.Mock(text="", spoken="the answer", exit_requested=False)
+                win.handle_answered(answered)
+            spoken.assert_not_called()
+            self.assertIn("a line while he talks", win.answers.toPlainText())
+            self.assertIn("the answer", win.answers.toPlainText())
+
+    def test_the_microphone_waits_while_the_answer_is_being_spoken(self):
+        import time as clock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            win.live_turn_answering()
+            self.assertTrue(win._answering.is_set(), "the loop waits while the answer is said")
+            win.live_turn_answered()
+            for _ in range(100):
+                app.processEvents()
+                if not win._answering.is_set():
+                    break
+                clock.sleep(0.02)
+            self.assertFalse(win._answering.is_set(), "and opens again once it is done")
+
+    def test_the_live_listening_button_is_on_the_window_and_says_its_state(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            self.assertTrue(win.live_button.isCheckable())
+            self.assertEqual(win.live_button.accessibleName(), "Live listening")
+            self.assertTrue(win.live_button.isChecked(), "on by default")
+            win.live_button.click()
+            app.processEvents()
+            self.assertFalse(win.live_button.isChecked())
+            self.assertFalse(win.action_live.isChecked(), "the menu agrees with the button")
+            self.assertFalse(bool(context.config.get("live_listening")))
+            self.assertIn("Live listening is off", win.answers.toPlainText())
+
     def test_closing_the_window_stops_it(self):
         import time as clock
 
