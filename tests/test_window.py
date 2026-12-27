@@ -420,6 +420,81 @@ class ListeningInTheWindowTests(unittest.TestCase):
             dialog.save()
             self.assertFalse(context.config.get("listen_on_start"))
 
+    def test_live_listening_hears_at_once_and_runs_the_command_with_no_enter(self):
+        """The whole live turn, end to end: the name, the command, and no Enter.
+
+        It is one test on purpose. Every part was covered on its own and the
+        turn still did not work, because the microphone was held shut waiting on
+        an answer that was not being spoken: the name was never heard, nothing
+        acted, and the only listening left was the Dictate button, which puts the
+        words in the field and waits for Enter. This drives the real loop with a
+        scripted microphone and asserts the command ran.
+        """
+        import time as clock
+
+        from assistant import hearing
+
+        script = ["assistant", "open word"]
+
+        def scripted_ears(_config, seconds=None):
+            clock.sleep(0.02)
+            if script:
+                return hearing.Hearing(text=script.pop(0), engine=hearing.ENGINE_LOCAL,
+                                       confidence=0.9, level=50)
+            clock.sleep(0.05)
+            return hearing.Hearing()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(window.hearing, "can_listen", return_value=True), \
+                 mock.patch.object(window.hearing, "hear", side_effect=scripted_ears):
+                app, context, win = build(tmp)
+                self.assertTrue(win._live_on, "live listening starts with the window")
+                ran = []
+                win.start_command = lambda line: ran.append(line)
+                deadline = clock.time() + 5
+                while clock.time() < deadline and not ran:
+                    app.processEvents()
+                    clock.sleep(0.02)
+                self.assertEqual(ran, ["open word"],
+                                 "the end of his speech is the Send, with nothing pressed")
+                self.assertEqual(win.command.text(), "",
+                                 "nothing is left in the field waiting for Enter")
+                win.close()
+
+    def test_the_microphone_waits_only_while_an_answer_is_being_spoken(self):
+        import time as clock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            started = clock.monotonic()
+            win.wait_for_the_answer(5.0)
+            self.assertLess(clock.monotonic() - started, 0.5,
+                            "with no answer being spoken the microphone opens at once")
+            win.hold_the_microphone()
+            win.let_the_microphone_open_again()
+            for _ in range(100):
+                app.processEvents()
+                if not win._answering.is_set():
+                    break
+                clock.sleep(0.02)
+            self.assertFalse(win._answering.is_set(),
+                             "and it opens again once the answer has been said")
+
+    def test_a_doubtful_phrase_is_run_by_saying_yes(self):
+        from assistant import hearing
+
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            ran = []
+            win.start_command = lambda line: ran.append(line)
+            win._listening = True
+            win.handle_audio(hearing.Hearing(text="open word", engine=hearing.ENGINE_LOCAL,
+                                             confidence=0.2, level=50))
+            self.assertEqual(ran, [], "a doubtful phrase is never obeyed at once")
+            self.assertEqual(win.command.text(), "open word")
+            win.handle_heard("<yes>")
+            self.assertEqual(ran, ["open word"], "a spoken yes runs it")
+            self.assertEqual(win.command.text(), "", "and the field is emptied")
 
 class LaunchTests(unittest.TestCase):
     def test_the_console_is_still_there_when_it_is_asked_for(self):
@@ -431,6 +506,7 @@ class LaunchTests(unittest.TestCase):
         import main
 
         self.assertEqual(main.start(["version"]), 0)
+
 
 
 if __name__ == "__main__":

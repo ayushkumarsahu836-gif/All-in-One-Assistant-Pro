@@ -81,6 +81,11 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
+- 7.7.4: live listening hears you as soon as the window opens - the microphone
+  waits only while an answer is being spoken, so the name is heard, the command
+  runs when you stop, and nothing waits for Enter; a doubtful phrase can be run
+  by saying yes.
+
 - 7.7.3: live listening keeps listening after a quick command such as "open
   word", Dictate no longer starts a second recording over it, and an answer is
   never spoken into an open microphone.

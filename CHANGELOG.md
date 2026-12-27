@@ -1,5 +1,27 @@
 # Changelog
 
+## 7.7.4 - 2026-12-27
+
+### Fixed
+
+- Live listening hears you the moment the window opens. The microphone was held
+  shut until an answer had finished being spoken, and that wait began before any
+  answer was being spoken, so it ran to its limit every time: the name was never
+  heard, nothing acted on its own, and the only words that reached the window
+  came from the Dictate button, which puts them in the command field and waits
+  for Enter. The microphone now waits only while an answer is really being
+  spoken, and opens at once otherwise.
+- The press-to-talk loop had the same wait with no limit at all, so on a machine
+  where live listening is off that loop never opened the microphone either. It
+  follows the same rule now, with a limit, so a loop can never sit waiting for
+  an answer that is not coming.
+- A doubtful phrase can be run by voice. When the engine is not sure of the
+  words it reads them back and asks; saying yes runs them, so confirming what it
+  heard no longer needs the Enter key. Send still runs it after one warning.
+- The microphone is held from the moment a live turn's words are handed to the
+  window, not a moment later, so the answer to a command can never be recorded
+  as the next command.
+
 ## 7.7.3 - 2026-12-27
 
 ### Fixed

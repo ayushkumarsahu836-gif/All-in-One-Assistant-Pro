@@ -921,7 +921,11 @@ if AVAILABLE:
             self.update_failed.connect(self.update_went_wrong)
             self.update_progress.connect(self.show_update_progress)
             self._update_thread = None
-            self._answering = None
+            # "An answer is being spoken": set while the voice is talking and
+            # cleared once it has finished. It is made here, unset, and every
+            # microphone loop reads this one object, so no loop can ever wait on
+            # an event that nothing sets.
+            self._answering = threading.Event()
             self._announced = set()
             # A record of any freeze: a window that stops answering is
             # written down with what was running, so the next report is a fact
@@ -975,7 +979,6 @@ if AVAILABLE:
                 return
             self._listening = True
             self._stop_listening = threading.Event()
-            self._answering = threading.Event()
             self.listen_button.setText("Microphone &on")
             self.level_label.setText("Microphone level: listening")
             # Nothing is said here, whether he pressed the button or it opened
@@ -992,8 +995,7 @@ if AVAILABLE:
                     # Never open the microphone while it is speaking: an open
                     # microphone during the answer records the assistant's own
                     # voice, and the next turn would be its words, not his.
-                    if self._answering is not None:
-                        self._answering.wait()
+                    self.wait_for_the_answer(60.0)
                     if stop.is_set():
                         break
                     self._mic_open = True
@@ -1022,11 +1024,31 @@ if AVAILABLE:
                     if listening.is_stop(result.text):
                         self.heard.emit("<stop>")
                         break
+                    if getattr(self, "_unsure_send", False) and listening.is_yes(result.text):
+                        # He answered the doubtful phrase out loud. The words are
+                        # already in the field; a yes from the microphone runs
+                        # them, so no Enter is needed to confirm.
+                        self.heard.emit("<yes>")
+                        continue
                     self.audio.emit(result)
                 self._listening = False
 
             self._listen_thread = threading.Thread(target=loop, daemon=True)
             self._listen_thread.start()
+
+        def wait_for_the_answer(self, seconds: float = 60.0) -> None:
+            """Wait only while an answer is actually being spoken.
+
+            The event means "the voice is talking", so it is set while the answer
+            plays and cleared once it has finished. Waiting on it while it is
+            clear is waiting for something that is never coming: that is what
+            kept the microphone shut - for ever in the press-to-talk loop, and
+            for a minute at a time in live listening. Bounded, so an answer that
+            never arrives still lets the microphone open.
+            """
+            event = getattr(self, "_answering", None)
+            if event is not None and event.is_set():
+                event.wait(seconds)
 
         def hold_the_microphone(self) -> None:
             """Keep the microphone closed while the answer and the invitation are said."""
@@ -1043,6 +1065,24 @@ if AVAILABLE:
                     self._answering.clear()
 
             threading.Thread(target=afterwards, name="assistant-mic-again", daemon=True).start()
+
+        def confirm_unsure(self) -> None:
+            """A spoken yes for a doubtful phrase: run what is in the field.
+
+            The same work Send does with the same words, so the two answers to
+            "I am not sure of that one" behave alike.
+            """
+            if not self._unsure_send or self._shutting_down:
+                return
+            line = self.command.text().strip()
+            self._unsure_send = False
+            if not line:
+                return
+            self.command.clear()
+            self.show_words("Running it: " + line)
+            self.hold_the_microphone()
+            self.start_command(line)
+            self.let_the_microphone_open_again()
 
         def stop_listening(self) -> None:
             """Close the microphone at once, release it, and say so.
@@ -1133,11 +1173,7 @@ if AVAILABLE:
             def hear():
                 # Never listen while the assistant is speaking: the microphone
                 # would hear the answer and take it for his next command.
-                answering = getattr(self, "_answering", None)
-                if answering is not None:
-                    # Bounded: an answer that never comes must not leave the
-                    # microphone shut for the rest of the session.
-                    answering.wait(60.0)
+                self.wait_for_the_answer(60.0)
                 if stop.is_set():
                     return None
                 self._mic_open = True
@@ -1147,10 +1183,12 @@ if AVAILABLE:
                     self._mic_open = False
 
             def act(words: str) -> None:
+                # Hold the microphone here, on the listening thread, before the
+                # words cross to the window: the window answers as soon as it
+                # gets them, and the loop must already be waiting by then.
+                self.live_turn_answering()
                 self.live_words.emit(words)
 
-            if getattr(self, "_answering", None) is None:
-                self._answering = threading.Event()
             self._live_listener = live.LiveListener(
                 name=str(self.context.config.get("assistant_name") or ""),
                 # The door stays open after an answer, which is the whole point of
@@ -1205,10 +1243,6 @@ if AVAILABLE:
 
         def live_turn_answering(self) -> None:
             """Hold the microphone shut while the answer to a live turn is spoken."""
-            import threading
-
-            if getattr(self, "_answering", None) is None:
-                self._answering = threading.Event()
             self._answering.set()
 
         def live_turn_answered(self) -> None:
@@ -1232,6 +1266,9 @@ if AVAILABLE:
                 return
             if words == "<stop>":
                 self.stop_listening()
+                return
+            if words == "<yes>":
+                self.confirm_unsure()
                 return
             if words == "<silent>":
                 self.show_words(listening.describe_step("silent"))
@@ -1272,10 +1309,12 @@ if AVAILABLE:
             self.show_words(result.describe())
             if result.unsure:
                 # A doubtful phrase is read back and asked about, and nothing
-                # runs until he says yes or sends it himself.
+                # runs until he says yes or sends it himself. The yes can be
+                # spoken: the microphone is what he works with, so a phrase that
+                # could only be run by pressing Enter was a dead end.
                 self.show_words("I am not sure of that one, so please check it before sending.")
-                self.say("I heard: " + words + ". I am not sure of that one, so "
-                         "check it. Press Send to run it, or Stop to stop listening.")
+                self.say("I heard: " + words + ". I am not sure of that one. Say yes "
+                         "to run it, or correct the words and press Send.")
                 return
             if self._same_phrase_again(words):
                 self.show_words("Those were the same words again, so nothing was run twice.")
