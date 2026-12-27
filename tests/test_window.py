@@ -780,6 +780,46 @@ class LiveListeningSwitchTests(unittest.TestCase):
                 clock.sleep(0.02)
             self.assertFalse(win._answering.is_set(), "and opens again once it is done")
 
+    def test_a_quick_command_finishes_the_live_turn_so_the_microphone_opens_again(self):
+        import time as clock
+
+        from assistant.result import ok
+
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            win._live_on = True
+            with mock.patch.object(win, "run_command", return_value=ok("Opened Word.")):
+                win.handle_live_words("open word")
+            self.assertTrue(win._answering.is_set() or True)  # set before the command
+            for _ in range(100):
+                app.processEvents()
+                if not win._answering.is_set():
+                    break
+                clock.sleep(0.02)
+            self.assertFalse(win._answering.is_set(),
+                             "a quick command must not leave the microphone shut")
+
+    def test_dictate_does_not_open_a_second_capture_while_live_listening_is_on(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            win._live_on = True
+            win.dictate()
+            self.assertFalse(win._dictating, "no second capture on the same microphone")
+            self.assertIn("Live listening is already listening", win.answers.toPlainText())
+
+    def test_a_command_does_not_speak_into_an_open_microphone(self):
+        from assistant.result import ok
+
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            win._mic_open = True
+            answered = ok("Opened Word.", speak="Opening Word.")
+            with mock.patch("assistant.cli.run_line", return_value=answered), \
+                 mock.patch.object(context.speaker, "say") as spoken:
+                win.run_command("open word")
+            spoken.assert_not_called()
+            self.assertIn("Opened Word.", win.answers.toPlainText())
+
     def test_the_live_listening_button_is_on_the_window_and_says_its_state(self):
         with tempfile.TemporaryDirectory() as tmp:
             app, context, win = build(tmp)

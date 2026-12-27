@@ -36,16 +36,27 @@ class WatchdogTests(unittest.TestCase):
             # line is remembered just before it is written, and reading the file
             # at that moment is the race that made this test fail now and then.
             deadline = time.monotonic() + 5
-            while time.monotonic() < deadline and not (
-                    watcher.written and os.path.exists(path)):
+            written = ""
+            while time.monotonic() < deadline:
+                if watcher.written and os.path.exists(path):
+                    # Wait for the line itself, not just for the file: the file
+                    # is created empty a moment before the line is in it, and
+                    # reading it in that gap is what made this fail now and then
+                    # on a loaded build machine.
+                    try:
+                        with open(path, encoding="utf-8") as stream:
+                            written = stream.read()
+                    except OSError:
+                        written = ""
+                    if "did not answer" in written:
+                        break
                 time.sleep(0.02)
         finally:
             watcher.stop()
         self.assertTrue(watcher.written, "nothing was written about a frozen window")
         self.assertIn("did not answer", watcher.written[0])
         self.assertIn("weather", watcher.written[0])
-        with open(path, encoding="utf-8") as stream:
-            self.assertIn("did not answer", stream.read())
+        self.assertIn("did not answer", written)
 
     def test_a_window_that_keeps_beating_is_left_alone(self):
         watcher = watchdog.Watchdog(path_of=lambda: None, beat_seconds=0.05,

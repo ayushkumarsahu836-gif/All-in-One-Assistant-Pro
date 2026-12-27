@@ -81,6 +81,10 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
+- 7.7.3: live listening keeps listening after a quick command such as "open
+  word", Dictate no longer starts a second recording over it, and an answer is
+  never spoken into an open microphone.
+
 - 7.7.2: the assistant stays silent while you speak, the end of your speech runs
   the command with no Enter, and live listening has its own button in the
   window, on by default.

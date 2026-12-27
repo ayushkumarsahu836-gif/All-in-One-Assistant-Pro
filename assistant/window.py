@@ -1135,7 +1135,9 @@ if AVAILABLE:
                 # would hear the answer and take it for his next command.
                 answering = getattr(self, "_answering", None)
                 if answering is not None:
-                    answering.wait()
+                    # Bounded: an answer that never comes must not leave the
+                    # microphone shut for the rest of the session.
+                    answering.wait(60.0)
                 if stop.is_set():
                     return None
                 self._mic_open = True
@@ -1297,6 +1299,13 @@ if AVAILABLE:
             press that puts words in the field where he can check them.
             """
             if self._dictating or self._shutting_down:
+                return
+            if getattr(self, "_live_on", False):
+                # Two captures on one microphone is exactly the fault that made
+                # it answer twice and talk over him. Live listening is already
+                # listening, so this button says how to use it instead.
+                self.say("Live listening is already listening. Say the assistant's name "
+                         "and then speak, and I will run it.")
                 return
             if self._listening:
                 self.stop_listening()
@@ -1586,6 +1595,13 @@ if AVAILABLE:
                 finally:
                     self._busy = ""
                     self.setWindowTitle(self.windowTitle().split(" - ")[0])
+                # A command that answers on this thread never goes through
+                # handle_answered, so the live turn is finished here. Without
+                # this the microphone stays shut for ever after the first quick
+                # command, which is what "open word" is.
+                event = getattr(self, "_answering", None)
+                if getattr(self, "_live_on", False) and event is not None and event.is_set():
+                    self.live_turn_answered()
                 return
 
             def work() -> None:
@@ -1630,7 +1646,7 @@ if AVAILABLE:
             result = run_line(line, self.context)
             if result.text:
                 self.show_words(result.text)
-            if result.spoken:
+            if result.spoken and not getattr(self, "_mic_open", False):
                 self.context.speaker.say(result.spoken)
             if result.exit_requested:
                 self.close()

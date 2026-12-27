@@ -1,5 +1,22 @@
 # Changelog
 
+## 7.7.3 - 2026-12-27
+
+### Fixed
+
+- Live listening keeps listening after a quick command. It answered "open word"
+  and then stopped listening until the window was opened again: a command that
+  answers at once never finished the turn, so the microphone stayed shut. Every
+  turn ends now, quick or slow, and the microphone opens again with the word
+  Listening.
+- Dictate and live listening no longer fight over the microphone. Pressing
+  Dictate while live listening is on now says that it is already listening and
+  how to use it, instead of starting a second recording on the same microphone.
+- A command's answer is never spoken into an open microphone, whichever way the
+  command was started.
+- If an answer never arrives, the microphone opens again after a minute instead
+  of staying shut for the rest of the session.
+
 ## 7.7.2 - 2026-12-27
 
 ### Fixed
