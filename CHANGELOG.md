@@ -1,5 +1,42 @@
 # Changelog
 
+## 7.7.8 - 2026-12-29
+
+### What you gain
+
+- It hears you while you are still talking. The window has a strip that fills
+  with the sound of your voice, so you can see it is hearing you before you have
+  finished the sentence.
+- The words appear on the screen as they are recognised, instead of only after
+  you stop, so a wrong word is visible before anything is done with it.
+- It acts as soon as it has understood you, rather than waiting out a fixed gap
+  of silence. When the recognised words stop changing and they are a command,
+  that is the end of the sentence and the command runs.
+- A command no longer needs the name in front of it. "explorer kholo" opens it,
+  and so does "Jarvis, explorer kholo". A question still starts with the name,
+  because a question answered aloud is the one thing a room must not set off.
+- "Go to sleep" puts it away: the window collapses to a small ring first, and
+  the words come after it has happened. "Standby", "sleep mode", "so jao" and
+  "band ho jao" work the same way. Say its name, or "wake up", to bring the
+  window back.
+- The model you choose in the settings is the one that gets installed. Before
+  this, pressing Install hearing always fetched the small model, whatever the
+  settings said, so the model you had picked was the one left out.
+
+### What is not proven on a test machine
+
+- The strip, the words as they arrive, and acting on the settled reading are
+  proven with a scripted microphone and a scripted recogniser on a Windows test
+  machine. A real room, a real microphone and your own voice are the part only
+  your machine can show: if the strip does not move when you speak, or it acts
+  before you have finished, that is the thing to report.
+- With a sentence that is not a command the app is silent, as before. A sentence
+  in the room that happens to be a command - "shut the window" - will now run,
+  because a command no longer waits for the name. That is what you asked for,
+  and speaker recognition is the way to make it stricter later.
+- Dictate is untouched: it still puts your words in the command field so you can
+  check them and send them yourself.
+
 ## 7.7.7 - 2026-12-28
 
 ### What you gain

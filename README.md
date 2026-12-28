@@ -81,6 +81,13 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
+- 7.7.8: it hears you while you are still talking - a strip that fills with your
+  voice, the words appearing as they are recognised, and the command running as
+  soon as the words have settled instead of after a fixed gap of silence. A
+  command no longer needs the name in front of it: "explorer kholo" opens it,
+  and "Jarvis, explorer kholo" does too. "Go to sleep" collapses the window to a
+  ring and says so afterwards; the name brings it back.
+
 - 7.7.7: you can interrupt it while it speaks - talk over the answer, in Hindi
   or English, and it stops where it is and listens to you instead.
 
@@ -769,9 +776,10 @@ so it is the same with a model on this machine, a hosted one, or no network at
 all. The setting `wake_line` chooses the whole line, the single word "Active.",
 or nothing at all.
 
-**Live listening** is how it works, and it is on when the app opens: say the
-assistant's name, then speak, and it answers as soon as you stop - no Send, no
-second button. The microphone opens again by itself and it says the one word
+**Live listening** is how it works, and it is on when the app opens: speak, and
+it answers as soon as you stop - no Send, no second button. A command needs no
+name in front of it; a question does, because a question answered out loud is
+the one thing a room must not set off. The microphone opens again by itself and it says the one word
 "Listening." each time, so you know it is still there without seeing the window.
 A pause in the middle of a sentence does not end it. It stops when you say
 "stop" or press Stop, and then it waits for the name again; turn live listening

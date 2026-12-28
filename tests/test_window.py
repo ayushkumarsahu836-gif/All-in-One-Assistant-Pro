@@ -436,7 +436,8 @@ class ListeningInTheWindowTests(unittest.TestCase):
 
         script = ["assistant", "open word"]
 
-        def scripted_ears(_config, seconds=None, interrupt=None, should_stop=None):
+        def scripted_ears(_config, seconds=None, interrupt=None, should_stop=None,
+                          **options):
             clock.sleep(0.02)
             if script:
                 return hearing.Hearing(text=script.pop(0), engine=hearing.ENGINE_LOCAL,
@@ -474,7 +475,8 @@ class ListeningInTheWindowTests(unittest.TestCase):
 
         script = ["assistant", "open word"]
 
-        def doubtful_ears(_config, seconds=None, interrupt=None, should_stop=None):
+        def doubtful_ears(_config, seconds=None, interrupt=None, should_stop=None,
+                          **options):
             clock.sleep(0.02)
             if script:
                 return hearing.Hearing(text=script.pop(0), engine=hearing.ENGINE_LOCAL,
@@ -543,6 +545,91 @@ class LaunchTests(unittest.TestCase):
 
         self.assertEqual(main.start(["version"]), 0)
 
+
+
+@needs_window
+class TheReelTests(unittest.TestCase):
+    """What he asked for, on the screen: it shows it is hearing him, it shows the
+    words as they arrive, and it goes away when it is told to sleep."""
+
+    def test_the_strip_moves_with_the_microphone(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            win.show_listening_level(0)
+            self.assertEqual(win.meter.level, 0)
+            win.show_listening_level(60)
+            self.assertEqual(win.meter.level, 60, "the strip shows the real level")
+            self.assertEqual(win.meter.lit(), 12, "twelve of twenty blocks at sixty")
+            self.assertIn("hearing you", win.level_label.text())
+            win.show_listening_level(0)
+            self.assertEqual(win.meter.lit(), 0)
+            self.assertIn("listening", win.level_label.text())
+            win.close()
+
+    def test_a_level_outside_the_scale_is_held_at_the_ends(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            win.show_listening_level(500)
+            self.assertEqual(win.meter.level, 100)
+            win.show_listening_level(-20)
+            self.assertEqual(win.meter.level, 0)
+            win.close()
+
+    def test_the_words_appear_while_he_is_still_speaking(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            win.show_hearing("open explorer")
+            self.assertEqual(win.hearing_label.text(), "Hearing: open explorer")
+            self.assertEqual(win.hearing_label.accessibleName(), "Words heard so far")
+            win.show_hearing("open file explorer")
+            self.assertEqual(win.hearing_label.text(), "Hearing: open file explorer",
+                             "the line grows with the sentence, it does not stack up")
+            win.live_turn_answering()
+            self.assertEqual(win.hearing_label.text(), "",
+                             "once it is read, the line has done its job")
+            win.close()
+
+    def test_the_window_goes_away_before_it_says_so(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            seen = []
+            context.speaker.say = lambda line: seen.append(
+                (line, win.standby_window is not None and win.standby_window.isVisible(),
+                 win.isVisible()))
+            win.show()
+            win.go_to_standby()
+            self.assertEqual(len(seen), 1, seen)
+            line, ring_up, main_up = seen[0]
+            self.assertIn("standby", line.lower())
+            self.assertTrue(ring_up, "the ring is on the screen before the words")
+            self.assertFalse(main_up, "and the window is already gone")
+            self.assertTrue(win.standby_window.accessibleName())
+            win.close()
+            win.standby_window.hide()
+
+    def test_the_name_brings_the_window_back(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            spoken = []
+            context.speaker.say = spoken.append
+            win.show()
+            win.go_to_standby()
+            win.come_back()
+            self.assertFalse(win.standby_window.isVisible())
+            self.assertTrue(win.isVisible())
+            self.assertIn("I am here", " ".join(spoken))
+            win.close()
+            win.standby_window.hide()
+
+    def test_coming_back_when_it_never_went_away_says_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            spoken = []
+            context.speaker.say = spoken.append
+            win.show()
+            win.come_back()
+            self.assertEqual(spoken, [])
+            win.close()
 
 
 if __name__ == "__main__":

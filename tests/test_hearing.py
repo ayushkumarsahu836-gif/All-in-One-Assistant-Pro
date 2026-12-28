@@ -365,6 +365,140 @@ class DecodeAndFailureTests(unittest.TestCase):
         self.assertIn("metadata_errors", heard.detail)
 
 
+class TheMeterAndTheEarlyEndTests(unittest.TestCase):
+    """What the strip shows, and what ends a phrase before the silence does."""
+
+    RATE = 16000
+
+    def blocks(self, script):
+        import numpy
+
+        block = int(self.RATE * 0.1)
+        for seconds, level in script:
+            peak = int(level / 100.0 * 32768)
+            for _ in range(max(1, int(round(seconds / 0.1)))):
+                yield numpy.full(block, peak, dtype="int16")
+
+    def test_every_block_is_reported_and_the_strip_falls_to_nought(self):
+        levels = []
+        hearing.record_phrase(rate=self.RATE, blocks=self.blocks([(0.3, 2), (0.4, 60), (1.0, 2)]),
+                              on_level=levels.append, silence=0.4)
+        self.assertTrue(levels, "the meter is driven by the microphone")
+        self.assertGreater(max(levels), 40, "his voice moves it")
+        self.assertEqual(levels[-1], 0, "and it drops when the microphone closes")
+
+    def test_the_phrase_ends_when_the_words_are_known_not_when_the_quiet_is(self):
+        import numpy
+
+        block = int(self.RATE * 0.1)
+        read = {"n": 0}
+        quiet = int(2 / 100.0 * 32768)
+        loud = int(60 / 100.0 * 32768)
+
+        def blocks():
+            # The room first, as a real microphone gives it, then his voice.
+            for _ in range(3):
+                read["n"] += 1
+                yield numpy.full(block, quiet, dtype="int16")
+            for _ in range(60):
+                read["n"] += 1
+                yield numpy.full(block, loud, dtype="int16")
+
+        def known():
+            return read["n"] >= 8
+
+        wav, _level, error = hearing.record_phrase(rate=self.RATE, blocks=blocks(),
+                                                   end_early=known, silence=2.0)
+        self.assertEqual(error, "")
+        self.assertTrue(wav)
+        self.assertLess(read["n"], 20, "the words are known, so the phrase is over")
+
+    def test_a_settled_command_is_the_phrase_without_a_second_engine(self):
+        from unittest import mock
+
+        from assistant import streaming
+
+        def slow_blocks():
+            """A microphone that arrives at the speed a microphone really does."""
+            import time as clock
+
+            import numpy
+
+            block = int(self.RATE * 0.1)
+            for level in (2, 2, 60, 60, 60, 60, 60, 60, 60, 60):
+                clock.sleep(0.1)
+                yield numpy.full(block, int(level / 100.0 * 32768), dtype="int16")
+
+        class Settling:
+            """A streaming ear that reads the sentence as it arrives."""
+
+            def __init__(self):
+                self.text_ = ""
+
+            def feed(self, samples):
+                self.text_ = "open notepad"
+                return self.text_
+
+            def text(self):
+                return self.text_
+
+            def ended(self):
+                return False
+
+            def reset(self):
+                pass
+
+        called = []
+        with mock.patch.object(hearing, "local_ready", return_value=(True, "")), \
+                mock.patch.object(streaming, "open_streamer", return_value=Settling()), \
+                mock.patch.object(hearing, "transcribe_local",
+                                  side_effect=lambda *a, **k: called.append(True)), \
+                mock.patch.object(hearing, "_microphone_blocks",
+                                  side_effect=lambda rate, block: slow_blocks()):
+            heard = hearing.hear(None, quick=True)
+        self.assertTrue(heard.ok, heard.error)
+        self.assertEqual(heard.text, "open notepad")
+        self.assertEqual(called, [], "nothing is asked of the slow engine")
+
+
+class TheModelHeChoseTests(unittest.TestCase):
+    """The model chosen in the settings is the one that gets installed.
+
+    It was not: install_engine had "small" as its own default, so pressing
+    Install hearing downloaded small whatever the settings said, and the model he
+    picked was the one left out. He reported that as models that were left out
+    not installed.
+    """
+
+    def test_the_settings_decide_and_nothing_else_does(self):
+        import sys
+        import types
+
+        with tempfile.TemporaryDirectory() as tmp:
+            config = make_config(tmp)
+            config.set("stt_model", "medium")
+            asked = {}
+
+            def fake_download(repo_id="", **_kwargs):
+                asked["repo"] = repo_id
+
+            module = types.ModuleType("huggingface_hub")
+            module.snapshot_download = fake_download
+            saved = sys.modules.get("huggingface_hub")
+            sys.modules["huggingface_hub"] = module
+            try:
+                with mock.patch.object(hearing, "engine_present", return_value=True), \
+                        mock.patch.object(hearing, "microphone_present", return_value=True):
+                    said = hearing.install_engine(config)
+            finally:
+                if saved is not None:
+                    sys.modules["huggingface_hub"] = saved
+                else:
+                    sys.modules.pop("huggingface_hub", None)
+        self.assertIn("medium", asked.get("repo", ""), said)
+        self.assertIn("medium", said)
+
+
 if __name__ == "__main__":
     unittest.main()
 

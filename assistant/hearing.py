@@ -312,6 +312,12 @@ MAX_PHRASE = 30.0
 #: thought in the middle of a sentence does not cut him off.
 PAUSE = 1.0
 
+#: How long a quiet spell ends a phrase in live listening, where the words are
+#: being read as they arrive. Shorter, because the reading that has stopped
+#: changing has already said the sentence is over: this is only the backstop for
+#: a phrase the recogniser never made sense of.
+PAUSE_SHORT = 0.5
+
 #: How much of the room to listen to before deciding what counts as speech.
 CALIBRATION = 0.3
 
@@ -341,7 +347,7 @@ def record_phrase(max_seconds: float = MAX_PHRASE, rate: int = SAMPLE_RATE,
                   blocks=None, output=None, stream=None,
                   on_partial=None, interrupt=None,
                   interrupt_level: int = INTERRUPT_LEVEL,
-                  should_stop=None) -> Tuple[bytes, int, str]:
+                  should_stop=None, on_level=None, end_early=None) -> Tuple[bytes, int, str]:
     """One spoken phrase: it ends when he stops talking, not when a timer does.
 
     Sound is read in tenths of a second. The first third of a second is the room
@@ -371,6 +377,14 @@ def record_phrase(max_seconds: float = MAX_PHRASE, rate: int = SAMPLE_RATE,
     row - a fifth of a second - ``interrupt`` is called, which is what stops the
     answer mid-sentence. Only live listening passes it. Dictate and press-to-talk
     pass nothing and behave exactly as they did.
+
+    ``on_level`` is given the loudness of every block as it arrives, and nought
+    when the microphone closes. That is what the meter on the window shows, so
+    what he sees moving is the room and his own voice, not a decoration.
+
+    ``end_early`` is asked after every block whether the phrase is already
+    known. It is how a reading that has stopped changing ends the phrase where
+    it stands, instead of waiting out the quiet.
     """
     try:
         import numpy
@@ -435,6 +449,11 @@ def record_phrase(max_seconds: float = MAX_PHRASE, rate: int = SAMPLE_RATE,
             peak = int(abs(array).max()) if array.size else 0
             loudest = max(loudest, peak)
             level = int(round(min(100.0, peak * 100.0 / 32768.0)))
+            if on_level is not None:
+                try:
+                    on_level(level)
+                except Exception:
+                    pass
             if (listening_over_the_answer and not interrupted
                     and output is not None and output.machine_talking()):
                 # The answer is playing and this block is not the machine
@@ -477,9 +496,23 @@ def record_phrase(max_seconds: float = MAX_PHRASE, rate: int = SAMPLE_RATE,
                     return b"", 0, ""
             if spoken_for >= max_seconds:
                 break
+            if end_early is not None and speech_seen:
+                try:
+                    done = bool(end_early())
+                except Exception:
+                    done = False
+                if done:
+                    # The words are known: stop here rather than waiting out a
+                    # quiet that has nothing left to add.
+                    break
     except Exception as exc:
         return b"", 0, "the microphone could not be opened: " + str(exc)
     finally:
+        if on_level is not None:
+            try:
+                on_level(0)
+            except Exception:
+                pass
         closer = getattr(microphone, "close", None)
         if callable(closer):
             try:
@@ -687,15 +720,25 @@ def transcribe_windows(timeout: float = 8.0) -> Hearing:
 def hear(config, seconds: Optional[float] = None,
          on_partial: Optional[Callable[[str], None]] = None,
          interrupt: Optional[Callable[[], None]] = None,
-         should_stop: Optional[Callable[[], bool]] = None) -> Hearing:
+         should_stop: Optional[Callable[[], bool]] = None,
+         quick: bool = False,
+         on_level: Optional[Callable[[int], None]] = None) -> Hearing:
     """One phrase, from the best engine this machine can offer.
 
     When this machine has the streaming recogniser, it hears the phrase as it is
     spoken, and its reading is used if the phrase-at-a-time engine cannot give
     one. The final words are still the phrase engine's, which is the more
     accurate of the two on a mixed Hindi and English sentence.
+
+    ``quick`` is live listening, where the pause after he stops is time he is
+    waiting: the phrase ends as soon as the reading has stopped changing, and
+    when that reading is already a command it is the phrase, so nothing runs the
+    sound through a second engine to be told what it already knows. Dictate and
+    press-to-talk leave it off and behave exactly as they did.
+
+    ``on_level`` is the loudness of the room as it is heard, for the meter.
     """
-    from . import hinglish, streaming
+    from . import hinglish, live, streaming
 
     def record(**options):
         """Record one phrase, telling the caller when the microphone is really open.
@@ -707,6 +750,35 @@ def hear(config, seconds: Optional[float] = None,
         """
         return record_phrase(**options)
 
+    #: The reading that has stopped changing, when this is live listening.
+    early = live.EarlyPhrase(reads=live.reads_plainly) if quick else None
+
+    def partial(text: str) -> None:
+        """Every reading of the sentence as it arrives: the screen's and the rule's."""
+        if early is not None:
+            early.feed(text)
+        if on_partial is not None:
+            try:
+                on_partial(text)
+            except Exception:
+                pass
+
+    def capture(**options):
+        """One phrase, with the streaming ear and the early end wired in."""
+        options.setdefault("silence", PAUSE_SHORT if quick else PAUSE)
+        options.setdefault("on_level", on_level)
+        options.setdefault("on_partial", partial)
+        options.setdefault("end_early", early.ready if early is not None else None)
+        return record(**options)
+
+    def settled(level: int) -> Optional[Hearing]:
+        """The words, when the reading had already settled into a command."""
+        if early is None or not early.fired or not early.text:
+            return None
+        heard = Hearing(text=early.text, engine=ENGINE_STREAM)
+        heard.level = level
+        return heard
+
     choice = wanted_engine(config)
     length = seconds if seconds is not None else seconds_of(config)
     language = language_of(config)
@@ -716,10 +788,13 @@ def hear(config, seconds: Optional[float] = None,
     if choice in ("auto", "faster-whisper"):
         ready, why = local_ready()
         if ready:
-            wav, level, error = record(max_seconds=MAX_PHRASE,
-                                       wait=max(1.0, min(30.0, length)),
-                                       stream=streamer, on_partial=on_partial,
-                                       interrupt=interrupt, should_stop=should_stop)
+            wav, level, error = capture(max_seconds=MAX_PHRASE,
+                                        wait=max(1.0, min(30.0, length)),
+                                        stream=streamer, interrupt=interrupt,
+                                        should_stop=should_stop)
+            settled_words = settled(level)
+            if settled_words is not None:
+                return settled_words
             if error:
                 heard = Hearing(engine=ENGINE_LOCAL, error=error, level=level)
             else:
@@ -741,10 +816,10 @@ def hear(config, seconds: Optional[float] = None,
         else:
             first_error = why
             if streamer is not None:
-                wav, level, error = record(max_seconds=MAX_PHRASE,
-                                           wait=max(1.0, min(30.0, length)),
-                                           stream=streamer, on_partial=on_partial,
-                                           interrupt=interrupt, should_stop=should_stop)
+                wav, level, error = capture(max_seconds=MAX_PHRASE,
+                                            wait=max(1.0, min(30.0, length)),
+                                            stream=streamer, interrupt=interrupt,
+                                            should_stop=should_stop)
                 if not error and streamer.text():
                     heard = Hearing(text=streamer.text(), engine=ENGINE_STREAM,
                                     fallback=True)
@@ -966,12 +1041,17 @@ def model_folder(config=None) -> str:
     return base
 
 
-def install_engine(config=None, progress=None, size: str = "small") -> str:
+def install_engine(config=None, progress=None, size: str = "") -> str:
     """Download the model the engine needs, saying how far along it is.
 
     The engine's own code is part of the program; what is downloaded here is the
     model it reads, into the app's own folder. Nothing is installed with pip and
     nothing has to be typed on a command line.
+
+    The model is the one chosen in the settings. That default used to be "small"
+    here, which quietly overrode the choice: the settings said base or medium,
+    and small was downloaded anyway, so the model he picked was the one that was
+    left out. An empty size means "the one he chose".
     """
     say = progress or (lambda _line: None)
     if not engine_present() or not microphone_present():

@@ -26,7 +26,7 @@ try:
     if os.environ.get("AIO_FORCE_QT5"):
         raise ImportError("Qt5 was asked for")
     from PySide6.QtCore import Qt, QTimer, Signal
-    from PySide6.QtGui import QAction, QKeySequence
+    from PySide6.QtGui import QAction, QColor, QKeySequence, QPainter, QPen
     from PySide6.QtWidgets import (
         QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
         QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem,
@@ -41,7 +41,7 @@ except Exception:  # no toolkit on this machine: the console still works
 if not AVAILABLE:
     try:  # Qt5: the only window toolkit with a 32-bit Windows package
         from PySide2.QtCore import Qt, QTimer, Signal
-        from PySide2.QtGui import QKeySequence
+        from PySide2.QtGui import QColor, QKeySequence, QPainter, QPen
         from PySide2.QtWidgets import (
             QAction, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
             QFormLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget,
@@ -130,6 +130,86 @@ def why_not_available() -> str:
 
 
 if AVAILABLE:
+
+    class LevelMeter(QWidget):
+        """The strip that shows it is hearing him, while he is still talking.
+
+        It is driven by the loudness of the microphone block by block, so what
+        moves on the screen is the room and his own voice. Nothing here decides
+        anything: the reading is the same reading the phrase uses, shown.
+        """
+
+        #: How many blocks the strip has. Twenty is enough to look alive at a
+        #: glance and few enough to read as a level rather than a pattern.
+        BLOCKS = 20
+
+        def __init__(self, parent=None) -> None:
+            super().__init__(parent)
+            self.level = 0
+            self.setFixedHeight(18)
+            self.setMinimumWidth(160)
+            self.setAccessibleName("Listening level")
+            self.setAccessibleDescription(
+                "A strip that fills as the microphone hears sound. It moves while you "
+                "speak, so you can see that it is hearing you.")
+
+        def setLevel(self, level: int) -> None:
+            """Show one level, nought to a hundred, and redraw only if it changed."""
+            try:
+                value = max(0, min(100, int(level or 0)))
+            except (TypeError, ValueError):
+                value = 0
+            if value == self.level:
+                return
+            self.level = value
+            self.update()
+
+        def lit(self) -> int:
+            """How many blocks are lit at this level, which is what a test checks."""
+            return int(round(self.level * self.BLOCKS / 100.0))
+
+        def paintEvent(self, event) -> None:  # noqa: N802 (Qt's own name)
+            painter = QPainter(self)
+            try:
+                width = max(1, self.width())
+                height = max(1, self.height())
+                gap = 2
+                each = max(2, int((width - gap * (self.BLOCKS - 1)) / self.BLOCKS))
+                lit = self.lit()
+                for index in range(self.BLOCKS):
+                    left = index * (each + gap)
+                    colour = QColor(70, 140, 235) if index < lit else QColor(190, 190, 190)
+                    painter.fillRect(left, 2, each, height - 4, colour)
+            finally:
+                painter.end()
+
+    class StandbyWindow(QWidget):
+        """The small ring the window becomes when it is told to go to sleep.
+
+        One circle, on top, and nothing else: the interface collapses to it and
+        the words come after the collapse, which is the order the reel he sent
+        uses. It stays out of the task list and out of the way, and saying the
+        name brings the window back.
+        """
+
+        def __init__(self, title: str = "") -> None:
+            super().__init__(None)
+            self.setWindowFlags(Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool)
+            self.setFixedSize(132, 132)
+            self.setAccessibleName((title + " in standby").strip())
+            self.setAccessibleDescription(
+                "It has gone to standby. Say its name to bring the window back.")
+
+        def paintEvent(self, event) -> None:  # noqa: N802 (Qt's own name)
+            painter = QPainter(self)
+            try:
+                painter.setRenderHint(QPainter.Antialiasing, True)
+                painter.setPen(QPen(QColor(70, 140, 235), 6))
+                painter.drawEllipse(14, 14, self.width() - 28, self.height() - 28)
+                painter.setPen(QPen(QColor(150, 150, 150), 2))
+                painter.drawEllipse(52, 52, 28, 28)
+            finally:
+                painter.end()
 
     class TextViewDialog(QDialog):
         """A document, shown inside the window, readable by a screen reader."""
@@ -746,6 +826,13 @@ if AVAILABLE:
         audio = Signal(object)
         dictated = Signal(object)
         live_words = Signal(str)
+        #: The loudness of the room, block by block, coming from the listening
+        #: thread to the strip on the window. A signal, because a widget is only
+        #: ever touched on the window's own thread.
+        live_level = Signal(int)
+        #: The sentence as it is being recognised, shown while he is still
+        #: speaking so a wrong word is visible before anything is done with it.
+        live_partial = Signal(str)
         #: A phrase that was not a command, coming to the window to be answered.
         live_question = Signal(str)
         #: A line spoken from a listening thread: the voice is asked for on that
@@ -782,6 +869,18 @@ if AVAILABLE:
                 "How loud the microphone is, from 0 to 100, and the words that were heard.")
             layout.addWidget(self.level_label)
 
+            # The strip that moves with his voice. It is the visible half of the
+            # same level the phrase is read from, so it cannot say "hearing you"
+            # when the microphone is deaf.
+            self.meter = LevelMeter()
+            layout.addWidget(self.meter)
+
+            self.hearing_label = QLabel("")
+            self.hearing_label.setAccessibleName("Words heard so far")
+            self.hearing_label.setAccessibleDescription(
+                "The sentence as it is being recognised, before anything is done with it.")
+            layout.addWidget(self.hearing_label)
+
             self.command_label = QLabel("&Command:")
             self.command = QLineEdit()
             self.command.setAccessibleName("Command")
@@ -808,9 +907,10 @@ if AVAILABLE:
             self.live_button.setCheckable(True)
             self.live_button.setAccessibleName("Live listening")
             self.live_button.setAccessibleDescription(
-                "Live listening: say the assistant's name and then speak. It answers as "
-                "soon as you stop talking, with nothing to press. On by default; press "
-                "this to turn it off, and press again to turn it back on.")
+                "Live listening: just say the command. It answers as soon as you stop "
+                "talking, with nothing to press, and a question works too when it starts "
+                "with the assistant's name. On by default; press this to turn it off, "
+                "and press again to turn it back on.")
             self.live_button.setChecked(bool(context.config.get("live_listening", True)))
             self.live_button.setToolTip("Live listening is on" if self.live_button.isChecked()
                                         else "Live listening is off")
@@ -902,6 +1002,7 @@ if AVAILABLE:
             self._live_stop = None
             self._live_listener = None
             self._live_thread = None
+            self.standby_window = None
             self._listen_thread = None
             self._pending = ""
             self._unsure_send = False
@@ -915,6 +1016,8 @@ if AVAILABLE:
             self.heard.connect(self.handle_heard)
             self.live_words.connect(self.handle_live_words)
             self.live_question.connect(self.handle_live_question)
+            self.live_level.connect(self.show_listening_level)
+            self.live_partial.connect(self.show_hearing)
             self.saying.connect(self.show_words)
             self.audio.connect(self.handle_audio)
             self.dictated.connect(self.handle_dictated)
@@ -962,8 +1065,7 @@ if AVAILABLE:
             if live_wanted:
                 self.start_live_listening(announce=False)
                 if not opens_by_itself:
-                    self.say("Live listening is on. Say the assistant's name when you "
-                             "want me.")
+                    self.say("Live listening is on. Say a command when you want me.")
 
         def start_listening(self, quiet: bool = False) -> None:
             """Open the microphone, with the best engine this machine has.
@@ -1170,8 +1272,9 @@ if AVAILABLE:
             self.context.config.set("live_listening", True)
             self.context.config.save()
             if announce:
-                self.say("Live listening is on. Say the name, then speak. It answers as "
-                         "soon as you stop, and keeps listening until you say stop.")
+                self.say("Live listening is on. Say a command, or the name and then a "
+                         "question. It answers as soon as you stop, and keeps listening "
+                         "until you say stop.")
             stop = self._live_stop
 
             def hear():
@@ -1185,6 +1288,13 @@ if AVAILABLE:
                     return hearing.hear(
                         self.context.config,
                         interrupt=self.stop_the_answer,
+                        # Live listening reads the sentence as it arrives: the
+                        # phrase ends when the reading stops changing, the strip
+                        # on the window shows the room, and the words appear on
+                        # the screen while he is still speaking.
+                        quick=True,
+                        on_level=lambda level: self.live_level.emit(int(level)),
+                        on_partial=lambda words: self.live_partial.emit(words),
                         # Closing the window stops the recording at once, so the
                         # loop cannot start another voice after the voice has
                         # been shut down.
@@ -1226,7 +1336,11 @@ if AVAILABLE:
                 # conversation it would cost a second of every turn and talk
                 # over the answer he is still thinking about.
                 cue="",
-                is_stop=listening_module.is_stop)
+                is_stop=listening_module.is_stop,
+                # The sleep phrase: the window goes away first, and the words
+                # come after it. Saying the name brings it back.
+                sleep=self.go_to_standby,
+                woke=self.come_back)
             self._live_thread = threading.Thread(target=session.run, daemon=True,
                                                  name="AIO live listening")
             self._live_thread.start()
@@ -1318,6 +1432,65 @@ if AVAILABLE:
                 return
             self.start_command("chat " + words)
 
+        def show_listening_level(self, level: int) -> None:
+            """One block of the microphone, as the strip and the line show it."""
+            try:
+                value = max(0, min(100, int(level or 0)))
+            except (TypeError, ValueError):
+                value = 0
+            self.meter.setLevel(value)
+            # A level only arrives while something is listening, so there is
+            # nothing to guard here: what the strip shows is the microphone.
+            if value >= 12:
+                self.level_label.setText("Microphone level: " + str(value)
+                                         + " out of 100, hearing you")
+            else:
+                self.level_label.setText("Microphone level: " + str(value)
+                                         + " out of 100, listening")
+
+        def show_hearing(self, words: str) -> None:
+            """The sentence as it is being recognised, before anything is done."""
+            line = " ".join((words or "").split())
+            self.hearing_label.setText("Hearing: " + line if line else "")
+
+        def go_to_standby(self) -> None:
+            """Away first, then the words: the interface collapses to a ring.
+
+            The order is the whole point of the fast path he asked for: the
+            window is gone before anything is said about it, so what he hears is
+            a thing that has already happened rather than a promise.
+            """
+            if self._shutting_down:
+                return
+            try:
+                if self.standby_window is None:
+                    self.standby_window = StandbyWindow(roles.name_of(self.context.config))
+                self.standby_window.show()
+                self.standby_window.raise_()
+                self.hide()
+            except Exception:
+                pass
+            self.hearing_label.setText("")
+            self.meter.setLevel(0)
+            self.level_label.setText("Microphone level: in standby")
+            self.say("Going into standby mode. Say the name to bring me back.")
+
+        def come_back(self) -> None:
+            """The name was said while it was asleep: the window comes back."""
+            asleep = self.standby_window is not None and self.standby_window.isVisible()
+            try:
+                if self.standby_window is not None:
+                    self.standby_window.hide()
+                if asleep or not self.isVisible():
+                    self.show()
+                    self.raise_()
+                    self.activateWindow()
+            except Exception:
+                pass
+            if asleep:
+                self.level_label.setText("Microphone level: listening")
+                self.say("I am here.")
+
         def stop_the_answer(self) -> None:
             """He talked over the answer: stop the voice where it is, and listen.
 
@@ -1346,6 +1519,10 @@ if AVAILABLE:
         def live_turn_answering(self) -> None:
             """Hold the microphone shut while the answer to a live turn is spoken."""
             self._answering.set()
+            # The sentence has been read: the line that showed it being worked
+            # out has done its job, and leaving it there would read as though it
+            # were still hearing the same thing.
+            self.hearing_label.setText("")
 
         def live_turn_answered(self) -> None:
             """The answer has been said: let the listening loop open the microphone again."""
@@ -1446,8 +1623,8 @@ if AVAILABLE:
                 # Two captures on one microphone is exactly the fault that made
                 # it answer twice and talk over him. Live listening is already
                 # listening, so this button says how to use it instead.
-                self.say("Live listening is already listening. Say the assistant's name "
-                         "and then speak, and I will run it.")
+                self.say("Live listening is already listening. Say the command, and I "
+                         "will run it.")
                 return
             if self._listening:
                 self.stop_listening()

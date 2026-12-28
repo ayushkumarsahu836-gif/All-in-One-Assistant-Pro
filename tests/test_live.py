@@ -113,15 +113,20 @@ class StateTests(unittest.TestCase):
 
 
 class TheRoomStaysInvisibleTests(unittest.TestCase):
-    """The rule he asked for: a phrase that is not for the app leaves no trace."""
+    """The rule he asked for: a sentence that is not a command leaves no trace.
+
+    He changed one part of this on 29 December: a command no longer needs the
+    name in front of it. "explorer kholo" opens it and "Jarvis, explorer kholo"
+    opens it, because a name before every command was the thing he said not to
+    do. What still holds is the rest of it: chatter, a television and two people
+    talking are not commands, and they leave nothing at all - no sound, no line
+    on the screen, no refusal.
+    """
 
     ROOM = (
-        # Sentences that would parse as commands if the name were not required.
-        # This is why the name is required.
+        # Sentences from a room that no command reads as.
         "the door is open",
-        "shut the window it is cold",
         "can you pass the salt",
-        "shut the window it is cold",
         "what time does the bus come",
         "put the kettle on",
         "did you see the match last night",
@@ -144,6 +149,36 @@ class TheRoomStaysInvisibleTests(unittest.TestCase):
         self.assertEqual(said, [], "the room must not make the app speak")
         self.assertEqual(wrote, [], "the room must not reach the answers pane")
 
+    def test_a_command_needs_no_name_in_front_of_it(self):
+        # His words, on the reel: "explorer kholo" has to open it, and so does
+        # "Jarvis, explorer kholo". The name is not a gate in front of a command.
+        for phrase in ("explorer kholo", "open file explorer", "open notepad",
+                       "Jarvis, explorer kholo", "jarvis open notepad"):
+            listener = live.LiveListener(name="jarvis")
+            listener.start()
+            self.assertEqual(listener.handle_text(phrase), "act", phrase)
+            self.assertNotIn("jarvis", listener.last_words.lower(),
+                             "the name is not part of the command")
+
+    def test_a_question_without_the_name_is_not_answered(self):
+        # The one thing the room must not cause is an answer said out loud, so a
+        # question still needs the door. A command does not.
+        listener = live.LiveListener()
+        listener.start()
+        for phrase in ("write me a poem about the sea", "why is the sky blue"):
+            self.assertEqual(listener.handle_text(phrase), "ignore", phrase)
+
+    def test_a_command_on_its_own_shuts_the_door_behind_it(self):
+        # A command acts without the name, and the door shuts again afterwards:
+        # the room does not become a conversation just because one sentence in
+        # it happened to be a command.
+        listener = live.LiveListener()
+        listener.start()
+        self.assertEqual(listener.handle_text("open notepad"), "act")
+        listener.finished_acting()
+        self.assertEqual(listener.state, "waiting")
+        self.assertEqual(listener.handle_text("why is the sky blue"), "ignore")
+
     def test_after_the_name_a_command_acts_and_anything_else_is_answered(self):
         # "The commands are the computer-related things; the rest the assistant
         # can just do." A sentence that is not a command goes to the model, the
@@ -163,7 +198,7 @@ class TheRoomStaysInvisibleTests(unittest.TestCase):
         listener = live.LiveListener()
         self.assertEqual(listener.handle_text("assistant"), "ignore", "it is off")
         listener.start()
-        self.assertEqual(listener.handle_text("open notepad"), "ignore")
+        self.assertEqual(listener.handle_text("write me a poem about the sea"), "ignore")
 
     def test_the_name_on_its_own_makes_no_sound(self):
         listener = live.LiveListener()
@@ -172,11 +207,13 @@ class TheRoomStaysInvisibleTests(unittest.TestCase):
         self.assertEqual(listener.state, "awake")
         self.assertEqual(listener.last_words, "")
 
-    def test_a_command_without_the_name_is_the_room(self):
+    def test_a_command_without_the_name_acts(self):
         listener = live.LiveListener()
         listener.start()
         for phrase in ("open notepad", "what is the weather", "place Baripada"):
-            self.assertEqual(listener.handle_text(phrase), "ignore", phrase)
+            listener = live.LiveListener()
+            listener.start()
+            self.assertEqual(listener.handle_text(phrase), "act", phrase)
 
     def test_the_name_he_gave_it_works_too(self):
         listener = live.LiveListener(name="jarvis")
@@ -331,12 +368,12 @@ class LiveSessionTests(unittest.TestCase):
         self.assertEqual(session.step(), "acted")
         self.assertEqual(said, ["write me a poem about the sea"])
 
-    def test_a_name_with_a_command_in_one_breath_is_not_the_door(self):
-        # He said not to put the name in front of every command, so one breath
-        # is not the door, and it is not acted on either.
-        session, said, listener = self.make(["assistant open notepad"])
-        self.assertEqual(session.step(), "ignored")
-        self.assertEqual(said, [])
+    def test_a_name_with_a_command_in_one_breath_acts_on_the_command(self):
+        # "Jarvis, open notepad" is one breath, and it is his sentence: the name
+        # opens the door and the command is what it opens it for.
+        session, said, listener = self.make(["jarvis, open notepad"], name="jarvis")
+        self.assertEqual(session.step(), "acted")
+        self.assertEqual(said, ["open notepad"])
 
     def test_stopping_mid_turn_acts_on_nothing(self):
         session, said, listener = self.make(["assistant", "open notepad"])
@@ -461,6 +498,124 @@ class LiveTurnTests(unittest.TestCase):
         listener.handle_text("assistant")
         listener.finished_acting()
         self.assertEqual(listener.state, "waiting")
+
+
+class TheReadingThatStopsChangingTests(unittest.TestCase):
+    """Acting on a reading that has settled, instead of on a fixed gap of silence."""
+
+    def clock(self, times):
+        state = {"i": 0}
+
+        def now():
+            moment = times[min(state["i"], len(times) - 1)]
+            state["i"] += 1
+            return moment
+
+        return now
+
+    def test_a_reading_that_keeps_changing_never_fires(self):
+        # He is still talking: every reading is a different one.
+        phrase = live.EarlyPhrase(clock=self.clock([0.0, 0.2, 0.4, 0.6]))
+        self.assertFalse(phrase.feed("open"))
+        self.assertFalse(phrase.feed("open file"))
+        self.assertFalse(phrase.feed("open file explorer"))
+        self.assertFalse(phrase.ready())
+
+    def test_a_reading_that_has_settled_fires_once_it_is_a_command(self):
+        phrase = live.EarlyPhrase(clock=self.clock([0.0, 0.0, 0.7]))
+        self.assertFalse(phrase.feed("open file explorer"))
+        self.assertFalse(phrase.feed("open file explorer"), "not yet, it has only just settled")
+        self.assertTrue(phrase.feed("open file explorer"), "settled, and it is a command")
+        self.assertEqual(phrase.text, "open file explorer")
+
+    def test_a_settled_reading_that_is_not_a_command_keeps_listening(self):
+        # A question, or the room: it settles, and it is still not something to
+        # stop for. The phrase goes on and the normal rule ends it.
+        phrase = live.EarlyPhrase(clock=self.clock([0.0, 0.0, 2.0, 3.0]))
+        phrase.feed("write me a poem about the sea")
+        phrase.feed("write me a poem about the sea")
+        self.assertFalse(phrase.feed("write me a poem about the sea"))
+        self.assertFalse(phrase.ready())
+
+    def test_going_to_sleep_fires_at_once(self):
+        # The one phrase that ends itself: it is short, it is fixed, and the reel
+        # shows it recognised the moment it is said.
+        phrase = live.EarlyPhrase(clock=self.clock([0.0]))
+        self.assertTrue(phrase.feed("go to sleep"))
+        self.assertEqual(phrase.text, "go to sleep")
+
+    def test_the_name_is_not_part_of_what_settles(self):
+        phrase = live.EarlyPhrase(clock=self.clock([0.0, 0.0, 0.7]))
+        phrase.feed("jarvis open notepad")
+        phrase.feed("jarvis open notepad")
+        self.assertTrue(phrase.feed("jarvis open notepad"))
+
+
+class TheSleepPhraseTests(unittest.TestCase):
+    """Going to sleep is recognised in the words he actually says."""
+
+    def test_the_ways_he_might_say_it(self):
+        for phrase in ("go to sleep", "standby", "sleep mode", "go to standby",
+                       "so jao", "so jaao", "band ho jao"):
+            self.assertTrue(live.listening.is_sleep(phrase), phrase)
+
+    def test_sleep_on_its_own_still_means_the_computer(self):
+        # "sleep" is the command that sends the computer to sleep, and the
+        # assistant must not steal a word that already means something here.
+        self.assertFalse(live.listening.is_sleep("sleep"))
+        self.assertFalse(live.listening.is_sleep("sleep the computer"))
+
+    def test_it_works_in_devanagari_too(self):
+        self.assertTrue(live.listening.is_sleep("\u0938\u094b \u091c\u093e\u0913"))
+
+    def test_the_room_does_not_put_it_to_sleep(self):
+        for phrase in ("the sleep mode on the phone", "i am going to sleep now please stop",
+                       "sleeping bag", ""):
+            self.assertFalse(live.listening.is_sleep(phrase), phrase)
+
+
+class StandbyTests(unittest.TestCase):
+    """Asleep: the room is the room, and the name brings it back."""
+
+    def make(self, phrases):
+        heard = [Heard(phrase) for phrase in phrases]
+        slept, spoken, acted = [], [], []
+        listener = live.LiveListener()
+        listener.start()
+        session = live.LiveSession(
+            listener, hear=lambda: heard.pop(0) if heard else Heard(),
+            act=lambda words: acted.append(words), say=lambda line: spoken.append(line),
+            sleep=lambda: slept.append(True), woke=lambda: None)
+        return session, listener, slept, spoken, acted
+
+    def test_the_sleep_phrase_puts_it_away_with_nothing_in_front_of_it(self):
+        session, listener, slept, _spoken, acted = self.make(["go to sleep"])
+        self.assertEqual(session.step(), "slept")
+        self.assertEqual(slept, [True], "the interface goes away first")
+        self.assertEqual(listener.state, "standby")
+        self.assertEqual(acted, [], "nothing is run on the way out")
+
+    def test_while_it_is_asleep_a_command_does_nothing(self):
+        session, listener, _slept, spoken, acted = self.make(["go to sleep", "open notepad"])
+        session.step()
+        self.assertEqual(session.step(), "ignored")
+        self.assertEqual(acted, [])
+        self.assertEqual(spoken, [], "a room with a command in it is still a room")
+
+    def test_the_name_brings_it_back(self):
+        session, listener, _slept, _spoken, acted = self.make(
+            ["go to sleep", "assistant", "open notepad"])
+        session.step()
+        # The name is the door: the turn it opens is the sentence after it.
+        self.assertEqual(session.step(), "acted")
+        self.assertEqual(listener.state, "awake")
+        self.assertEqual(acted, ["open notepad"])
+
+    def test_saying_wake_up_also_brings_it_back(self):
+        session, listener, _slept, _spoken, _acted = self.make(["go to sleep", "wake up", ""])
+        session.step()
+        session.step()
+        self.assertEqual(listener.state, "awake", "wake up is the name, in plain words")
 
 
 if __name__ == "__main__":

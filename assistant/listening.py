@@ -122,6 +122,40 @@ def is_stop(text: str) -> bool:
     return False
 
 
+#: The phrases that put it away. "Sleep" on its own is left out on purpose:
+#: that is the command that sends the computer to sleep, and the assistant must
+#: not steal a word that already means something here.
+SLEEP_WORDS = frozenset({
+    "go to sleep", "go too sleep", "go to sleep now", "standby", "stand by",
+    "sleep mode", "go to standby", "put yourself to sleep", "go into standby",
+    "so jao", "so jaao", "so jao ab", "so jao abhi", "band ho jao",
+})
+
+#: The Hindi ways of saying it, matched on the transliterated sentence.
+SLEEP_ROOTS = ("so jao", "so jaao", "band ho jao", "so jaa")
+
+
+def is_sleep(text: str) -> bool:
+    """Whether a phrase tells the assistant to go to sleep, in either language.
+
+    It is checked before anything else, because it is the one phrase that has to
+    happen at once: the interface goes away first and the words come after.
+    """
+    from . import hinglish
+
+    said = " ".join((text or "").lower().split()).strip(" .,!?")
+    if not said:
+        return False
+    if said in SLEEP_WORDS:
+        return True
+    if hinglish.has_devanagari(said):
+        latin = " ".join(hinglish.to_latin(said).lower().split()).strip(" .,!?")
+        if latin in SLEEP_WORDS:
+            return True
+        return any(root in latin for root in SLEEP_ROOTS)
+    return any(root in said for root in SLEEP_ROOTS)
+
+
 def describe_step(step: str, detail: str = "") -> str:
     """The words for one step of listening, said and printed."""
     line = {
