@@ -23,6 +23,25 @@
   this, pressing Install hearing always fetched the small model, whatever the
   settings said, so the model you had picked was the one left out.
 
+### What is not solved yet, and it is the thing to know before you try it
+
+- The screen reader's voice. NVDA and everything else that plays through the
+  speakers is read from the output device and compared with the microphone
+  block by block, so NVDA talking on its own does not reach the recogniser and
+  does not end up inside your command. What is not solved is you talking while
+  NVDA is talking: one moment then contains both voices, and that moment is
+  either dropped whole (your words are lost) or kept whole (NVDA's words arrive
+  with yours). Echo cancellation - subtracting what the speakers are playing
+  from what the microphone hears, so your words survive the overlap - is not in
+  this build. It is the next one, and it will be tested with a speech file
+  played through the speakers while a different phrase is spoken into the
+  microphone, which is the test this build cannot make here.
+- If the output device cannot be read at all on your machine, nothing is
+  dropped: the app goes back to hearing the room exactly as it did before,
+  which includes its own voice and NVDA. That is deliberate, because going deaf
+  is the worse fault, and it means the protection above is only as good as the
+  loopback on the machine it runs on.
+
 ### What is not proven on a test machine
 
 - The strip, the words as they arrive, and acting on the settled reading are
