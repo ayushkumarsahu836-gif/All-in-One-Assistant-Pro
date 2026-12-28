@@ -107,6 +107,18 @@ jobs:
           $flags += @("--name", "All-in-One-Assistant-Pro", "--windowed", "main.py")
           python -m PyInstaller @flags
 
+      - name: Check the Hindi hearing library travelled inside the exe
+        shell: pwsh
+        run: |
+          $toc = Get-ChildItem build -Recurse -Filter "Analysis-00.toc" -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          if (-not $toc) { throw "The build left no Analysis-00.toc, so the bundle cannot be checked." }
+          $found = Select-String -Path $toc.FullName -Pattern "sherpa_onnx_core" -SimpleMatch -Quiet
+          Write-Host "sherpa_onnx_core in the bundle: $found"
+          if (-not $found) {
+            throw "The Hindi hearing library is not in the bundle, so streaming hearing would be missing on the installed copy."
+          }
+
       - name: Check the exe opens as a window and not a console
         shell: pwsh
         run: |
