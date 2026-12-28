@@ -340,7 +340,8 @@ def record_phrase(max_seconds: float = MAX_PHRASE, rate: int = SAMPLE_RATE,
                   silence: float = PAUSE, floor: int = 3, wait: float = 0.0,
                   blocks=None, output=None, stream=None,
                   on_partial=None, interrupt=None,
-                  interrupt_level: int = INTERRUPT_LEVEL) -> Tuple[bytes, int, str]:
+                  interrupt_level: int = INTERRUPT_LEVEL,
+                  should_stop=None) -> Tuple[bytes, int, str]:
     """One spoken phrase: it ends when he stops talking, not when a timer does.
 
     Sound is read in tenths of a second. The first third of a second is the room
@@ -405,6 +406,10 @@ def record_phrase(max_seconds: float = MAX_PHRASE, rate: int = SAMPLE_RATE,
         if source is None:
             source = _microphone_blocks(rate, block)
         for frames in source:
+            if should_stop is not None and should_stop():
+                # The window is closing: stop recording now rather than at the
+                # end of the phrase, so nothing of ours is left listening.
+                break
             array = numpy.asarray(frames).reshape(-1)
             if array.size == 0:
                 break
@@ -681,7 +686,8 @@ def transcribe_windows(timeout: float = 8.0) -> Hearing:
 
 def hear(config, seconds: Optional[float] = None,
          on_partial: Optional[Callable[[str], None]] = None,
-         interrupt: Optional[Callable[[], None]] = None) -> Hearing:
+         interrupt: Optional[Callable[[], None]] = None,
+         should_stop: Optional[Callable[[], bool]] = None) -> Hearing:
     """One phrase, from the best engine this machine can offer.
 
     When this machine has the streaming recogniser, it hears the phrase as it is
@@ -713,7 +719,7 @@ def hear(config, seconds: Optional[float] = None,
             wav, level, error = record(max_seconds=MAX_PHRASE,
                                        wait=max(1.0, min(30.0, length)),
                                        stream=streamer, on_partial=on_partial,
-                                       interrupt=interrupt)
+                                       interrupt=interrupt, should_stop=should_stop)
             if error:
                 heard = Hearing(engine=ENGINE_LOCAL, error=error, level=level)
             else:
@@ -738,7 +744,7 @@ def hear(config, seconds: Optional[float] = None,
                 wav, level, error = record(max_seconds=MAX_PHRASE,
                                            wait=max(1.0, min(30.0, length)),
                                            stream=streamer, on_partial=on_partial,
-                                           interrupt=interrupt)
+                                           interrupt=interrupt, should_stop=should_stop)
                 if not error and streamer.text():
                     heard = Hearing(text=streamer.text(), engine=ENGINE_STREAM,
                                     fallback=True)

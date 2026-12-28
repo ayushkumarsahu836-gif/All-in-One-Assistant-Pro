@@ -436,7 +436,7 @@ class ListeningInTheWindowTests(unittest.TestCase):
 
         script = ["assistant", "open word"]
 
-        def scripted_ears(_config, seconds=None, interrupt=None):
+        def scripted_ears(_config, seconds=None, interrupt=None, should_stop=None):
             clock.sleep(0.02)
             if script:
                 return hearing.Hearing(text=script.pop(0), engine=hearing.ENGINE_LOCAL,
@@ -474,7 +474,7 @@ class ListeningInTheWindowTests(unittest.TestCase):
 
         script = ["assistant", "open word"]
 
-        def doubtful_ears(_config, seconds=None, interrupt=None):
+        def doubtful_ears(_config, seconds=None, interrupt=None, should_stop=None):
             clock.sleep(0.02)
             if script:
                 return hearing.Hearing(text=script.pop(0), engine=hearing.ENGINE_LOCAL,

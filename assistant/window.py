@@ -1182,8 +1182,13 @@ if AVAILABLE:
                 if stop.is_set():
                     return None
                 try:
-                    return hearing.hear(self.context.config,
-                                        interrupt=self.stop_the_answer)
+                    return hearing.hear(
+                        self.context.config,
+                        interrupt=self.stop_the_answer,
+                        # Closing the window stops the recording at once, so the
+                        # loop cannot start another voice after the voice has
+                        # been shut down.
+                        should_stop=lambda: stop.is_set() or self._shutting_down)
                 finally:
                     self._mic_open = False
 
