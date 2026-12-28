@@ -81,6 +81,10 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
+- 7.7.5: the update button finishes - the setup now closes the running copy by
+  force instead of asking it politely, so Download and install replaces the app
+  and brings it back on the new version.
+
 - 7.7.4: live listening hears you as soon as the window opens - the microphone
   waits only while an answer is being spoken, so the name is heard, the command
   runs when you stop, and nothing waits for Enter; a doubtful phrase can be run

@@ -464,7 +464,11 @@ class UpdateLaunchTests(unittest.TestCase):
         self.assertEqual(len(lines), 3)
         self.assertIn('"C:\\Temp\\aio update\\setup.exe"', lines[1])
         self.assertIn("/SILENT", lines[1])
-        self.assertIn("/CLOSEAPPLICATIONS", lines[1])
+        # The forced close, not the polite one: a packaged copy does not answer
+        # Restart Manager's request, and the setup then waits on a message box
+        # nobody can see.
+        self.assertIn("/FORCECLOSEAPPLICATIONS", lines[1])
+        self.assertNotIn("/CLOSEAPPLICATIONS", lines[1])
         # The setup is waited for, so the app comes back only once it is done.
         self.assertIn("/wait", lines[1])
         self.assertIn('"C:\\Program Files\\App\\App.exe"', lines[2])

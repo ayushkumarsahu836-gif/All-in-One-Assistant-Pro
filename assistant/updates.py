@@ -479,11 +479,19 @@ def write_update_script(folder: str, setup: str, again: str,
     path on each line, where no quote can be misread, and `start /wait` holds
     the file open until the setup has finished, so the app comes back only once
     the new copy is in place.
+
+    `/FORCECLOSEAPPLICATIONS`, not `/CLOSEAPPLICATIONS`. The polite one asks
+    Restart Manager to close the running copy, and a packaged copy of this
+    program does not answer that request: the setup then stops on a message box
+    saying it could not close every application, and in a silent install nobody
+    sees that box, so nothing is replaced and the old version stays open. The
+    forced close does close it, and the setup finishes in seconds. Proven on a
+    Windows machine with Inno Setup's own log.
     """
     script = os.path.join(folder, "finish-update.cmd")
     lines = [
         "@echo off",
-        'start "" /wait "' + setup + '" /SILENT /CLOSEAPPLICATIONS /NORESTART',
+        'start "" /wait "' + setup + '" /SILENT /FORCECLOSEAPPLICATIONS /NORESTART',
     ]
     if result_path:
         # What the setup answered, written down where the copy that comes back
@@ -516,7 +524,7 @@ def install(setup_path: str) -> str:
             "this is the " + which + " copy, and it cannot install over itself. "
             "The new version is on the release page: " + RELEASES_PAGE)
     try:
-        proc.popen([setup_path, "/SILENT", "/CLOSEAPPLICATIONS", "/NORESTART"])
+        proc.popen([setup_path, "/SILENT", "/FORCECLOSEAPPLICATIONS", "/NORESTART"])
     except OSError as exc:
         raise UpdateError("the setup file could not be started: " + str(exc)) from None
     return "The new version is installing itself now. This copy can be closed."

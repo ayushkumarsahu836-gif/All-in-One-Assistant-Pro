@@ -1,5 +1,26 @@
 # Changelog
 
+## 7.7.5 - 2026-12-28
+
+### Fixed
+
+- The update button finishes. Download and install downloaded the new setup,
+  started it, and then stopped: the setup asked the running copy of the app to
+  close, the copy did not close, and the setup waited on its own message box
+  saying it could not close every application. In a silent install nobody sees
+  that box, so nothing was replaced and the old version stayed open. The setup
+  is now told to close the running copy by force, which it does, and the install
+  finishes in seconds. Proven on a Windows machine with the installer's own log.
+- The console's install path uses the same command line, so both ways of
+  installing an update behave alike.
+
+### Not tested
+
+- The window's update button with a person in front of it, on his own machine.
+  It is tested on a Windows machine by installing 7.7.5, pressing Check for
+  updates and letting 7.7.5 replace itself with a later build, with the buttons
+  pressed through the Windows accessibility layer.
+
 ## 7.7.4 - 2026-12-27
 
 ### Fixed

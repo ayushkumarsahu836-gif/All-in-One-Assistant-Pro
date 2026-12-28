@@ -161,7 +161,7 @@ class SelfUpdateTests(unittest.TestCase):
         with open(script, "r", encoding="utf-8") as handle:
             command = handle.read()
         self.assertIn("/SILENT", command)
-        self.assertIn("/CLOSEAPPLICATIONS", command)
+        self.assertIn("/FORCECLOSEAPPLICATIONS", command)
         self.assertIn("C:/App/app.exe", command)
 
     def test_progress_reaches_the_window(self):
