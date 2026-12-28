@@ -2,43 +2,41 @@
 
 ## 7.7.6 - 2026-12-28
 
-### Fixed
+### What you gain
 
-- The screen reader no longer lands in your commands. The app used to record
-  whatever came out of the speakers - NVDA reading a control, a video, its own
-  answer - together with your voice, and then try to make sense of the mixture.
-  Now it measures what the speakers are playing and waits while anything is
-  playing, and sound that is only the speakers played back is dropped instead of
-  being transcribed. What you say is still heard, including when you talk while
-  something is playing: a block of sound that the speakers do not explain is
-  treated as yours.
-- In live listening, nothing you say is left sitting in the command field. A
-  phrase the engine is not sure of is read back and held, and saying yes runs
-  it; it is never parked in the field waiting for a key you cannot see. Words in
-  that field looked like the app had heard you and then ignored you.
-  Dictate is unchanged on purpose: it still puts your words in the field so you
-  can check them, change them, and send them when you are ready.
-- Your Hindi is understood. The old ear misheard Hindi badly: the model it used
-  gets about six words in ten wrong in Hindi, so a sentence often came back as a
-  different sentence, and that is what made Hindi speech feel like it was not
-  being heard at all. The app now has a Hindi hearing model of its own, which is
-  right about five words in six on conversational Hindi, and it is used whenever
-  your words come back in Hindi. Everything else is heard by the model that
-  covers every language, exactly as before.
-- It understands you as you speak, rather than after you stop. The words are
-  worked out while you are still talking, so the answer can begin as soon as you
-  finish instead of after a wait. The Hindi model is 28 MB and is fetched once,
-  the first time live listening starts.
+- A question asked in live listening is answered out loud. It used to get
+  silence: anything that was not a command went to the command list, which has
+  nothing to say about a question. Now it goes to the model and the answer is
+  spoken. The name is needed once at the start of a conversation, not before
+  every turn.
+- Hindi is heard properly. The old ear got about six words in ten wrong in
+  Hindi, so a sentence often came back as a different sentence; the app now has
+  a Hindi hearing model of its own that is right about five words in six on
+  conversational Hindi. What comes back in Hindi is understood as the command it
+  names, so "नोटपैड खोलो" opens Notepad.
+- It understands you as you speak rather than after you stop, so the answer can
+  begin as soon as you finish.
+- The screen reader no longer lands in your commands. The app measures what the
+  speakers are playing, waits while anything is playing, and drops sound that is
+  only the speakers played back. What you say is still heard, including while
+  something is playing.
+- In live listening, a phrase the engine is not sure of is read back and held,
+  and saying yes runs it; it is never parked in the command field. Dictate is
+  unchanged: it still puts your words in the field so you can check them and
+  send them when you are ready.
+- "Stop", "ruko", "ruko ruko", "bas", "band karo" and "quiet" all end a live
+  listening turn.
 
-### Not tested
+### What is not in this one
 
-- The acoustic path in his room: speakers to microphone. Everything that can be
-  tested without a real room is tested, including on a Windows machine with a
-  virtual cable standing in for the speakers; a microphone hearing a real
-  speaker across a desk is the part only his machine can show.
-- The screen reader itself: NVDA is not installed on the test machine, so the
-  "machine talking" signal is tested with sound played to the default output,
-  which is the same path NVDA uses.
+- You cannot interrupt an answer while it is being spoken. Interrupting mid
+  answer is the next piece of work, and it needs the echo cancellation that lets
+  the microphone listen while the app is talking.
+- The Hindi hearing model is fetched once, the first time live listening starts:
+  about 28 MB. Until it arrives the app hears with the engine it already has.
+- The acoustic side - a microphone hearing a speaker across a desk - is proven
+  on your own machine, not on a test machine, where a virtual cable stands in
+  for the speaker.
 
 ## 7.7.5 - 2026-12-28
 

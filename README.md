@@ -81,10 +81,11 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
-- 7.7.6: the screen reader no longer lands in your commands - while anything is
-  playing through the speakers the microphone waits, and what the speakers play
-  is not taken for your words; nothing you say is ever left in the command field
-  waiting for Enter.
+- 7.7.6: live listening answers a question out loud instead of going silent, and
+  Hindi is heard by a Hindi model of its own, so a sentence in Hindi comes back
+  as the command it names; the screen reader no longer lands in your commands,
+  and nothing you say is left in the command field waiting for Enter.
+  Interrupting an answer while it is being spoken is next, not in this one.
 
 - 7.7.5: the update button finishes - the setup now closes the running copy by
   force instead of asking it politely, so Download and install replaces the app
