@@ -12,11 +12,23 @@
   being transcribed. What you say is still heard, including when you talk while
   something is playing: a block of sound that the speakers do not explain is
   treated as yours.
-- Nothing you say is ever left sitting in the command field. A phrase the engine
-  is not sure of is read back and held, and saying yes runs it; it is never put
-  in the field to wait for Enter. Words in that field looked like the app had
-  heard you and then ignored you, which is the worst thing it can do to someone
-  who cannot see the screen.
+- In live listening, nothing you say is left sitting in the command field. A
+  phrase the engine is not sure of is read back and held, and saying yes runs
+  it; it is never parked in the field waiting for a key you cannot see. Words in
+  that field looked like the app had heard you and then ignored you.
+  Dictate is unchanged on purpose: it still puts your words in the field so you
+  can check them, change them, and send them when you are ready.
+- Your Hindi is understood. The old ear misheard Hindi badly: the model it used
+  gets about six words in ten wrong in Hindi, so a sentence often came back as a
+  different sentence, and that is what made Hindi speech feel like it was not
+  being heard at all. The app now has a Hindi hearing model of its own, which is
+  right about five words in six on conversational Hindi, and it is used whenever
+  your words come back in Hindi. Everything else is heard by the model that
+  covers every language, exactly as before.
+- It understands you as you speak, rather than after you stop. The words are
+  worked out while you are still talking, so the answer can begin as soon as you
+  finish instead of after a wait. The Hindi model is 28 MB and is fetched once,
+  the first time live listening starts.
 
 ### Not tested
 

@@ -37,6 +37,9 @@ from . import listening
 #: The engine names, as they are said out loud.
 ENGINE_LOCAL = "faster-whisper, on this computer"
 
+#: The streaming Hindi model, which hears the sentence while it is being said.
+ENGINE_STREAM = "the streaming Hindi model, on this computer"
+
 #: What a person hears when a phrase could not be turned into words. One plain
 #: sentence telling him what to do next: the technical reason is kept in the
 #: detail, which goes to the log and the report, never to his ears.
@@ -325,7 +328,8 @@ def _microphone_blocks(rate: int, block: int):
 
 def record_phrase(max_seconds: float = MAX_PHRASE, rate: int = SAMPLE_RATE,
                   silence: float = PAUSE, floor: int = 3, wait: float = 0.0,
-                  blocks=None, output=None) -> Tuple[bytes, int, str]:
+                  blocks=None, output=None, stream=None,
+                  on_partial=None) -> Tuple[bytes, int, str]:
     """One spoken phrase: it ends when he stops talking, not when a timer does.
 
     Sound is read in tenths of a second. The first third of a second is the room
@@ -342,6 +346,12 @@ def record_phrase(max_seconds: float = MAX_PHRASE, rate: int = SAMPLE_RATE,
     that is only the output played back is dropped instead of being transcribed.
     It fails open: a machine where the output cannot be measured listens exactly
     as it always did.
+
+    ``stream`` is the streaming recogniser, when this machine has one. Every
+    block that counts as his is fed to it as it arrives, so the words are being
+    worked out while he is still speaking rather than after he stops.
+    ``on_partial`` is given each new reading of the sentence so far. Neither is
+    required: with no stream this records exactly as it always did.
     """
     try:
         import numpy
@@ -367,7 +377,7 @@ def record_phrase(max_seconds: float = MAX_PHRASE, rate: int = SAMPLE_RATE,
     room = 0
     threshold = max(1, int(floor))
     source = blocks if blocks is not None else None
-    stream = None
+    microphone = None
     try:
         if source is None:
             source = _microphone_blocks(rate, block)
@@ -385,6 +395,15 @@ def record_phrase(max_seconds: float = MAX_PHRASE, rate: int = SAMPLE_RATE,
                     dropped += 1
                     continue
             pieces.append(array)
+            if stream is not None:
+                # Handed over as it arrives: this is what makes the words ready
+                # by the time he stops instead of a second afterwards.
+                heard_so_far = stream.feed(array)
+                if on_partial is not None and heard_so_far:
+                    try:
+                        on_partial(heard_so_far)
+                    except Exception:
+                        pass
             peak = int(abs(array).max()) if array.size else 0
             loudest = max(loudest, peak)
             level = int(round(min(100.0, peak * 100.0 / 32768.0)))
@@ -403,6 +422,10 @@ def record_phrase(max_seconds: float = MAX_PHRASE, rate: int = SAMPLE_RATE,
                 quiet_run += block / float(rate)
                 if quiet_run >= silence:
                     break
+                if stream is not None and stream.ended():
+                    # The recogniser heard the end of the sentence itself, which
+                    # is a little earlier than the level rule allows.
+                    break
             else:
                 quiet_at_start += block / float(rate)
                 if wait and quiet_at_start >= wait:
@@ -414,7 +437,7 @@ def record_phrase(max_seconds: float = MAX_PHRASE, rate: int = SAMPLE_RATE,
     except Exception as exc:
         return b"", 0, "the microphone could not be opened: " + str(exc)
     finally:
-        closer = getattr(stream, "close", None)
+        closer = getattr(microphone, "close", None)
         if callable(closer):
             try:
                 closer()
@@ -618,28 +641,76 @@ def transcribe_windows(timeout: float = 8.0) -> Hearing:
     return Hearing(text=(text or "").strip(), engine=ENGINE_WINDOWS, confidence=0.0)
 
 
-def hear(config, seconds: Optional[float] = None) -> Hearing:
-    """One phrase, from the best engine this machine can offer."""
+def hear(config, seconds: Optional[float] = None,
+         on_partial: Optional[Callable[[str], None]] = None,
+         on_open: Optional[Callable[[], None]] = None,
+         on_close: Optional[Callable[[], None]] = None) -> Hearing:
+    """One phrase, from the best engine this machine can offer.
+
+    When this machine has the streaming recogniser, it hears the phrase as it is
+    spoken, and its reading is used if the phrase-at-a-time engine cannot give
+    one. The final words are still the phrase engine's, which is the more
+    accurate of the two on a mixed Hindi and English sentence.
+    """
+    from . import hinglish, streaming
+
+    def record(**options):
+        """Record one phrase, telling the caller when the microphone is really open.
+
+        The flag the window keeps is what stops the voice speaking over him, so
+        it has to cover the microphone and nothing else: setting it up for the
+        streaming model is not listening, and holding it during that would mute
+        the app for a second for no reason.
+        """
+        if on_open is not None:
+            on_open()
+        try:
+            return record_phrase(**options)
+        finally:
+            if on_close is not None:
+                on_close()
+
     choice = wanted_engine(config)
     length = seconds if seconds is not None else seconds_of(config)
     language = language_of(config)
     size = model_size_of(config)
+    streamer = streaming.open_streamer(config)
 
     if choice in ("auto", "faster-whisper"):
         ready, why = local_ready()
         if ready:
-            wav, level, error = record_phrase(max_seconds=MAX_PHRASE,
-                                              wait=max(1.0, min(30.0, length)))
+            wav, level, error = record(max_seconds=MAX_PHRASE,
+                                       wait=max(1.0, min(30.0, length)),
+                                       stream=streamer, on_partial=on_partial)
             if error:
                 heard = Hearing(engine=ENGINE_LOCAL, error=error, level=level)
             else:
                 heard = transcribe_local(wav, language=language, size=size)
                 heard.level = level
+                streamed = streamer.text() if streamer is not None else ""
+                if streamed and (hinglish.has_devanagari(streamed) or not heard.ok):
+                    # Devanagari means the Hindi model heard him, and on Hindi it
+                    # is the better of the two by a wide margin: 16% word error
+                    # against the phrase engine's 63% with the small model. A
+                    # Latin sentence is his English, and the phrase engine reads
+                    # that better, so it keeps it.
+                    heard = Hearing(text=streamed, engine=ENGINE_STREAM,
+                                    fallback=not heard.ok)
+                    heard.level = level
             if heard.ok or choice == "faster-whisper":
                 return heard
             first_error = heard.error
         else:
             first_error = why
+            if streamer is not None:
+                wav, level, error = record(max_seconds=MAX_PHRASE,
+                                           wait=max(1.0, min(30.0, length)),
+                                           stream=streamer, on_partial=on_partial)
+                if not error and streamer.text():
+                    heard = Hearing(text=streamer.text(), engine=ENGINE_STREAM,
+                                    fallback=True)
+                    heard.level = level
+                    return heard
     else:
         first_error = ""
 
@@ -673,6 +744,12 @@ def hear(config, seconds: Optional[float] = None) -> Hearing:
 
 def describe(config) -> str:
     """One line about how hearing will work here, for `doctor` and the window."""
+    from . import streaming
+
+    stream_line = ""
+    if streaming.available()[0] and streaming.installed(config):
+        stream_line = (" The streaming Hindi model hears the sentence as he speaks it, "
+                       "and its words are used when he is speaking Hindi.")
     ready, why = local_ready()
     if ready:
         installed = installed_models(config)
@@ -680,7 +757,7 @@ def describe(config) -> str:
                 + model_size_of(config) + " model, language "
                 + str(config.get("stt_language") or "auto") + ", with "
                 + (", ".join(installed) if installed else "no model downloaded yet")
-                + ".")
+                + "." + stream_line)
     api, api_why = api_ready(config)
     if api:
         return ("Hearing uses the speech-to-text API at " + str(config.get("stt_api_url"))

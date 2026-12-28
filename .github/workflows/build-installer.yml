@@ -84,12 +84,12 @@ jobs:
       - name: Install the hearing engine, so it travels inside the program
         if: matrix.hearing == 'yes'
         shell: pwsh
-        run: python -m pip install --upgrade faster-whisper sounddevice huggingface-hub soundcard
+        run: python -m pip install --upgrade faster-whisper sounddevice huggingface-hub soundcard sherpa-onnx
 
       - name: Check the hearing engine is importable here
         if: matrix.hearing == 'yes'
         shell: pwsh
-        run: python -c "import faster_whisper, sounddevice, ctranslate2, soundcard; print('hearing engine present')"
+        run: python -c "import faster_whisper, sounddevice, ctranslate2, soundcard, sherpa_onnx; print('hearing engine present')"
 
       - name: Build the windowed exe, with the hearing engine inside it on 64-bit
         if: matrix.window == 'yes'
@@ -101,7 +101,8 @@ jobs:
                         "--collect-all", "tokenizers", "--collect-all", "onnxruntime",
                         "--collect-all", "huggingface_hub", "--collect-all", "av",
                         "--hidden-import", "sounddevice", "--hidden-import", "numpy",
-                        "--collect-all", "soundcard")
+                        "--collect-all", "soundcard",
+                        "--collect-all", "sherpa_onnx")
           }
           $flags += @("--name", "All-in-One-Assistant-Pro", "--windowed", "main.py")
           python -m PyInstaller @flags

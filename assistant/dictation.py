@@ -65,8 +65,13 @@ def reads_as_a_command(text: str) -> bool:
     line = " ".join((text or "").split())
     if not line:
         return False
-    from . import nlu
+    from . import hinglish, nlu
     from .registry import parse_line, registry
+
+    # Hindi arrives in Devanagari, and a Hindi sentence that names a command has
+    # to read as one, or live listening sends it to the model as a question.
+    if hinglish.has_devanagari(line):
+        line = hinglish.to_command_text(line, registry.names())
 
     try:
         name, _args, raw = parse_line(line)

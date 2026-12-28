@@ -229,6 +229,70 @@ class Heard:
         self.level = level
 
 
+class ConversationTests(unittest.TestCase):
+    """A phrase that is not a command is a question, and it is answered.
+
+    Before this, both kinds of phrase were handed to the command table, which has
+    nothing to say about a question: he asked something, the door shut, and he
+    heard silence. That silence is the fault he described as live listening not
+    working.
+    """
+
+    def make(self, phrases, answer=None):
+        heard = [Heard(phrase) for phrase in phrases]
+        acted, answered = [], []
+        listener = live.LiveListener()
+        listener.start()
+        session = live.LiveSession(
+            listener, hear=lambda: heard.pop(0) if heard else Heard(),
+            act=lambda words: acted.append(words),
+            answer=(lambda words: answered.append(words)) if answer is None else answer)
+        return session, acted, answered, listener
+
+    def test_a_question_after_the_name_is_answered_and_not_run(self):
+        session, acted, answered, _listener = self.make(
+            ["assistant", "what is the capital of France"])
+        self.assertEqual(session.step(), "acted")
+        self.assertEqual(answered, ["what is the capital of France"])
+        self.assertEqual(acted, [], "a question is not handed to the command table")
+
+    def test_a_command_is_run_and_never_sent_to_the_model(self):
+        session, acted, answered, _listener = self.make(["assistant", "open notepad"])
+        self.assertEqual(session.step(), "acted")
+        self.assertEqual(acted, ["open notepad"])
+        self.assertEqual(answered, [])
+
+    def test_the_conversation_goes_on_without_the_name(self):
+        session, acted, answered, listener = self.make(
+            ["assistant", "who wrote the Ramcharitmanas", "open notepad",
+             "and what is the second one"])
+        session.step()
+        self.assertEqual(listener.state, "awake", "the door stays open")
+        session.step()
+        session.step()
+        self.assertEqual(answered, ["who wrote the Ramcharitmanas",
+                                    "and what is the second one"])
+        self.assertEqual(acted, ["open notepad"])
+
+    def test_a_question_leaves_the_door_open_for_the_next_turn(self):
+        session, _acted, answered, listener = self.make(["assistant", "why is the sky blue"])
+        session.step()
+        self.assertEqual(answered, ["why is the sky blue"])
+        self.assertEqual(listener.state, "awake")
+
+    def test_without_an_answer_every_phrase_still_goes_to_act(self):
+        # Nothing that was there before is taken away: a caller that passes no
+        # answer callback behaves exactly as it did.
+        heard = [Heard("assistant"), Heard("why is the sky blue")]
+        acted = []
+        listener = live.LiveListener()
+        listener.start()
+        session = live.LiveSession(listener, hear=lambda: heard.pop(0),
+                                   act=lambda words: acted.append(words))
+        session.step()
+        self.assertEqual(acted, ["why is the sky blue"])
+
+
 class LiveSessionTests(unittest.TestCase):
     """The mode with ears, where the ears are a list of phrases."""
 

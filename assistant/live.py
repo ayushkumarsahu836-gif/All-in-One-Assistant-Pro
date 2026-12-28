@@ -174,10 +174,14 @@ class LiveSession:
                  wake_line: str = "",
                  after_say: Optional[Callable[[], object]] = None,
                  cue: str = "",
-                 is_stop: Optional[Callable[[str], bool]] = None) -> None:
+                 is_stop: Optional[Callable[[str], bool]] = None,
+                 answer: Optional[Callable[[str], object]] = None) -> None:
         self.listener = listener
         self.hear = hear
         self.act = act
+        #: What to do with a phrase that is not a command. Without it a question
+        #: goes to `act` like everything else, which is what gave it silence.
+        self.answer = answer
         self.stop = stop or (lambda: False)
         self.say = say
         #: The one word said as the microphone opens again, and nothing at all
@@ -230,7 +234,13 @@ class LiveSession:
                 self.listener.stop_turn()
                 return "stopped_turn"
         try:
-            self.act(words)
+            if verdict == "ask" and self.answer is not None:
+                # A question, not a command: it is answered, aloud, instead of
+                # being handed to the command table, which has nothing to say
+                # about it. That silence is what he heard as not working.
+                self.answer(words)
+            else:
+                self.act(words)
         finally:
             # Whatever happened, the door shuts: the next thing he says has to
             # start with the name again.

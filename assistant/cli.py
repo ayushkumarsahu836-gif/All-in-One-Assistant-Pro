@@ -12,7 +12,7 @@ from typing import Callable, List, Optional, Sequence
 from . import roles, shortcuts
 from . import gate
 from . import __version__
-from . import nlu, voiceaccess
+from . import hinglish, nlu, voiceaccess
 from .commands import load_all
 from .config import Config, default_config_dir
 from .context import Context
@@ -259,6 +259,18 @@ def resolve(name: str, args: List[str], raw: str, context: Context):
     are both a command and the start of a sentence are looked at by the
     sentence layer first. Everything else goes straight to the registry.
     """
+    # His Hindi arrives written in Devanagari, where no command name matches it.
+    # It is turned back into the words the app reads before anything else looks
+    # at it, and the converted sentence then takes exactly the same path.
+    if hinglish.has_devanagari(raw):
+        converted = hinglish.to_command_text(raw, registry.names())
+        if converted and converted != raw:
+            try:
+                heard_name, heard_args, _heard = parse_line(converted)
+            except Exception:
+                heard_name = None
+            if heard_name:
+                return resolve(heard_name, list(heard_args), converted, context)
     # A phrase that is written down wins over both the command word and the guess
     # below: "task view" is the Windows key and not the to-do list. Only the
     # written tables are asked here, because the sentences Voice Access can also

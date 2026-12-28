@@ -746,6 +746,8 @@ if AVAILABLE:
         audio = Signal(object)
         dictated = Signal(object)
         live_words = Signal(str)
+        #: A phrase that was not a command, coming to the window to be answered.
+        live_question = Signal(str)
         #: A line spoken from a listening thread: the voice is asked for on that
         #: thread, and only the screen is touched here, where the window lives.
         saying = Signal(str)
@@ -912,6 +914,7 @@ if AVAILABLE:
             self._shutting_down = False
             self.heard.connect(self.handle_heard)
             self.live_words.connect(self.handle_live_words)
+            self.live_question.connect(self.handle_live_question)
             self.saying.connect(self.show_words)
             self.audio.connect(self.handle_audio)
             self.dictated.connect(self.handle_dictated)
@@ -1177,11 +1180,10 @@ if AVAILABLE:
                 self.wait_for_the_answer(60.0)
                 if stop.is_set():
                     return None
-                self._mic_open = True
-                try:
-                    return hearing.hear(self.context.config)
-                finally:
-                    self._mic_open = False
+                return hearing.hear(
+                    self.context.config,
+                    on_open=self._microphone_is_open,
+                    on_close=self._microphone_is_shut)
 
             def act(words: str) -> None:
                 # Hold the microphone here, on the listening thread, before the
@@ -1190,6 +1192,13 @@ if AVAILABLE:
                 self.live_turn_answering()
                 self.live_words.emit(words)
 
+            def answer(words: str) -> None:
+                # A phrase that is not a command is a question, and the model
+                # answers it. The hold is the same: the microphone stays shut
+                # until the answer has been said.
+                self.live_turn_answering()
+                self.live_question.emit(words)
+
             self._live_listener = live.LiveListener(
                 name=str(self.context.config.get("assistant_name") or ""),
                 # The door stays open after an answer, which is the whole point of
@@ -1197,7 +1206,7 @@ if AVAILABLE:
                 keep_listening=True)
             self._live_listener.start()
             session = live.LiveSession(
-                self._live_listener, hear=hear, act=act,
+                self._live_listener, hear=hear, act=act, answer=answer,
                 stop=lambda: stop.is_set() or self._shutting_down,
                 # Without this the line was built and then never given to anything
                 # that speaks: the tests passed because they hand in their own.
@@ -1206,12 +1215,43 @@ if AVAILABLE:
                 # The microphone waits for the line to finish, so it never talks
                 # over the command it has just asked for.
                 after_say=lambda: self.context.speaker.wait(6.0),
-                # The one word each time the microphone opens again.
-                cue=live.listening_cue(self.context.config),
+                # Nothing is said as the microphone opens again: in a
+                # conversation it would cost a second of every turn and talk
+                # over the answer he is still thinking about.
+                cue="",
                 is_stop=listening_module.is_stop)
             self._live_thread = threading.Thread(target=session.run, daemon=True,
                                                  name="AIO live listening")
             self._live_thread.start()
+            self.ensure_streaming_hearing()
+
+        def ensure_streaming_hearing(self) -> None:
+            """Fetch the streaming Hindi model once, in the background.
+
+            It is about 28 MB, and until it is here the app hears exactly as it
+            did before, so nothing waits for it and nothing fails without it.
+            """
+            import os
+
+            from . import streaming
+
+            if os.environ.get("AIO_NO_MODEL_DOWNLOAD"):
+                # The tests never reach the network, and a test that started a
+                # 28 MB download would be slow and would leave a thread behind.
+                return
+            ready, _why = streaming.available()
+            if not ready or streaming.installed(self.context.config):
+                return
+
+            def fetch() -> None:
+                line = streaming.download(self.context.config)
+                if "ready" not in line.lower():
+                    # A failure is worth a line he can find; success changes
+                    # nothing he has to do, so it says nothing.
+                    self.saying.emit(line)
+
+            threading.Thread(target=fetch, name="assistant-streaming-model",
+                             daemon=True).start()
 
         def stop_live_listening(self, quiet: bool = False) -> None:
             if not self._live_on and not self.action_live.isChecked():
@@ -1232,6 +1272,12 @@ if AVAILABLE:
             if not quiet:
                 self.say("Live listening is off.")
 
+        def _microphone_is_open(self) -> None:
+            self._mic_open = True
+
+        def _microphone_is_shut(self) -> None:
+            self._mic_open = False
+
         def handle_live_words(self, words: str) -> None:
             """One command that came through the door: run it as if he had typed it.
 
@@ -1241,6 +1287,29 @@ if AVAILABLE:
                 return
             self.live_turn_answering()
             self.start_command(words)
+
+        def handle_live_question(self, words: str) -> None:
+            """A phrase that is not a command: the model answers it, out loud.
+
+            It goes through the chat command, which keeps the conversation, so a
+            question can follow on from the last one - "and the second one?" -
+            the way a conversation does. It is the same model, the same store and
+            the same spoken answer as a typed chat, so there is one way for a
+            question to be answered, not two.
+            """
+            if self._shutting_down or not words.strip():
+                return
+            self.live_turn_answering()
+            if not str(self.context.config.get("ai_model") or "").strip():
+                # One short line, said aloud. The catalogue of models is right in
+                # a typed answer and unlistenable in a spoken one.
+                self.answered.emit(Result(
+                    ok=False,
+                    text="No AI model is set up yet, so there is no answer to give.",
+                    speak="No AI model is set up yet, so I cannot answer questions. "
+                          "Say settings to choose one."))
+                return
+            self.start_command("chat " + words)
 
         def live_turn_answering(self) -> None:
             """Hold the microphone shut while the answer to a live turn is spoken."""
