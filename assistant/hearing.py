@@ -315,6 +315,16 @@ PAUSE = 1.0
 #: How much of the room to listen to before deciding what counts as speech.
 CALIBRATION = 0.3
 
+#: How loud a block has to be, over the answer being spoken, before it counts as
+#: him talking over it. Above the room and above the answer leaking back through
+#: the microphone, so the app cannot cut itself off with its own voice.
+INTERRUPT_LEVEL = 14
+
+#: How many blocks in a row have to be his before the answer is cut. Two tenths
+#: of a second: fast enough to feel like an interruption, slow enough that a
+#: click or a trailing word cannot stop it by accident.
+INTERRUPT_BLOCKS = 2
+
 
 def _microphone_blocks(rate: int, block: int):
     """Read the microphone in small blocks, for as long as the caller asks."""
@@ -329,7 +339,8 @@ def _microphone_blocks(rate: int, block: int):
 def record_phrase(max_seconds: float = MAX_PHRASE, rate: int = SAMPLE_RATE,
                   silence: float = PAUSE, floor: int = 3, wait: float = 0.0,
                   blocks=None, output=None, stream=None,
-                  on_partial=None) -> Tuple[bytes, int, str]:
+                  on_partial=None, interrupt=None,
+                  interrupt_level: int = INTERRUPT_LEVEL) -> Tuple[bytes, int, str]:
     """One spoken phrase: it ends when he stops talking, not when a timer does.
 
     Sound is read in tenths of a second. The first third of a second is the room
@@ -352,6 +363,13 @@ def record_phrase(max_seconds: float = MAX_PHRASE, rate: int = SAMPLE_RATE,
     worked out while he is still speaking rather than after he stops.
     ``on_partial`` is given each new reading of the sentence so far. Neither is
     required: with no stream this records exactly as it always did.
+
+    ``interrupt`` is what turns this into an ear that hears him over the answer.
+    With it set, the microphone is not held shut while the speakers play: every
+    block that is not the machine played back is his, and after two of them in a
+    row - a fifth of a second - ``interrupt`` is called, which is what stops the
+    answer mid-sentence. Only live listening passes it. Dictate and press-to-talk
+    pass nothing and behave exactly as they did.
     """
     try:
         import numpy
@@ -363,8 +381,11 @@ def record_phrase(max_seconds: float = MAX_PHRASE, rate: int = SAMPLE_RATE,
     if output is None:
         output = machinevoice.watcher()
     # The machine is talking: wait for it to stop, but never for long, and never
-    # in a way that could leave the microphone shut for good.
-    if output is not None:
+    # in a way that could leave the microphone shut for good. When he is being
+    # listened to over the answer, this wait is the one thing that must not
+    # happen: the whole point is to hear him while it speaks.
+    listening_over_the_answer = interrupt is not None
+    if output is not None and not listening_over_the_answer:
         output.wait_until_quiet(machinevoice.QUIET_SECONDS + 1.8)
     dropped = 0
     block = max(1, int(rate * 0.1))
@@ -374,6 +395,8 @@ def record_phrase(max_seconds: float = MAX_PHRASE, rate: int = SAMPLE_RATE,
     quiet_run = 0.0
     spoken_for = 0.0
     quiet_at_start = 0.0
+    heard_over_it = 0
+    interrupted = False
     room = 0
     threshold = max(1, int(floor))
     source = blocks if blocks is not None else None
@@ -407,8 +430,23 @@ def record_phrase(max_seconds: float = MAX_PHRASE, rate: int = SAMPLE_RATE,
             peak = int(abs(array).max()) if array.size else 0
             loudest = max(loudest, peak)
             level = int(round(min(100.0, peak * 100.0 / 32768.0)))
+            if (listening_over_the_answer and not interrupted
+                    and output is not None and output.machine_talking()):
+                # The answer is playing and this block is not the machine
+                # played back, so it is him over the top of it. Two in a row
+                # and the answer stops where it is.
+                if level >= interrupt_level:
+                    heard_over_it += 1
+                    if heard_over_it >= INTERRUPT_BLOCKS:
+                        interrupted = True
+                        try:
+                            interrupt()
+                        except Exception:
+                            pass
+                else:
+                    heard_over_it = 0
             spoken_for += block / float(rate)
-            if spoken_for <= CALIBRATION and not speech_seen:
+            if spoken_for <= CALIBRATION and not speech_seen and not listening_over_the_answer:
                 # The room, not him: this sets what counts as speech here.
                 room = max(room, level)
                 threshold = max(int(floor), min(70, room + 8))
@@ -643,8 +681,7 @@ def transcribe_windows(timeout: float = 8.0) -> Hearing:
 
 def hear(config, seconds: Optional[float] = None,
          on_partial: Optional[Callable[[str], None]] = None,
-         on_open: Optional[Callable[[], None]] = None,
-         on_close: Optional[Callable[[], None]] = None) -> Hearing:
+         interrupt: Optional[Callable[[], None]] = None) -> Hearing:
     """One phrase, from the best engine this machine can offer.
 
     When this machine has the streaming recogniser, it hears the phrase as it is
@@ -662,13 +699,7 @@ def hear(config, seconds: Optional[float] = None,
         streaming model is not listening, and holding it during that would mute
         the app for a second for no reason.
         """
-        if on_open is not None:
-            on_open()
-        try:
-            return record_phrase(**options)
-        finally:
-            if on_close is not None:
-                on_close()
+        return record_phrase(**options)
 
     choice = wanted_engine(config)
     length = seconds if seconds is not None else seconds_of(config)
@@ -681,7 +712,8 @@ def hear(config, seconds: Optional[float] = None,
         if ready:
             wav, level, error = record(max_seconds=MAX_PHRASE,
                                        wait=max(1.0, min(30.0, length)),
-                                       stream=streamer, on_partial=on_partial)
+                                       stream=streamer, on_partial=on_partial,
+                                       interrupt=interrupt)
             if error:
                 heard = Hearing(engine=ENGINE_LOCAL, error=error, level=level)
             else:
@@ -705,7 +737,8 @@ def hear(config, seconds: Optional[float] = None,
             if streamer is not None:
                 wav, level, error = record(max_seconds=MAX_PHRASE,
                                            wait=max(1.0, min(30.0, length)),
-                                           stream=streamer, on_partial=on_partial)
+                                           stream=streamer, on_partial=on_partial,
+                                           interrupt=interrupt)
                 if not error and streamer.text():
                     heard = Hearing(text=streamer.text(), engine=ENGINE_STREAM,
                                     fallback=True)

@@ -359,3 +359,112 @@ class DecodeAndFailureTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class BargeInTests(unittest.TestCase):
+    """He talks over the answer, and the answer stops where it is.
+
+    The answer is the machine's own voice, so it arrives in the microphone as a
+    copy of the loopback. A block that is that copy is not him and must never
+    stop anything. A block that is louder than the loopback can account for is
+    him on top of it, and two of those in a row stop the answer.
+    """
+
+    RATE = 16000
+
+    class Watcher:
+        """The output, playing, with a reference that is what it plays."""
+
+        def __init__(self, talking=True, reference=None):
+            self.talking = talking
+            self._reference = reference
+
+        def machine_talking(self):
+            return self.talking
+
+        def reference(self):
+            return self._reference
+
+        def wait_until_quiet(self, _seconds):
+            raise AssertionError("the microphone must not wait while it is listening over the answer")
+
+    def blocks(self, script):
+        import numpy
+
+        block = int(self.RATE * 0.1)
+        for seconds, level in script:
+            peak = int(level / 100.0 * 32768)
+            for _ in range(max(1, int(round(seconds / 0.1)))):
+                yield numpy.full(block, peak, dtype="int16")
+
+    def test_his_voice_over_the_answer_stops_it(self):
+        cut = []
+        hearing.record_phrase(rate=self.RATE, blocks=self.blocks([(0.6, 60), (0.6, 2)]),
+                              output=self.Watcher(talking=True, reference=None),
+                              interrupt=lambda: cut.append(True))
+        self.assertTrue(cut, "talking over the answer stops it")
+
+    def test_it_stops_after_a_fifth_of_a_second_not_after_the_sentence(self):
+        import numpy
+
+        cut_at = []
+        block = int(self.RATE * 0.1)
+        counter = {"n": 0}
+
+        def blocks():
+            for index in range(40):
+                counter["n"] = index
+                level = 60 if index >= 5 else 2
+                yield numpy.full(block, int(level / 100.0 * 32768), dtype="int16")
+
+        hearing.record_phrase(rate=self.RATE, blocks=blocks(),
+                              output=self.Watcher(talking=True, reference=None),
+                              interrupt=lambda: cut_at.append(counter["n"]))
+        self.assertTrue(cut_at)
+        self.assertLessEqual(cut_at[0], 7, "two blocks of his voice, and no more")
+
+    def test_the_answer_playing_back_never_stops_it(self):
+        import math
+
+        import numpy
+
+        cut = []
+        block = int(self.RATE * 0.1)
+        # The microphone hears exactly what the speakers play: the same numbers,
+        # and a sound with a shape rather than a flat level, which has nothing
+        # to compare.
+        moments = numpy.arange(block * 20) / float(self.RATE)
+        played = (9000 * numpy.sin(2 * math.pi * 220 * moments)).astype("int16")
+
+        def blocks():
+            for index in range(20):
+                yield played[index * block:(index + 1) * block]
+
+        hearing.record_phrase(rate=self.RATE, blocks=blocks(),
+                              output=self.Watcher(talking=True, reference=played),
+                              interrupt=lambda: cut.append(True))
+        self.assertEqual(cut, [], "the app's own voice is not him")
+
+    def test_nothing_is_cut_when_nothing_is_playing(self):
+        cut = []
+        hearing.record_phrase(rate=self.RATE, blocks=self.blocks([(0.6, 60), (0.6, 2)]),
+                              output=self.Watcher(talking=False, reference=None),
+                              interrupt=lambda: cut.append(True))
+        self.assertEqual(cut, [], "with nothing playing there is nothing to stop")
+
+    def test_without_an_interrupt_the_microphone_waits_as_it_always_did(self):
+        class Waiting:
+            waited = False
+
+            def machine_talking(self):
+                return True
+
+            def reference(self):
+                return None
+
+            def wait_until_quiet(self, _seconds):
+                Waiting.waited = True
+
+        hearing.record_phrase(rate=self.RATE, blocks=self.blocks([(0.3, 2)]),
+                              output=Waiting())
+        self.assertTrue(Waiting.waited, "dictate and press-to-talk still wait for quiet")
+

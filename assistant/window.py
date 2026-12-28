@@ -1175,14 +1175,15 @@ if AVAILABLE:
             stop = self._live_stop
 
             def hear():
-                # Never listen while the assistant is speaking: the microphone
-                # would hear the answer and take it for his next command.
-                self.wait_for_the_answer(60.0)
+                # Listen over the answer rather than waiting for it to finish:
+                # that is what lets him interrupt it. What keeps the answer out
+                # of the microphone is the same test that keeps the screen reader
+                # out of it, block by block, while the answer plays.
                 if stop.is_set():
                     return None
-                self._mic_open = True
                 try:
-                    return hearing.hear(self.context.config)
+                    return hearing.hear(self.context.config,
+                                        interrupt=self.stop_the_answer)
                 finally:
                     self._mic_open = False
 
@@ -1311,6 +1312,31 @@ if AVAILABLE:
                           "Say settings to choose one."))
                 return
             self.start_command("chat " + words)
+
+        def stop_the_answer(self) -> None:
+            """He talked over the answer: stop the voice where it is, and listen.
+
+            This is the whole of barge-in on this side. The answer is a child
+            process reading a sentence, so stopping it is stopping that process:
+            it stops mid-word, not at the end of the sentence. Then the
+            microphone is his, and what he said is the next turn.
+            """
+            from . import speech
+
+            try:
+                speech.stop_sound()
+            except Exception:
+                pass
+            try:
+                self.context.speaker.stop()
+            except Exception:
+                pass
+            # The answer is no longer being spoken, so nothing is holding the
+            # microphone shut, and the app must not speak again until he is done.
+            self._mic_open = True
+            event = getattr(self, "_answering", None)
+            if event is not None:
+                event.clear()
 
         def live_turn_answering(self) -> None:
             """Hold the microphone shut while the answer to a live turn is spoken."""

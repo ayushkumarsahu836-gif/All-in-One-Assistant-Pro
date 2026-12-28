@@ -1,5 +1,27 @@
 # Changelog
 
+## 7.7.7 - 2026-12-28
+
+### What you gain
+
+- You can interrupt it while it is speaking. In live listening, talk over the
+  answer and it stops where it is - mid-word, not at the end of the sentence -
+  and listens to what you said. Say "ruko ruko", "bas", "band karo", "stop" or
+  "quiet", or just start talking, and the same thing happens.
+- It does not cut itself off. The answer it is speaking comes back through the
+  microphone, and that sound is recognised as its own voice and ignored, block
+  by block, so it stops when it hears you and not when it hears itself.
+
+### What is not proven on a test machine
+
+- The interruption is proven on a Windows test machine with a virtual cable
+  standing in for the speaker and the microphone: the app's own voice playing
+  back does not stop it, and speech over the top stops it within two tenths of
+  a second. A real room - a real speaker, a real microphone, and you talking
+  over the top of it - is the part only your own machine can show.
+- Dictate is untouched: it still puts your words in the command field so you can
+  check them and send them yourself.
+
 ## 7.7.6 - 2026-12-28
 
 ### What you gain

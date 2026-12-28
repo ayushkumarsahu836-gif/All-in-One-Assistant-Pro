@@ -81,6 +81,9 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
+- 7.7.7: you can interrupt it while it speaks - talk over the answer, in Hindi
+  or English, and it stops where it is and listens to you instead.
+
 - 7.7.6: live listening answers a question out loud instead of going silent, and
   Hindi is heard by a Hindi model of its own, so a sentence in Hindi comes back
   as the command it names; the screen reader no longer lands in your commands,
