@@ -8,6 +8,14 @@ from unittest import mock
 from assistant import hearing
 from tests.helpers import make_context
 
+#: numpy arrives with the hearing engine, and these tests record sound, so on a
+#: machine where the engine is not installed yet there is nothing to record with.
+try:
+    import numpy as _numpy  # noqa: F401
+    HAVE_NUMPY = True
+except Exception:
+    HAVE_NUMPY = False
+
 
 def make_config(tmp, **values):
     context, _output, _scripted = make_context(tmp)
@@ -360,6 +368,7 @@ class DecodeAndFailureTests(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
+@unittest.skipUnless(HAVE_NUMPY, "numpy comes with the hearing engine")
 class BargeInTests(unittest.TestCase):
     """He talks over the answer, and the answer stops where it is.
 
