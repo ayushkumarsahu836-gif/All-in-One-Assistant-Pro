@@ -154,6 +154,18 @@ class PowerShellBackend(Backend):
                 child.kill()
             except Exception:
                 pass
+        # Wait for it to be gone rather than leaving it to die on its own: a
+        # process still listed a moment after it was stopped looks like one the
+        # app left running, and on Windows it keeps a handle on the file it was
+        # reading until it exits.
+        try:
+            child.wait(timeout=2.0)
+        except Exception:
+            try:
+                child.kill()
+                child.wait(timeout=1.0)
+            except Exception:
+                pass
 
     def apply(self, rate: Optional[int] = None, volume: Optional[int] = None,
               voice: Optional[str] = None) -> bool:
