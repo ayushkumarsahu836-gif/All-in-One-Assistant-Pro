@@ -85,11 +85,41 @@ def is_yes(text: str) -> bool:
     return said in YES_WORDS
 
 
+#: The words that stop it, in the language he actually speaks in. "ruko" is the
+#: one he reaches for when he wants it to stop at once, and "bas" is what a Hindi
+#: speaker says when it has gone far enough.
+STOP_WORDS = frozenset({
+    "stop", "stop listening", "stop listening now", "quiet", "be quiet",
+    "that is enough", "enough", "quit listening", "close the microphone",
+    "ruko", "ruk jao", "bas", "bas karo", "chup", "band karo",
+})
+
+#: The Hindi roots that mean "stop it". They are matched on the transliterated
+#: sentence, so रुको and ruko are the same word and बंद करो is "band karo".
+STOP_ROOTS = ("ruk", "bas", "band", "chup", "khatam", "enough")
+
+
 def is_stop(text: str) -> bool:
-    """Whether a phrase means stop listening."""
+    """Whether a phrase means stop, including the Hindi words for it."""
+    from . import hinglish
+
     said = " ".join((text or "").lower().split())
-    return said in {"stop", "stop listening", "stop listening now", "that is enough",
-                    "enough", "quit listening", "close the microphone"}
+    if not said:
+        return False
+    if said in STOP_WORDS:
+        return True
+    # The same word said twice is one stop: "ruko ruko", "stop stop".
+    words = said.split()
+    if words and len(set(words)) == 1 and words[0] in STOP_WORDS:
+        return True
+    if hinglish.has_devanagari(said):
+        latin = " ".join(hinglish.to_latin(said).lower().split())
+        if latin in STOP_WORDS:
+            return True
+        for word in latin.split():
+            if any(word.startswith(root) for root in STOP_ROOTS):
+                return True
+    return False
 
 
 def describe_step(step: str, detail: str = "") -> str:
