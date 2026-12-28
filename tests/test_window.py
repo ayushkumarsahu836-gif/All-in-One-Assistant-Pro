@@ -1020,17 +1020,59 @@ class LiveListeningSwitchTests(unittest.TestCase):
             self.assertIn("Opened Word.", win.answers.toPlainText())
 
     def test_the_live_listening_button_is_on_the_window_and_says_its_state(self):
+        # He asked for the state to be obvious: it is in the button's own name,
+        # so a screen reader says "on" or "off" without him looking at anything.
         with tempfile.TemporaryDirectory() as tmp:
             app, context, win = build(tmp)
             self.assertTrue(win.live_button.isCheckable())
-            self.assertEqual(win.live_button.accessibleName(), "Live listening")
-            self.assertTrue(win.live_button.isChecked(), "on by default")
+            self.assertIn("Live listening", win.live_button.accessibleName())
+            # This machine has no microphone, so the honest state here is off even
+            # though the setting is on: the button says what is actually true.
+            self.assertIn("off", win.live_button.accessibleName())
+            win.show_live_state("on")
+            self.assertIn("on", win.live_button.accessibleName())
+            self.assertIn("on", win.live_button.text())
+            self.assertTrue(win.live_button.isChecked())
             win.live_button.click()
             app.processEvents()
             self.assertFalse(win.live_button.isChecked())
             self.assertFalse(win.action_live.isChecked(), "the menu agrees with the button")
             self.assertFalse(bool(context.config.get("live_listening")))
+            self.assertIn("off", win.live_button.accessibleName())
+            self.assertIn("off", win.live_button.text())
             self.assertIn("Live listening is off", win.answers.toPlainText())
+
+    def test_the_button_says_asleep_when_it_puts_itself_away(self):
+        # The app changes the state by itself here, and the button has to follow
+        # it: standby is not "off", and coming back is not a silent change.
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            spoken = []
+            context.speaker.say = spoken.append
+            win.show()
+            win.go_to_standby()
+            self.assertIn("asleep", win.live_button.text())
+            self.assertIn("asleep", win.live_button.accessibleName())
+            self.assertTrue(win.live_button.isChecked(), "it is asleep, not switched off")
+            win.come_back()
+            self.assertIn("on", win.live_button.text())
+            self.assertNotIn("asleep", win.live_button.text())
+            win.close()
+            if win.standby_window is not None:
+                win.standby_window.hide()
+
+    def test_the_button_and_the_mode_never_disagree(self):
+        # One place sets the state, so the button cannot say on while the loop is
+        # stopped, or off while it is running.
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            win.show_live_state("off")
+            self.assertFalse(win.live_button.isChecked())
+            self.assertIn("off", win.live_button.accessibleName())
+            win.show_live_state("on")
+            self.assertTrue(win.live_button.isChecked())
+            self.assertIn("on", win.live_button.accessibleName())
+            win.close()
 
     def test_closing_the_window_stops_it(self):
         import time as clock

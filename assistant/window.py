@@ -903,19 +903,12 @@ if AVAILABLE:
                 "as a command.")
             self.dictate_button.clicked.connect(self.dictate)
             row.addWidget(self.dictate_button)
-            self.live_button = QPushButton("&Live listening")
+            self.live_button = QPushButton()
             self.live_button.setCheckable(True)
-            self.live_button.setAccessibleName("Live listening")
-            self.live_button.setAccessibleDescription(
-                "Live listening: just say the command. It answers as soon as you stop "
-                "talking, with nothing to press, and a question works too when it starts "
-                "with the assistant's name. On by default; press this to turn it off, "
-                "and press again to turn it back on.")
             self.live_button.setChecked(bool(context.config.get("live_listening", True)))
-            self.live_button.setToolTip("Live listening is on" if self.live_button.isChecked()
-                                        else "Live listening is off")
             self.live_button.clicked.connect(self.toggle_live_listening)
             row.addWidget(self.live_button)
+            self.show_live_state("on" if self.live_button.isChecked() else "off")
             self.stop_capture = QPushButton("Sto&p")
             self.stop_capture.setAccessibleName("Stop listening")
             self.stop_capture.setAccessibleDescription(
@@ -1062,6 +1055,9 @@ if AVAILABLE:
             # so it is already listening when the window opens. It waits for the
             # name, so the microphone is not open yet and one short line about it
             # cannot talk over him.
+            # The button says what is actually true here, which is not always what
+            # the setting says: a machine that cannot listen is not listening.
+            self.show_live_state("on" if self._live_on else "off")
             if live_wanted:
                 self.start_live_listening(announce=False)
                 if not opens_by_itself:
@@ -1267,8 +1263,7 @@ if AVAILABLE:
             self._live_on = True
             self._live_stop = threading.Event()
             self.action_live.setChecked(True)
-            self.live_button.setChecked(True)
-            self.live_button.setToolTip("Live listening is on")
+            self.show_live_state("on")
             self.context.config.set("live_listening", True)
             self.context.config.save()
             if announce:
@@ -1383,8 +1378,7 @@ if AVAILABLE:
             if self._live_listener is not None:
                 self._live_listener.stop()
             self.action_live.setChecked(False)
-            self.live_button.setChecked(False)
-            self.live_button.setToolTip("Live listening is off")
+            self.show_live_state("off")
             try:
                 self.context.config.set("live_listening", False)
                 self.context.config.save()
@@ -1448,6 +1442,37 @@ if AVAILABLE:
                 self.level_label.setText("Microphone level: " + str(value)
                                          + " out of 100, listening")
 
+        def show_live_state(self, state: str = "") -> None:
+            """Say, in words, whether live listening is on - on the button itself.
+
+            The state is in the button's own name, not in its colour: a screen
+            reader reads "Live listening, on" or "Live listening, off", so it is
+            the same answer whether he looks or listens. The words on the button
+            change with it, so it is obvious without a screen reader too. It is
+            set from one place, so the button cannot disagree with the mode -
+            including when the app changes it by itself, going to standby or
+            coming back.
+            """
+            wanted = (state or ("on" if self._live_on else "off")).strip().lower()
+            if wanted == "asleep":
+                words = "Live listening: on, asleep"
+                spoken = "Live listening, on, asleep"
+            elif wanted == "on":
+                words = "Live listening: on"
+                spoken = "Live listening, on"
+            else:
+                words = "Live listening: off"
+                spoken = "Live listening, off"
+            self.live_button.setChecked(wanted != "off")
+            self.live_button.setText(words)
+            self.live_button.setAccessibleName(spoken)
+            self.live_button.setToolTip(words)
+            self.live_button.setAccessibleDescription(
+                words + ". " + ("Say a command and it answers as soon as you stop talking. "
+                                "Press this to turn live listening off."
+                                if wanted != "off" else
+                                "Nothing is listening. Press this to turn live listening on."))
+
         def show_hearing(self, words: str) -> None:
             """The sentence as it is being recognised, before anything is done."""
             line = " ".join((words or "").split())
@@ -1473,6 +1498,7 @@ if AVAILABLE:
             self.hearing_label.setText("")
             self.meter.setLevel(0)
             self.level_label.setText("Microphone level: in standby")
+            self.show_live_state("asleep")
             self.say("Going into standby mode. Say the name to bring me back.")
 
         def come_back(self) -> None:
@@ -1489,6 +1515,7 @@ if AVAILABLE:
                 pass
             if asleep:
                 self.level_label.setText("Microphone level: listening")
+                self.show_live_state("on")
                 self.say("I am here.")
 
         def stop_the_answer(self) -> None:
