@@ -1,5 +1,33 @@
 # Changelog
 
+## 7.7.6 - 2026-12-28
+
+### Fixed
+
+- The screen reader no longer lands in your commands. The app used to record
+  whatever came out of the speakers - NVDA reading a control, a video, its own
+  answer - together with your voice, and then try to make sense of the mixture.
+  Now it measures what the speakers are playing and waits while anything is
+  playing, and sound that is only the speakers played back is dropped instead of
+  being transcribed. What you say is still heard, including when you talk while
+  something is playing: a block of sound that the speakers do not explain is
+  treated as yours.
+- Nothing you say is ever left sitting in the command field. A phrase the engine
+  is not sure of is read back and held, and saying yes runs it; it is never put
+  in the field to wait for Enter. Words in that field looked like the app had
+  heard you and then ignored you, which is the worst thing it can do to someone
+  who cannot see the screen.
+
+### Not tested
+
+- The acoustic path in his room: speakers to microphone. Everything that can be
+  tested without a real room is tested, including on a Windows machine with a
+  virtual cable standing in for the speakers; a microphone hearing a real
+  speaker across a desk is the part only his machine can show.
+- The screen reader itself: NVDA is not installed on the test machine, so the
+  "machine talking" signal is tested with sound played to the default output,
+  which is the same path NVDA uses.
+
 ## 7.7.5 - 2026-12-28
 
 ### Fixed

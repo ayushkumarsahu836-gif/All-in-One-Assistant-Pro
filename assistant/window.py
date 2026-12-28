@@ -903,6 +903,7 @@ if AVAILABLE:
             self._listen_thread = None
             self._pending = ""
             self._unsure_send = False
+            self._pending_line = ""
             self._dictating = False
             self._mic_open = False
             self._last_phrase = ("", 0.0)
@@ -1074,11 +1075,11 @@ if AVAILABLE:
             """
             if not self._unsure_send or self._shutting_down:
                 return
-            line = self.command.text().strip()
+            line = (getattr(self, "_pending_line", "") or "").strip()
             self._unsure_send = False
+            self._pending_line = ""
             if not line:
                 return
-            self.command.clear()
             self.show_words("Running it: " + line)
             self.hold_the_microphone()
             self.start_command(line)
@@ -1302,20 +1303,21 @@ if AVAILABLE:
                 self.level_label.setText("Microphone level: not listening")
                 return
             words = result.text.strip()
-            self.command.setText(words)
-            self.command.setFocus()
-            self.command.selectAll()
             self._unsure_send = bool(result.unsure)
+            self._pending_line = words if result.unsure else ""
             self.show_words(result.describe())
             if result.unsure:
                 # A doubtful phrase is read back and asked about, and nothing
-                # runs until he says yes or sends it himself. The yes can be
-                # spoken: the microphone is what he works with, so a phrase that
-                # could only be run by pressing Enter was a dead end.
-                self.show_words("I am not sure of that one, so please check it before sending.")
-                self.say("I heard: " + words + ". I am not sure of that one. Say yes "
-                         "to run it, or correct the words and press Send.")
+                # runs until he says yes. It is held here, in memory, and it is
+                # deliberately not put in the command field: words sitting in
+                # that field look to him like the app heard him and then ignored
+                # him, which is the worst thing it can do to someone who cannot
+                # see the screen. Saying nothing else makes it discard the doubt.
+                self.show_words("I am not sure of that one, so it was not run: " + words)
+                self.say("I heard: " + words + ". I am not sure of that one, so I have not "
+                         "run it. Say yes to run it, or say it again.")
                 return
+            self.command.clear()
             if self._same_phrase_again(words):
                 self.show_words("Those were the same words again, so nothing was run twice.")
                 return
@@ -1593,9 +1595,12 @@ if AVAILABLE:
                 self.stop_listening()
             if self._unsure_send:
                 self._unsure_send = False
-                self.say("I am not sure I heard that correctly. Press Send again to run it, "
-                         "or correct the words first.")
-                return
+                pending = (getattr(self, "_pending_line", "") or "").strip()
+                self._pending_line = ""
+                if pending and pending.lower() == line.lower():
+                    self.say("I am not sure I heard that correctly. Press Send again to run it, "
+                             "or correct the words first.")
+                    return
             self.command.clear()
             # Through the runner, so a command that talks to the network cannot
             # stop the window drawing and leave him with "not responding".

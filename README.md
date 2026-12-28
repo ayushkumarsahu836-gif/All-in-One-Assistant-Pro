@@ -81,6 +81,11 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
+- 7.7.6: the screen reader no longer lands in your commands - while anything is
+  playing through the speakers the microphone waits, and what the speakers play
+  is not taken for your words; nothing you say is ever left in the command field
+  waiting for Enter.
+
 - 7.7.5: the update button finishes - the setup now closes the running copy by
   force instead of asking it politely, so Download and install replaces the app
   and brings it back on the new version.

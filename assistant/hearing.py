@@ -325,7 +325,7 @@ def _microphone_blocks(rate: int, block: int):
 
 def record_phrase(max_seconds: float = MAX_PHRASE, rate: int = SAMPLE_RATE,
                   silence: float = PAUSE, floor: int = 3, wait: float = 0.0,
-                  blocks=None) -> Tuple[bytes, int, str]:
+                  blocks=None, output=None) -> Tuple[bytes, int, str]:
     """One spoken phrase: it ends when he stops talking, not when a timer does.
 
     Sound is read in tenths of a second. The first third of a second is the room
@@ -335,12 +335,28 @@ def record_phrase(max_seconds: float = MAX_PHRASE, rate: int = SAMPLE_RATE,
     that level, or at ``max_seconds``, whichever comes first. ``wait`` is how long
     to wait for speech to begin at all: nothing said in that time comes back
     empty, which is how a silent microphone is told apart from a broken one.
+
+    ``output`` is the watcher for what the speakers are playing, and it is what
+    keeps the machine's own voice out of his phrase. The microphone is not
+    opened until the output has been quiet for a moment, and a block of sound
+    that is only the output played back is dropped instead of being transcribed.
+    It fails open: a machine where the output cannot be measured listens exactly
+    as it always did.
     """
     try:
         import numpy
     except Exception:
         return b"", 0, ("the microphone cannot be read because the hearing engine is not "
                         "in this copy of the program yet. Press Install hearing.")
+    from . import machinevoice
+
+    if output is None:
+        output = machinevoice.watcher()
+    # The machine is talking: wait for it to stop, but never for long, and never
+    # in a way that could leave the microphone shut for good.
+    if output is not None:
+        output.wait_until_quiet(machinevoice.QUIET_SECONDS + 1.8)
+    dropped = 0
     block = max(1, int(rate * 0.1))
     pieces = []
     loudest = 0
@@ -359,6 +375,15 @@ def record_phrase(max_seconds: float = MAX_PHRASE, rate: int = SAMPLE_RATE,
             array = numpy.asarray(frames).reshape(-1)
             if array.size == 0:
                 break
+            if output is not None and output.machine_talking():
+                # The speakers are playing something. If what the microphone
+                # hears is that same sound arriving late, it is the machine and
+                # not him: it is dropped, and it does not count as speech, so a
+                # screen reader cannot hold a phrase open or end one either.
+                reference = output.reference()
+                if reference is not None and machinevoice.looks_like_the_machine(array, reference):
+                    dropped += 1
+                    continue
             pieces.append(array)
             peak = int(abs(array).max()) if array.size else 0
             loudest = max(loudest, peak)

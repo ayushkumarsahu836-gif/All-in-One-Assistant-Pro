@@ -461,6 +461,41 @@ class ListeningInTheWindowTests(unittest.TestCase):
                                  "nothing is left in the field waiting for Enter")
                 win.close()
 
+    def test_live_listening_acts_even_when_the_engine_is_unsure(self):
+        """The two paths are separate: live listening has no doubtful parking.
+
+        Confidence only decides whether a phrase is read back in the
+        press-to-talk loop. In live listening the phrase runs, which is why a
+        low-confidence phrase there can never leave words in the command field.
+        """
+        import time as clock
+
+        from assistant import hearing
+
+        script = ["assistant", "open word"]
+
+        def doubtful_ears(_config, seconds=None):
+            clock.sleep(0.02)
+            if script:
+                return hearing.Hearing(text=script.pop(0), engine=hearing.ENGINE_LOCAL,
+                                       confidence=0.1, level=50)
+            clock.sleep(0.05)
+            return hearing.Hearing()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(window.hearing, "can_listen", return_value=True), \
+                 mock.patch.object(window.hearing, "hear", side_effect=doubtful_ears):
+                app, context, win = build(tmp)
+                ran = []
+                win.start_command = lambda line: ran.append(line)
+                deadline = clock.time() + 5
+                while clock.time() < deadline and not ran:
+                    app.processEvents()
+                    clock.sleep(0.02)
+                self.assertEqual(ran, ["open word"])
+                self.assertEqual(win.command.text(), "")
+                win.close()
+
     def test_the_microphone_waits_only_while_an_answer_is_being_spoken(self):
         import time as clock
 
@@ -491,10 +526,11 @@ class ListeningInTheWindowTests(unittest.TestCase):
             win.handle_audio(hearing.Hearing(text="open word", engine=hearing.ENGINE_LOCAL,
                                              confidence=0.2, level=50))
             self.assertEqual(ran, [], "a doubtful phrase is never obeyed at once")
-            self.assertEqual(win.command.text(), "open word")
+            self.assertEqual(win.command.text(), "",
+                             "and it is never left sitting in the command field")
             win.handle_heard("<yes>")
             self.assertEqual(ran, ["open word"], "a spoken yes runs it")
-            self.assertEqual(win.command.text(), "", "and the field is emptied")
+            self.assertEqual(win.command.text(), "")
 
 class LaunchTests(unittest.TestCase):
     def test_the_console_is_still_there_when_it_is_asked_for(self):
@@ -1156,7 +1192,13 @@ class CloseAndDictateTests(unittest.TestCase):
             self.assertNotIn("I heard: read the time", win.answers.toPlainText()
                              .replace("I heard: read the time", ""))
 
-    def test_a_doubtful_phrase_is_sent_only_after_one_warning(self):
+    def test_a_doubtful_phrase_is_never_parked_in_the_command_field(self):
+        """The field is not a waiting room: words there look like being ignored.
+
+        A phrase the engine is not sure of is read back, held in memory, and run
+        only when he says yes. Nothing is put in the command field, so pressing
+        Send on an empty field can never run something he has forgotten about.
+        """
         from assistant import hearing
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -1166,8 +1208,11 @@ class CloseAndDictateTests(unittest.TestCase):
             win.handle_audio(hearing.Hearing(text="delete all notes",
                                              engine=hearing.ENGINE_LOCAL,
                                              confidence=0.2, level=50))
-            win.run_typed_command()
-            self.assertEqual(ran, [])
+            self.assertEqual(win.command.text(), "", "nothing waits in the field")
+            self.assertEqual(ran, [], "and nothing has run")
             self.assertIn("not sure", win.answers.toPlainText().lower())
-            win.run_typed_command()
+            self.assertIn("not run", win.answers.toPlainText().lower())
+            # He says yes, by voice: that runs the phrase that was held.
+            win.handle_heard("<yes>")
             self.assertEqual(ran, ["delete all notes"])
+            self.assertEqual(win.command.text(), "")
