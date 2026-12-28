@@ -1180,10 +1180,11 @@ if AVAILABLE:
                 self.wait_for_the_answer(60.0)
                 if stop.is_set():
                     return None
-                return hearing.hear(
-                    self.context.config,
-                    on_open=self._microphone_is_open,
-                    on_close=self._microphone_is_shut)
+                self._mic_open = True
+                try:
+                    return hearing.hear(self.context.config)
+                finally:
+                    self._mic_open = False
 
             def act(words: str) -> None:
                 # Hold the microphone here, on the listening thread, before the

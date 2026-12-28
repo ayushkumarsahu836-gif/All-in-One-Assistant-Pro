@@ -10,6 +10,15 @@ from unittest import mock
 
 from assistant import hearing, streaming
 
+#: The recording path needs numpy, which travels with the hearing engine. On a
+#: machine where it is not installed yet, there is nothing to test: the app
+#: reports that the hearing engine is missing, and these tests say so too.
+try:
+    import numpy as _numpy  # noqa: F401
+    HAVE_NUMPY = True
+except Exception:
+    HAVE_NUMPY = False
+
 
 class _Stream:
     """What the recogniser hands back for one sentence: somewhere to put sound."""
@@ -60,6 +69,7 @@ class CleaningTests(unittest.TestCase):
         self.assertEqual(streaming.clean("ओपन नोटपैड"), "ओपन नोटपैड")
 
 
+@unittest.skipUnless(HAVE_NUMPY, "numpy comes with the hearing engine")
 class StreamerTests(unittest.TestCase):
     def test_sound_is_handed_over_and_the_words_come_back(self):
         streamer = streaming.Streamer(FakeRecognizer("नमस्ते"))
@@ -98,6 +108,7 @@ class AvailabilityTests(unittest.TestCase):
             self.assertIsNone(streaming.open_streamer(_Config()))
 
 
+@unittest.skipUnless(HAVE_NUMPY, "numpy comes with the hearing engine")
 class RecordingTests(unittest.TestCase):
     """The phrase itself: fed as it arrives, and ended by the recogniser."""
 
