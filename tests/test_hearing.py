@@ -365,6 +365,7 @@ class DecodeAndFailureTests(unittest.TestCase):
         self.assertIn("metadata_errors", heard.detail)
 
 
+@unittest.skipUnless(HAVE_NUMPY, "numpy comes with the hearing engine")
 class TheMeterAndTheEarlyEndTests(unittest.TestCase):
     """What the strip shows, and what ends a phrase before the silence does."""
 
