@@ -7,9 +7,17 @@ run with a virtual cable is for.
 """
 from __future__ import annotations
 
+import math
 import unittest
 
 from assistant import hearing, machinevoice
+
+try:  # numpy arrives with the hearing engine, after the tests in a build
+    import numpy  # noqa: F401
+
+    HAVE_NUMPY = True
+except Exception:
+    HAVE_NUMPY = False
 
 
 class FakeWatcher:
@@ -168,6 +176,98 @@ class PhraseTests(unittest.TestCase):
         pcm, level, error = hearing.record_phrase(blocks=iter(blocks), output=watcher)
         self.assertTrue(pcm, "his voice over an announcement must not be dropped")
         self.assertEqual(error, "")
+
+
+@unittest.skipUnless(HAVE_NUMPY, "numpy comes with the hearing engine")
+class TheMachineTakenOutTests(unittest.TestCase):
+    """Echo cancellation, gated so that it can only help.
+
+    The rig here is synthetic and it is named as such: a known signal stands in
+    for what the speakers play (a speech-like pair of tones), and a different
+    known signal stands in for him. The microphone gets the machine's copy at a
+    room's delay and level, plus his voice, and the question is what the
+    recogniser would have been given.
+    """
+
+    RATE = 16000
+    BLOCK = 1600   # a tenth of a second, as the microphone delivers it
+
+    def machine(self, seconds=2.0, seed=7):
+        import numpy
+
+        moments = numpy.arange(int(self.RATE * seconds)) / float(self.RATE)
+        # A voice is not one tone: two of them, with a wobble, is close enough to
+        # something the recogniser would be given.
+        signal = (0.30 * numpy.sin(2 * math.pi * 210 * moments)
+                  + 0.18 * numpy.sin(2 * math.pi * 430 * moments))
+        return signal.astype("float32")
+
+    def his(self, seconds=2.0, seed=11):
+        import numpy
+
+        moments = numpy.arange(int(self.RATE * seconds)) / float(self.RATE)
+        return (0.14 * numpy.sin(2 * math.pi * 780 * moments)).astype("float32")
+
+    def mixed(self, machine, his, delay=800, gain=0.55):
+        """What the microphone hears: the machine, late and quiet, plus him."""
+        import numpy
+
+        block = his.copy()
+        block[delay:] += gain * machine[:machine.size - delay]
+        return numpy.clip(block * 32768.0, -32768, 32767).astype("int16")
+
+    def test_a_strong_fit_takes_the_machine_out_and_leaves_him(self):
+        import numpy
+
+        machine, his = self.machine(), self.his()
+        heard = self.mixed(machine, his)[self.BLOCK:self.BLOCK * 2]
+        reference = numpy.concatenate([machine, machine]) * 32768.0
+        reference = reference.astype("int16")
+        cleaned = machinevoice.subtract_the_machine(heard, reference)
+        self.assertIsNotNone(cleaned, "the fit here is strong, so it must be used")
+        before = machinevoice.correlation(heard.astype("float32") / 32768.0, machine[:self.BLOCK])
+        after = machinevoice.correlation(cleaned.astype("float32") / 32768.0, machine[:self.BLOCK])
+        him = machinevoice.correlation(cleaned.astype("float32") / 32768.0,
+                                       his[self.BLOCK:self.BLOCK * 2])
+        self.assertLess(abs(after), 0.2, "the machine's copy is gone")
+        self.assertGreater(abs(him), 0.85, "and his voice is still there")
+        self.assertLess(abs(after), abs(before), "which is the whole point")
+
+    def test_a_block_that_is_only_the_machine_becomes_silence(self):
+        import numpy
+
+        machine = self.machine()
+        heard = (machine[:self.BLOCK] * 0.55 * 32768.0).astype("int16")
+        reference = numpy.concatenate([machine, machine]) * 32768.0
+        cleaned = machinevoice.subtract_the_machine(heard, reference.astype("int16"))
+        self.assertIsNotNone(cleaned)
+        self.assertLess(machinevoice.level_of(cleaned), machinevoice.AUDIBLE_LEVEL,
+                        "nothing of his was in it, so nothing is left")
+
+    def test_a_weak_fit_subtracts_nothing_at_all(self):
+        import numpy
+
+        # He is talking and the machine is quiet: there is no copy to take out,
+        # so the block must come back untouched - as None, meaning "use the old
+        # rule", which for a block like this is to keep it.
+        his = (self.his()[:self.BLOCK] * 32768.0).astype("int16")
+        reference = (self.machine() * 32768.0).astype("int16")
+        self.assertIsNone(machinevoice.subtract_the_machine(his, reference))
+
+    def test_a_fit_that_removes_too_little_is_not_used(self):
+        import random
+
+        import numpy
+
+        # The reference lines up a little, but most of the block is something
+        # else: subtracting would leave a smear of both, so it is refused and the
+        # old rule stands.
+        rng = random.Random(3)
+        noise = numpy.array([rng.uniform(-0.5, 0.5) for _ in range(self.BLOCK)], dtype="float32")
+        heard = numpy.clip((0.05 * self.machine()[:self.BLOCK] + noise) * 32768.0,
+                           -32768, 32767).astype("int16")
+        reference = (self.machine() * 32768.0).astype("int16")
+        self.assertIsNone(machinevoice.subtract_the_machine(heard, reference))
 
 
 if __name__ == "__main__":

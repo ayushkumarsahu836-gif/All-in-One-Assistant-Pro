@@ -1,5 +1,39 @@
 # Changelog
 
+## 7.7.9 - 2026-12-29
+
+### What you gain
+
+- Your screen reader no longer gets into your command. When NVDA is reading and
+  you talk over it, the microphone hears both; the copy of NVDA's voice that
+  comes back through the microphone is now subtracted from it before the words
+  are worked out, so what is recognised is you. It only does this when it can
+  match the two closely enough to be sure of what it is removing. When it
+  cannot, it subtracts nothing and behaves exactly as 7.7.8 did, so the worst
+  case is the app you already have.
+- The live listening button says what it is doing, in words: "Live listening,
+  on", "Live listening, off", or "Live listening, on, asleep" while it is in
+  standby. A screen reader reads the state with the button, so it is the same
+  answer whether you listen or look, and it follows the app when it puts itself
+  to sleep or comes back.
+
+### What to know before you use it
+
+- A command no longer needs the name in front of it, which is what you asked
+  for. The other side of that: a sentence in the room that happens to be a
+  command will run it - "shut the window" closes the window. Everything that is
+  not a command still leaves no trace at all. Speaker recognition is what would
+  make this stricter later.
+- The subtraction is proven on signals built for the test, not in a real room:
+  a known sound standing in for the screen reader, at a room's delay and level,
+  with a different known sound standing in for you, checking what the recogniser
+  was given. Your room - your speakers, your microphone, your NVDA at your
+  volume - is the part only your machine can show. If it gets worse rather than
+  better, say so: it is meant to be invisible when it cannot help.
+- If the output device cannot be read at all on your machine, nothing is
+  subtracted and nothing is dropped: the app hears the room as it did before,
+  which includes its own voice and NVDA.
+
 ## 7.7.8 - 2026-12-29
 
 ### What you gain

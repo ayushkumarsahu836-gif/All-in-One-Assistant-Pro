@@ -21,6 +21,13 @@ Two facts separate the two voices, and neither of them looks at the words.
    match it is him - including when he talks over an announcement, which is why
    the app does not simply go deaf whenever anything plays.
 
+   And because it is a copy, it can be taken out rather than only recognised:
+   the aligned copy is subtracted from the block, and what is left is him. That
+   is what keeps the screen reader's words out of his command when the two talk
+   at once. It is done only when the fit is strong enough to be sure of what is
+   being removed - a poor fit subtracts nothing and leaves the older rule to
+   decide - so the worst case is the behaviour from before it existed.
+
 Nothing here reads or filters recognised text: the words are never second
 guessed. This module only decides which sound is worth transcribing.
 
@@ -112,6 +119,94 @@ def correlation(first, second) -> float:
     if bottom <= 0.0:
         return 0.0
     return float((one * two).sum() / bottom)
+
+
+#: How alike the aligned output and the microphone block have to be before the
+#: output is subtracted at all. Higher than the correlation that decides a block
+#: is the machine, because subtracting on a poor fit leaves a smear of both
+#: voices instead of one clean one.
+STRONG_FIT = 0.75
+
+#: How much of the block may still be there after the subtraction, as a share of
+#: what was there before. A fit that removes less than half of the sound has not
+#: removed the machine, and then the old rule is used instead of the residual.
+RESIDUAL_SHARE = 0.5
+
+#: A gain outside this range is not a room's echo of the output: it is something
+#: else that happens to line up, and nothing is subtracted.
+GAIN_RANGE = (0.02, 2.0)
+
+#: How far apart the output and the microphone are searched for a match, in
+#: steps of the block. The room's delay is somewhere inside the reference window.
+LAG_STEPS = 16
+
+
+def level_of(samples) -> int:
+    """The loudness of a block, nought to a hundred, as the gate measures it."""
+    array = _as_float(samples)
+    if array is None:
+        return 0
+    return _peak(array)
+
+
+def subtract_the_machine(heard, reference):
+    """The microphone block with the output's copy taken out of it, or None.
+
+    This is echo cancellation, kept deliberately small and deliberately timid.
+    The output is a copy of what the speakers played; what the microphone hears
+    of it is that copy, quieter and a little late. So the copy is lined up with
+    the block at the delay that fits best, scaled to the level it came back at,
+    and subtracted. What is left is him - including when he talks over the
+    machine, which is the case that matters.
+
+    It answers None unless the fit is strong: the aligned copy has to match the
+    block closely, the level it comes back at has to be a room's and not a
+    coincidence, and the subtraction has to actually remove most of the block.
+    On a weak fit nothing is subtracted and the caller keeps the rule it had, so
+    the worst case here is the behaviour before this existed.
+    """
+    try:
+        import numpy
+    except Exception:
+        return None
+    block = _as_float(heard)
+    window = _as_float(reference)
+    if block is None or window is None:
+        return None
+    if block.size < 32 or window.size < block.size:
+        return None
+    if _peak(block) < AUDIBLE_LEVEL:
+        return None
+    loudest = float(abs(block).max())
+    if loudest <= 0.0:
+        return None
+    best = None
+    step = max(1, block.size // LAG_STEPS)
+    for start in range(0, window.size - block.size + 1, step):
+        piece = window[start:start + block.size]
+        energy = float((piece * piece).sum())
+        if energy <= 0.0:
+            continue
+        score = correlation(block, piece)
+        if best is None or score > best[0]:
+            best = (score, start, piece, energy)
+    if best is None:
+        return None
+    score, _start, piece, energy = best
+    if score < STRONG_FIT:
+        return None
+    gain = float((block * piece).sum() / energy)
+    if not (GAIN_RANGE[0] <= gain <= GAIN_RANGE[1]):
+        return None
+    residual = block - gain * piece
+    if float(abs(residual).max()) > RESIDUAL_SHARE * loudest:
+        # The subtraction did not take the machine out, so it is not used: the
+        # caller falls back to dropping the block, which is what it did before.
+        return None
+    try:
+        return numpy.clip(residual * 32768.0, -32768.0, 32767.0).astype("int16")
+    except Exception:
+        return None
 
 
 def looks_like_the_machine(heard, reference, threshold: float = ECHO_CORRELATION) -> bool:

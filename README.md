@@ -81,6 +81,14 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
+- 7.7.9: the screen reader's voice no longer gets into your command - when you
+  talk over NVDA, the copy of its voice that comes back through the microphone
+  is subtracted before the words are worked out, and when the app cannot match
+  the two closely enough it subtracts nothing and behaves as before. The live
+  listening button says its state in words: on, off, or on and asleep. And a
+  command no longer needs the name in front of it, so a sentence in the room that
+  happens to be a command will run it.
+
 - 7.7.8: it hears you while you are still talking - a strip that fills with your
   voice, the words appearing as they are recognised, and the command running as
   soon as the words have settled instead of after a fixed gap of silence. A

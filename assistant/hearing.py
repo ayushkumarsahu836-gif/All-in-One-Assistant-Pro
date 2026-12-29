@@ -432,10 +432,24 @@ def record_phrase(max_seconds: float = MAX_PHRASE, rate: int = SAMPLE_RATE,
                 # hears is that same sound arriving late, it is the machine and
                 # not him: it is dropped, and it does not count as speech, so a
                 # screen reader cannot hold a phrase open or end one either.
+                #
+                # Before dropping it, the machine's copy is subtracted from the
+                # block where the fit is strong enough to trust. That is the case
+                # he complained about: talking while the screen reader reads.
+                # The block is then what is left of him, and only when nothing
+                # audible is left is it dropped as before. A weak fit subtracts
+                # nothing and the old rule stands, so this can only help.
                 reference = output.reference()
-                if reference is not None and machinevoice.looks_like_the_machine(array, reference):
-                    dropped += 1
-                    continue
+                if reference is not None:
+                    cleaned = machinevoice.subtract_the_machine(array, reference)
+                    if cleaned is not None:
+                        array = cleaned
+                        if machinevoice.level_of(array) < machinevoice.AUDIBLE_LEVEL:
+                            dropped += 1
+                            continue
+                    elif machinevoice.looks_like_the_machine(array, reference):
+                        dropped += 1
+                        continue
             pieces.append(array)
             if stream is not None:
                 # Handed over as it arrives: this is what makes the words ready

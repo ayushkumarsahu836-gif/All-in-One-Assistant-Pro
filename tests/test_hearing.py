@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from assistant import hearing
+from assistant import hearing, machinevoice
 from tests.helpers import make_context
 
 #: numpy arrives with the hearing engine, and these tests record sound, so on a
@@ -498,6 +498,107 @@ class TheModelHeChoseTests(unittest.TestCase):
                     sys.modules.pop("huggingface_hub", None)
         self.assertIn("medium", asked.get("repo", ""), said)
         self.assertIn("medium", said)
+
+
+@unittest.skipUnless(HAVE_NUMPY, "numpy comes with the hearing engine")
+class WhatTheRecogniserIsGivenTests(unittest.TestCase):
+    """The end of the echo work: what actually reaches the streaming ear.
+
+    The machine is playing and he talks over it. The block the recogniser is fed
+    must be his voice, not the machine's. The rig is synthetic and named so: two
+    tones standing in for the two voices, at a room's delay and level. A real
+    room is still his machine's to confirm.
+    """
+
+    RATE = 16000
+    BLOCK = 1600
+
+    class Watcher:
+        """The output, playing, with a reference of what it is playing."""
+
+        def __init__(self, reference):
+            self._reference = reference
+
+        def machine_talking(self):
+            return True
+
+        def reference(self):
+            return self._reference
+
+        def wait_until_quiet(self, _seconds):
+            return True
+
+    class Ears:
+        """A streaming ear that keeps every block it was given."""
+
+        def __init__(self):
+            self.heard = []
+
+        def feed(self, samples):
+            self.heard.append(samples.copy())
+            return ""
+
+        def text(self):
+            return ""
+
+        def ended(self):
+            return False
+
+        def reset(self):
+            pass
+
+    def signals(self, seconds=2.0):
+        import numpy
+
+        moments = numpy.arange(int(self.RATE * seconds)) / float(self.RATE)
+        machine = (0.30 * numpy.sin(2 * numpy.pi * 210 * moments)
+                   + 0.18 * numpy.sin(2 * numpy.pi * 430 * moments)).astype("float32")
+        his = (0.14 * numpy.sin(2 * numpy.pi * 780 * moments)).astype("float32")
+        return machine, his
+
+    def blocks(self, machine, his, delay=800, gain=0.55):
+        import numpy
+
+        mixed = his.copy()
+        mixed[delay:] += gain * machine[:machine.size - delay]
+        mixed = numpy.clip(mixed * 32768.0, -32768, 32767).astype("int16")
+        for start in range(0, mixed.size - self.BLOCK, self.BLOCK):
+            yield mixed[start:start + self.BLOCK]
+
+    def test_his_words_reach_the_ear_when_the_machine_is_talking(self):
+        import numpy
+
+        machine, his = self.signals()
+        reference = numpy.concatenate([machine, machine]) * 32768.0
+        ears = self.Ears()
+        hearing.record_phrase(rate=self.RATE, stream=ears,
+                              blocks=self.blocks(machine, his),
+                              output=self.Watcher(reference.astype("int16")),
+                              silence=0.4, wait=0.0)
+        self.assertTrue(ears.heard, "the ear was given sound")
+        got = numpy.concatenate(ears.heard).astype("float32") / 32768.0
+        machine_share = abs(machinevoice.correlation(got, machine[:got.size]))
+        his_share = abs(machinevoice.correlation(got, his[:got.size]))
+        self.assertLess(machine_share, 0.25, "the machine's copy was taken out")
+        self.assertGreater(his_share, 0.8, "and his voice is what is left")
+
+    def test_with_no_reference_nothing_is_subtracted(self):
+        import numpy
+
+        machine, _his = self.signals()
+        # No loopback to read means no copy to subtract and nothing to compare:
+        # the microphone fails open, exactly as it did before any of this, which
+        # is the fault he would rather have than a listener that goes deaf.
+        class NoReference(self.Watcher):
+            def reference(self):
+                return None
+
+        played = (machine[:self.BLOCK] * 32768.0).astype("int16")
+        ears = self.Ears()
+        hearing.record_phrase(rate=self.RATE, stream=ears,
+                              blocks=(block for block in [played] * 30),
+                              output=NoReference(None), silence=0.4, wait=0.0)
+        self.assertEqual(len(ears.heard), 30, "with nothing to compare, nothing is dropped")
 
 
 if __name__ == "__main__":
