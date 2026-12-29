@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import os
 import re
+import threading
 import urllib.request
 from pathlib import Path
 from typing import Callable, List, Optional
@@ -199,6 +200,26 @@ def build(folder: Path, threads: int = 2):
     )
 
 
+#: The recogniser is read from files on disk, and that reading is the slowest
+#: part of a phrase - longer than the phrase itself on a cold start. It is built
+#: once and kept; every phrase gets its own stream, which is what carries the
+#: sound and the words heard so far.
+_RECOGNISERS: Dict[Tuple[str, int], object] = {}
+_RECOGNISER_LOCK = threading.Lock()
+
+
+def recognizer_for(config, threads: int = 2):
+    """The recogniser for this machine, built on the first call and then reused."""
+    folder = model_folder(config)
+    key = (str(folder), int(threads))
+    with _RECOGNISER_LOCK:
+        kept = _RECOGNISERS.get(key)
+        if kept is None:
+            kept = build(folder, threads=threads)
+            _RECOGNISERS[key] = kept
+        return kept
+
+
 def open_streamer(config, threads: int = 2) -> Optional[Streamer]:
     """A streaming ear, or nothing at all when this machine cannot have one."""
     ready, _why = available()
@@ -207,9 +228,19 @@ def open_streamer(config, threads: int = 2) -> Optional[Streamer]:
     if not installed(config):
         return None
     try:
-        return Streamer(build(model_folder(config), threads=threads))
+        return Streamer(recognizer_for(config, threads=threads))
     except Exception:
         return None
+
+
+def prewarm(config, threads: int = 2) -> bool:
+    """Read the recogniser in before the first phrase, so that phrase is not slow.
+
+    Nothing is heard here and nothing is decided: it is the file reading and the
+    memory that would otherwise happen while he is already talking. When this
+    machine cannot have a streaming ear it does nothing and says so.
+    """
+    return open_streamer(config, threads=threads) is not None
 
 
 def describe(config) -> str:

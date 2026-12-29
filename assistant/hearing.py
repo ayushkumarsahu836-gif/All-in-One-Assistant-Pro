@@ -20,6 +20,7 @@ Two rules run through all of it:
 from __future__ import annotations
 
 import io
+import time
 import json
 import math
 import os
@@ -566,6 +567,32 @@ def local_ready() -> Tuple[bool, str]:
     return True, ""
 
 
+#: When the last phrase stopped being recorded, on the monotonic clock. The
+#: window writes the time from here to the action into its log, so the delay he
+#: feels has a number beside it instead of an opinion.
+LAST_PHRASE_ENDED: Optional[float] = None
+
+
+def prewarm(config) -> None:
+    """Get both ears ready before the first phrase is spoken into them.
+
+    A model is read from disk the first time it is used, and on a cold start that
+    reading is the wait he would hear after his first sentence. Nothing is heard
+    here: this only does the reading, in the background, while the window is
+    still opening.
+    """
+    try:
+        _load_model(model_size_of(config))
+    except Exception:
+        pass
+    try:
+        from . import streaming
+
+        streaming.prewarm(config)
+    except Exception:
+        pass
+
+
 def _load_model(size: str, device: str = "cpu", compute: str = "int8"):
     """One faster-whisper model, loaded once and kept.
 
@@ -779,11 +806,16 @@ def hear(config, seconds: Optional[float] = None,
 
     def capture(**options):
         """One phrase, with the streaming ear and the early end wired in."""
+        global LAST_PHRASE_ENDED
         options.setdefault("silence", PAUSE_SHORT if quick else PAUSE)
         options.setdefault("on_level", on_level)
         options.setdefault("on_partial", partial)
         options.setdefault("end_early", early.ready if early is not None else None)
-        return record(**options)
+        recorded = record(**options)
+        # The microphone has closed: everything after this is the wait he hears,
+        # and it is stamped here so that wait can be measured rather than argued.
+        LAST_PHRASE_ENDED = time.monotonic()
+        return recorded
 
     def settled(level: int) -> Optional[Hearing]:
         """The words, when the reading had already settled into a command."""

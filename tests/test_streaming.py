@@ -180,3 +180,49 @@ class _Config:
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BuiltOnceTests(unittest.TestCase):
+    """Reading the recogniser from disk is the slow part, so it happens once."""
+
+    class FakeStreamer:
+        def __init__(self, recognizer, rate=16000):
+            self.recognizer = recognizer
+
+    def open_twice(self):
+        from unittest import mock
+        from assistant import streaming
+        built = []
+
+        def fake_build(folder, threads=2):
+            built.append((str(folder), threads))
+            return object()
+
+        streaming._RECOGNISERS.clear()
+        with mock.patch.object(streaming, "available", return_value=(True, "")), mock.patch.object(streaming, "installed", return_value=True), mock.patch.object(streaming, "build", side_effect=fake_build), mock.patch.object(streaming, "Streamer", self.FakeStreamer):
+            first = streaming.open_streamer(object())
+            second = streaming.open_streamer(object())
+        return built, first, second
+
+    def test_every_phrase_uses_the_same_recogniser(self):
+        from assistant import streaming
+        built, first, second = self.open_twice()
+        self.assertEqual(len(built), 1, "the recogniser was read from disk twice")
+        self.assertIsNotNone(first)
+        self.assertIsNotNone(second)
+        self.assertIs(first.recognizer, second.recognizer)
+        streaming._RECOGNISERS.clear()
+
+    def test_prewarm_reads_it_in_and_says_so(self):
+        from unittest import mock
+        from assistant import streaming
+        streaming._RECOGNISERS.clear()
+        with mock.patch.object(streaming, "available", return_value=(True, "")), mock.patch.object(streaming, "installed", return_value=True), mock.patch.object(streaming, "build", return_value=object()), mock.patch.object(streaming, "Streamer", self.FakeStreamer):
+            self.assertTrue(streaming.prewarm(object()))
+        streaming._RECOGNISERS.clear()
+
+    def test_a_machine_without_the_ear_warms_nothing_and_does_not_fail(self):
+        from unittest import mock
+        from assistant import streaming
+        with mock.patch.object(streaming, "available", return_value=(False, "no")):
+            self.assertFalse(streaming.prewarm(object()))

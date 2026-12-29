@@ -70,6 +70,16 @@ DEFAULT_GATE = Gate()
 #: sentence is never mistaken for its end.
 STABLE_SECONDS = 0.55
 
+#: A reading that plainly reads as a command is acted on sooner than that. The
+#: only thing this can cut short is a command that carries on after a word which
+#: could equally end it, so a reading ending on one of these words waits for the
+#: full time instead: "search for" is a command shape, but it is not what he said.
+PLAIN_SECONDS = 0.35
+TRAILING_WORDS = frozenset({
+    "a", "about", "an", "and", "at", "by", "for", "from", "in", "into", "is",
+    "my", "of", "on", "or", "the", "to", "with", "your",
+})
+
 
 class EarlyPhrase:
     """Acting on a reading that has stopped changing, instead of on silence.
@@ -86,8 +96,10 @@ class EarlyPhrase:
 
     def __init__(self, seconds: float = STABLE_SECONDS, minimum: int = 3,
                  reads: Optional[Callable[[str], bool]] = None,
-                 clock: Callable[[], float] = time.monotonic) -> None:
+                 clock: Callable[[], float] = time.monotonic,
+                 plain_seconds: float = PLAIN_SECONDS) -> None:
         self.seconds = seconds
+        self.plain_seconds = plain_seconds
         self.minimum = minimum
         self.reads = reads
         self.clock = clock
@@ -126,13 +138,26 @@ class EarlyPhrase:
                 self.text = said
                 self.fired = True
             return self.fired
-        if len(said) < self.minimum or (moment - self._since) < self.seconds:
+        if len(said) < self.minimum:
             return self.fired
+        waited = moment - self._since
+        if waited < self.seconds:
+            # Not long enough yet, unless this plainly reads as a command and
+            # does not trail off on a word that could still be growing.
+            if waited < self.plain_seconds or not self._plain(said):
+                return self.fired
         if not self._acts(said):
             return self.fired
         self.text = said
         self.fired = True
         return True
+
+    def _plain(self, said: str) -> bool:
+        """Whether this reading is a whole command, and not one still growing."""
+        words = said.split()
+        if not words or words[-1].strip(",.!?").lower() in TRAILING_WORDS:
+            return False
+        return self._acts(said)
 
     def ready(self) -> bool:
         """Whether a stable reading worth acting on has been heard."""

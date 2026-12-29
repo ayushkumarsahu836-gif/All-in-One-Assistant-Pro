@@ -1302,6 +1302,7 @@ if AVAILABLE:
                 # words cross to the window: the window answers as soon as it
                 # gets them, and the loop must already be waiting by then.
                 self.live_turn_answering()
+                self.note_live_turn(words)
                 self.live_words.emit(words)
 
             def answer(words: str) -> None:
@@ -1309,6 +1310,7 @@ if AVAILABLE:
                 # answers it. The hold is the same: the microphone stays shut
                 # until the answer has been said.
                 self.live_turn_answering()
+                self.note_live_turn(words)
                 self.live_question.emit(words)
 
             self._live_listener = live.LiveListener(
@@ -1340,6 +1342,48 @@ if AVAILABLE:
                                                  name="AIO live listening")
             self._live_thread.start()
             self.ensure_streaming_hearing()
+            self.warm_the_hearing()
+
+        def warm_the_hearing(self) -> None:
+            """Read both ears in now, so the first sentence is not the slow one.
+
+            A model is read from disk the first time it is used, and on a cold
+            start that reading is longer than the sentence it would otherwise
+            happen during. It runs in the background: nothing waits for it, and a
+            machine with neither ear carries on exactly as before.
+            """
+            import os
+
+            if os.environ.get("AIO_NO_MODEL_DOWNLOAD"):
+                return
+            config = self.context.config
+
+            def warm() -> None:
+                try:
+                    hearing.prewarm(config)
+                except Exception:
+                    pass
+
+            threading.Thread(target=warm, name="assistant-hearing-warm",
+                             daemon=True).start()
+
+        def note_live_turn(self, words: str) -> None:
+            """One line in the log: the time from the end of his sentence to the act.
+
+            That is the delay he feels, written down rather than argued about, so
+            the next build can be measured against this one on his own machine.
+            """
+            import time
+
+            ended = getattr(hearing, "LAST_PHRASE_ENDED", None)
+            if ended is None:
+                return
+            try:
+                applog.record(applog.folder_for(self.context.config), "live_turn",
+                              to_action=round(time.monotonic() - float(ended), 3),
+                              words=words[:80])
+            except Exception:
+                pass
 
         def ensure_streaming_hearing(self) -> None:
             """Fetch the streaming Hindi model once, in the background.

@@ -620,3 +620,39 @@ class StandbyTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PlainCommandSoonerTests(unittest.TestCase):
+    """A reading that is plainly a command is acted on sooner, and never cut off."""
+
+    def phrase(self, clock, reads=lambda said: True):
+        return live.EarlyPhrase(seconds=0.55, plain_seconds=0.35,
+                                reads=reads, clock=lambda: clock[0])
+
+    def test_a_plain_command_is_acted_on_before_the_full_wait(self):
+        clock = [0.0]
+        early = self.phrase(clock)
+        self.assertFalse(early.feed("open downloads"))
+        clock[0] = 0.36
+        self.assertTrue(early.feed("open downloads"))
+        self.assertEqual(early.text, "open downloads")
+
+    def test_a_reading_that_trails_off_on_a_joining_word_waits(self):
+        clock = [0.0]
+        early = self.phrase(clock)
+        self.assertFalse(early.feed("search for"))
+        clock[0] = 0.36
+        self.assertFalse(early.feed("search for"), "it may still be growing")
+        clock[0] = 0.60
+        self.assertTrue(early.feed("search for"))
+
+    def test_something_that_is_not_a_command_never_ends_the_phrase(self):
+        clock = [0.0]
+        early = self.phrase(clock, reads=lambda said: False)
+        self.assertFalse(early.feed("the door is open"))
+        clock[0] = 2.0
+        self.assertFalse(early.feed("the door is open"))
+        self.assertFalse(early.fired)
+
+    def test_the_plain_window_is_shorter_than_the_patient_one(self):
+        self.assertLess(live.PLAIN_SECONDS, live.STABLE_SECONDS)
