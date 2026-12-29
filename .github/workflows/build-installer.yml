@@ -73,9 +73,9 @@ jobs:
         run: |
           python -c "from assistant import window; print('Qt major:', window.QT_MAJOR, 'available:', window.AVAILABLE); assert window.AVAILABLE, 'no window toolkit'; assert window.QT_MAJOR in (5, 6)"
 
-      - name: Install numpy, so the microphone tests run here instead of skipping
+      - name: Install numpy and the time zone database, so the microphone tests run here instead of skipping
         shell: pwsh
-        run: python -m pip install --upgrade numpy
+        run: python -m pip install --upgrade numpy tzdata
 
       - name: Run the tests before building anything
         shell: pwsh
@@ -112,7 +112,8 @@ jobs:
                         "--collect-all", "soundcard",
                         "--collect-all", "sherpa_onnx")
           }
-          $flags += @("--name", "All-in-One-Assistant-Pro", "--windowed", "main.py")
+          $flags += @("--collect-data", "tzdata", "--hidden-import", "tzdata",
+                      "--name", "All-in-One-Assistant-Pro", "--windowed", "main.py")
           python -m PyInstaller @flags
 
       - name: Check the Hindi hearing library travelled inside the exe
@@ -136,6 +137,21 @@ jobs:
           $subsystem = [System.BitConverter]::ToUInt16($bytes, $pe + 24 + 68)
           Write-Host "PE subsystem: $subsystem (2 is Windows GUI, 3 is console)"
           if ($subsystem -ne 2) { throw "This build would open a console window. Subsystem was $subsystem." }
+
+      - name: Check the time zone database travels inside the exe
+        shell: pwsh
+        run: |
+          # With no system database to read, this only answers if the package is
+          # there, which is the same path a Windows machine takes.
+          python -c "import zoneinfo, datetime; zoneinfo.reset_tzpath([]); from zoneinfo import ZoneInfo; m = datetime.datetime(2026, 7, 15, 12, tzinfo=datetime.timezone.utc); print('london in july:', m.astimezone(ZoneInfo('Europe/London')).utcoffset()); print('casablanca in july:', m.astimezone(ZoneInfo('Africa/Casablanca')).utcoffset())"
+          $toc = Get-ChildItem build -Recurse -Filter "Analysis-00.toc" -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          if (-not $toc) { throw "The build left no Analysis-00.toc, so the bundle cannot be checked." }
+          $found = Select-String -Path $toc.FullName -Pattern "tzdata" -SimpleMatch -Quiet
+          Write-Host "tzdata in the bundle: $found"
+          if (-not $found) {
+            throw "The time zone database is not inside the exe, so the time in another city would have to fall back to the built-in table."
+          }
 
       - name: Keep the exe with this run
         uses: actions/upload-artifact@v4
@@ -173,6 +189,8 @@ jobs:
           --exclude-module sounddevice
           --exclude-module tkinter
           --exclude-module unittest
+          --collect-data tzdata
+          --hidden-import tzdata
           --exclude-module pydoc
           --exclude-module doctest
           --exclude-module PySide6.QtQml

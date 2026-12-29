@@ -1,5 +1,36 @@
 # Changelog
 
+## 7.8.1 - 2026-12-29
+
+### What you gain
+
+- It hears the end of your sentence and acts on it sooner. Three things stood in
+  the way, and none of them was the microphone:
+  - the streaming ear was read from its files on disk for every phrase, and on a
+    cold start that reading is slower than the phrase itself. It is read once
+    now, and every phrase uses the one copy.
+  - both ears are read in when live listening starts, in the background, so your
+    first sentence is not the slow one.
+  - a reading that plainly reads as a command is acted on after 0.35 of a second
+    instead of 0.55. A reading that trails off on a word that could still be
+    growing - "search for", "open the" - keeps the full wait, and anything that
+    is not a command still never ends the phrase. Dictation and the words as
+    they arrive are untouched.
+- The time in another city answers properly on Windows. The program now carries
+  the world's time zone database inside it, so the clock it reads is the real
+  one, laws and all, rather than only the built-in table. That closes the one
+  city the table could not answer for: Casablanca drops an hour for Ramadan,
+  which is not a rule that can be written down once.
+
+### How this was checked, and what it does not prove
+
+- The timing is proved on the pipeline, not in a room: the time from the
+  microphone closing to the action is written into the log, so builds can be
+  compared on your own machine. How it feels by ear is your machine's to show.
+- The time zone database is proved on the Windows runner: with no system
+  database to read, the build answers London and Casablanca from the package
+  that travels inside it, and the bundle is checked to contain it.
+
 ## 7.8.0 - 2026-12-29
 
 ### What you gain

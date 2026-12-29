@@ -16,5 +16,10 @@
 # pywin32       -> faster Windows voice (SAPI)     (pip install pywin32)
 # pyttsx3       -> another voice option            (pip install pyttsx3)
 #
+# tzdata        -> the world's time zone database on Windows
+#                  (pip install tzdata). The Windows builds carry it inside the
+#                  program, so the time in another city answers without it being
+#                  installed separately.
+#
 # To install all of them at once:
 #   pip install psutil send2trash pyautogui pywin32 pyttsx3
