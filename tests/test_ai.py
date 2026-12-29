@@ -1013,7 +1013,13 @@ class ChatCommandTests(ServerTestCase):
             dispatch("chat", ["second"], context)
         sent = [entry for entry in FakeProvider.seen if entry["path"].endswith("/chat/completions")]
         self.assertEqual(len(sent), 2)
-        self.assertEqual(len(sent[1]["payload"]["messages"]), 3)
+        messages = sent[1]["payload"]["messages"]
+        # The name it goes by, then the conversation so far: without the first
+        # line the model invents a name of its own, which is what he heard.
+        self.assertEqual(len(messages), 4)
+        self.assertEqual(messages[0]["role"], "system")
+        self.assertIn("All-in-One Assistant Pro", messages[0]["content"])
+        self.assertEqual(messages[1]["content"], "first")
 
     def test_clearing_starts_again(self):
         with tempfile.TemporaryDirectory() as tmp:

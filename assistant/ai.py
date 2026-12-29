@@ -298,6 +298,28 @@ def _anthropic_answer(messages: List[Dict[str, Any]], config, wait: float) -> st
     return answer
 
 
+#: What the model is told it is, in front of every question. Without this the
+#: model invents a name of its own - "Jarvis" was the one it chose - and a person
+#: who sets a name in the settings hears a different one back. The name is the
+#: app's own name unless he has given it another.
+def persona(config) -> str:
+    """The one line that tells the model what it is and what it is called."""
+    name = ""
+    try:
+        from . import roles
+
+        name = roles.name_of(config)
+    except Exception:
+        name = ""
+    name = (name or "").strip()
+    if not name:
+        return ""
+    return ("You are " + name + ", the assistant inside the All-in-One Assistant Pro "
+            "app on this computer. If you are asked what you are called, answer with "
+            "exactly that name and nothing else. Never invent a different name for "
+            "yourself.")
+
+
 def _app_notes_block(config) -> str:
     """The person's notes for the app in front, as prompt text, or "".
 
@@ -342,13 +364,20 @@ def ask(question: str, config, timeout: Optional[float] = None) -> str:
         raise AIError("no key is set for " + provider)
     wait = float(timeout if timeout is not None else config.get("ai_timeout") or DEFAULT_TIMEOUT)
 
+    who = persona(config)
     if provider == "anthropic":
-        return _anthropic_answer([{"role": "user", "content": question}], config, wait)
+        messages = ([{"role": "system", "content": who}] if who else []) + \
+                   [{"role": "user", "content": question}]
+        return _anthropic_answer(messages, config, wait)
     if provider == "ollama":
         payload = {"model": model, "prompt": question, "stream": False}
+        if who:
+            payload["system"] = who
         data = _request(base_url_of(config) + "/api/generate", payload, wait)
     else:
-        payload = {"model": model, "messages": [{"role": "user", "content": question}]}
+        messages = ([{"role": "system", "content": who}] if who else []) + \
+                   [{"role": "user", "content": question}]
+        payload = {"model": model, "messages": messages}
         data = _request(base_url_of(config) + "/chat/completions", payload, wait, key)
     answer = _answer_from(data)
     if not answer:
@@ -411,7 +440,8 @@ def ask_with_tools(question: str, config, runner, timeout: Optional[float] = Non
     except Exception:
         role_line = ""
     messages: List[Dict[str, Any]] = [
-        {"role": "system", "content": role_line + modeltools.SYSTEM + _app_notes_block(config)},
+        {"role": "system", "content": persona(config) + " " + role_line
+         + modeltools.SYSTEM + _app_notes_block(config)},
         {"role": "user", "content": question},
     ]
     actions = []

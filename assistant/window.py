@@ -2179,6 +2179,12 @@ if AVAILABLE:
                 elif not self._listening:
                     self.start_listening()
                 self.setWindowTitle(roles.name_of(self.context.config) + " " + __version__)
+                # The name he just gave it is the name it answers to now, without
+                # closing and opening the window: the listening loop holds its own
+                # copy, and a stale copy is a name he would have to say twice.
+                if getattr(self, "_live_listener", None) is not None:
+                    self._live_listener.name = str(
+                        self.context.config.get("assistant_name") or "").strip()
                 if problems:
                     self.say("Some settings could not be saved: " + "; ".join(problems))
                 else:

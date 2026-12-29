@@ -476,6 +476,60 @@ def _calc(match: re.Match, line: str, original: str) -> Optional[Mapping]:
     return Mapping("calc", tuple(spoken.split()), original)
 
 
+#: The everyday commands, in the words people actually say them. Each one names
+#: its command plainly, so it runs without a guess and without the model.
+def _spell(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
+    word = (match.group(1) or "").strip()
+    if not word:
+        return None
+    return Mapping("spell", (word,), line)
+
+
+def _convert(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
+    amount = (match.group(1) or "").strip()
+    source = (match.group(2) or "").strip()
+    target = (match.group(3) or "").strip()
+    if not (amount and source and target):
+        return None
+    return Mapping("convert", (amount, source, target), line)
+
+
+def _until(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
+    when = (match.group(1) or "").strip()
+    if not when:
+        return None
+    return Mapping("until", tuple(when.split()), line)
+
+
+def _worldtime(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
+    where = (match.group(1) or "").strip()
+    if not where:
+        return None
+    return Mapping("worldtime", tuple(where.split()), line)
+
+
+def _percent(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
+    part = (match.group(1) or "").strip()
+    whole = (match.group(2) or "").strip()
+    if not (part and whole):
+        return None
+    return Mapping("percent", (part, "of", whole), line)
+
+
+EVERYDAY_PATTERNS: Tuple[Tuple[re.Pattern, Callable[[re.Match, str], Optional[Mapping]]], ...] = (
+    (re.compile(r"^(?:how do you spell|how to spell|spell|spelling of|spell it)(?: the word)?[ :]+([a-zA-Z0-9@._ -]+)$"), _spell),
+    (re.compile(r"^(?:convert|how many [a-z]+ (?:are|is) in)[ ]*([\d.,]+)\s*([a-zA-Z]+)\s*(?:to|in|into)\s*([a-zA-Z]+)$"), _convert),
+    (re.compile(r"^([\d.,]+)\s*([a-zA-Z]+)\s+(?:to|in|into)\s+([a-zA-Z]+)$"), _convert),
+    (re.compile(r"^(?:how many days (?:until|till|to)|days until|until|how long until|how long to)[ ]+(.+)$"), _until),
+    (re.compile(r"^(?:what time is it in|what is the time in|time in|time at|worldtime|clock in)[ ]+(.+)$"), _worldtime),
+    (re.compile(r"^(?:what is |whats |what's |calculate )?([\d.,]+)\s*(?:percent|per cent)\s*of\s*([\d.,]+)$"), _percent),
+    (re.compile(r"^what is ([\d.,]+) percent of ([\d.,]+)$"), _percent),
+    (re.compile(r"^(?:flip a coin|toss a coin|heads or tails)$"), _plain("random", ("coin",))),
+    (re.compile(r"^(?:roll a (?:dice|die)|throw a (?:dice|die))$"), _plain("random", ("dice",))),
+    (re.compile(r"^(?:speak|talk|read) (?:more )?slow(?:ly|er)$"), _plain("slower")),
+    (re.compile(r"^(?:speak|talk|read) (?:more )?(?:fast|faster|quickly|quicker)$"), _plain("faster")),
+)
+
 PATTERNS: Tuple[Tuple[re.Pattern, Callable[[re.Match, str], Optional[Mapping]]], ...] = (
     # Commands that name themselves, first: "shut down" is not "close", and a
     # sentence that says the word must reach the command it names.
@@ -571,7 +625,7 @@ def interpret(line: str, registry=None) -> Optional[Mapping]:
     original, lowered = prepare(line)
     if not lowered:
         return None
-    for pattern, handler in PATTERNS:
+    for pattern, handler in EVERYDAY_PATTERNS + PATTERNS:
         match = pattern.match(lowered)
         if match is None:
             continue

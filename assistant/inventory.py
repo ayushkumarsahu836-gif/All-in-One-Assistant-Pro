@@ -20,6 +20,10 @@ from .registry import registry
 #: The groups, in the order a person meets them, with every command in one of
 #: them. The words are the ones he would use, not the names of the code folders.
 GROUPS: Tuple[Tuple[str, Sequence[str]], ...] = (
+    ("Everyday things", (
+        "spell", "convert", "until", "worldtime", "random", "percent", "slower",
+        "faster",
+    )),
     ("Programs and windows", (
         "open", "app", "apps", "browser", "calculator", "notepad", "word", "excel",
         "powerpoint", "taskmanager", "install", "appnote", "switchto", "closewindow",

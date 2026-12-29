@@ -4,14 +4,14 @@ Every option and feature in this app must exist in the app on every
 operating system: Windows, macOS, Linux and Android. Only the
 architecture, the structure and the code differ; what a person can do
 must not. This file is that list, generated from the Windows app at
-version 7.7.9 by `tools/make_parity.py`, so it is never a
+version 7.8.0 by `tools/make_parity.py`, so it is never a
 description of an older build.
 
 A platform app is at parity when every command below exists there with
 the same meaning, and every capability below behaves the same way. The
 words may be adapted to the platform; the outcomes may not.
 
-## Commands (103)
+## Commands (111)
 
 ### ai
 
@@ -73,6 +73,32 @@ words may be adapted to the platform; the outcomes may not.
 - `powerpoint` - Opens Microsoft PowerPoint.
 - `taskmanager` - Opens Task Manager.
 - `word` - Opens Microsoft Word.
+### everyday
+
+- `convert <number> <from> to <to>` - Converts a number between units, or a temperature between scales.
+  Aliases: conversion.
+  Example: `convert 10 km to miles`.
+- `faster` - Makes the voice speak more quickly, a step at a time.
+  Aliases: speakfaster, speedspeech.
+  Example: `faster`.
+- `percent <n> of <m>  |  percent <n> out of <m>` - Works out a percentage of a number, or what percentage one number is of another.
+  Aliases: percentage.
+  Example: `percent 15 of 2400`.
+- `random [coin | dice | <one> or <another> ...]` - Flips a coin, rolls a die, or picks one of the things you list.
+  Aliases: dice, coin.
+  Example: `pick tea or coffee`.
+- `slower` - Makes the voice speak more slowly, a step at a time.
+  Aliases: speakslower, slowspeech.
+  Example: `slower`.
+- `spell <word>` - Says a word letter by letter, so a word you cannot see can be checked.
+  Aliases: spelling.
+  Example: `spell necessary`.
+- `until <date>` - Says how many days there are between today and a date, or between two dates.
+  Aliases: daysuntil, howlong.
+  Example: `until 23 january`.
+- `worldtime <city>` - Says the time in another city, and how far ahead or behind it is.
+  Aliases: clock, timein.
+  Example: `worldtime london`.
 ### files
 
 - `delete <path to one file>` - Moves one file to the Recycle Bin. Off by default.

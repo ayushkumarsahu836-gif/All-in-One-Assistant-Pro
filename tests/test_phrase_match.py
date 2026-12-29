@@ -70,6 +70,10 @@ class TheSweepTests(unittest.TestCase):
     """
 
     PHRASES = {
+        "spell": "spell necessary", "convert": "convert 10 km to miles",
+        "until": "how many days until 23 january", "worldtime": "what time is it in london",
+        "random": "flip a coin", "percent": "what is 15 percent of 2400",
+        "slower": "speak slower", "faster": "speak faster",
         "aimodel": "which model am i using", "apikey": "where do i get a key",
         "app": "start a program", "appnote": "what are my app notes",
         "apps": "what programs are there",

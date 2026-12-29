@@ -81,6 +81,13 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
+- 7.8.0: it goes by its own name again - "All-in-One Assistant Pro" by default,
+  and any name you set in the settings is the name it uses everywhere, because
+  the model is now told what it is called instead of inventing one. Eight
+  everyday commands are new: spell a word, convert units and temperatures, days
+  until a date, the time in another city, a coin or a die or a choice from your
+  own list, percentages, and "speak slower" or "speak faster".
+
 - 7.7.9: the screen reader's voice no longer gets into your command - when you
   talk over NVDA, the copy of its voice that comes back through the microphone
   is subtracted before the words are worked out, and when the app cannot match
@@ -1305,6 +1312,46 @@ always printed.
 - `word`
   Opens Microsoft Word.
 
+### Everyday
+
+- `convert <number> <from> to <to>`
+  Converts a number between units, or a temperature between scales.
+  Also: `conversion`
+  Example: convert 10 km to miles
+
+- `faster`
+  Makes the voice speak more quickly, a step at a time.
+  Also: `speakfaster`, `speedspeech`
+
+- `percent <n> of <m>  |  percent <n> out of <m>`
+  Works out a percentage of a number, or what percentage one number is of another.
+  Also: `percentage`
+  Example: percent 15 of 2400
+
+- `random [coin | dice | <one> or <another> ...]`
+  Flips a coin, rolls a die, or picks one of the things you list.
+  Also: `dice`, `coin`
+  Example: pick tea or coffee
+
+- `slower`
+  Makes the voice speak more slowly, a step at a time.
+  Also: `speakslower`, `slowspeech`
+
+- `spell <word>`
+  Says a word letter by letter, so a word you cannot see can be checked.
+  Also: `spelling`
+  Example: spell necessary
+
+- `until <date>`
+  Says how many days there are between today and a date, or between two dates.
+  Also: `daysuntil`, `howlong`
+  Example: until 23 january
+
+- `worldtime <city>`
+  Says the time in another city, and how far ahead or behind it is.
+  Also: `clock`, `timein`
+  Example: worldtime london
+
 ### Files
 
 - `delete <path to one file>`
@@ -1636,7 +1683,7 @@ always printed.
   Says the weather now, for your place or one you name.
   Also: `mausam`, `temperature`
 
-Total: 103 commands.
+Total: 111 commands.
 
 That list is every command, flat. For the same thing grouped the way a person
 thinks about it, with the build each command arrived in, say `everything`: it

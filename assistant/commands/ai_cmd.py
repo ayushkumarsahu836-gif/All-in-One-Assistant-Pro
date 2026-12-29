@@ -353,8 +353,13 @@ def cmd_chat(ctx, args):
 
     history = store.load()
     history.append({"role": "user", "content": message})
+    # The model is told what it is called before the conversation starts, so it
+    # answers to the name he set instead of inventing one of its own. It goes
+    # with the question and is not kept in the conversation itself.
+    who = ai.persona(ctx.config)
+    sending = ([{"role": "system", "content": who}] if who else []) + history
     try:
-        answer = ai.chat(history, ctx.config, _timeout(ctx))
+        answer = ai.chat(sending, ctx.config, _timeout(ctx))
     except ai.AIError as exc:
         return fail("The model could not answer: " + str(exc) + ". " + ai.setup_hint(ctx.config) + " Nothing was invented.")
     history.append({"role": "assistant", "content": answer})

@@ -1,5 +1,45 @@
 # Changelog
 
+## 7.8.0 - 2026-12-29
+
+### What you gain
+
+- It calls itself by its own name. The default is "All-in-One Assistant Pro",
+  and you can give it any name you like in the settings: the window title, the
+  greeting, the line it says when you wake it, and the answers it gives all use
+  that name. Before this, the model was never told what it was called, so when
+  you asked it invented a name of its own - which is where "Jarvis" came from.
+  It is now told, in the first line of every question, and told never to invent
+  a different one.
+- Eight everyday commands that were missing, all of them usable by voice:
+  - "spell necessary" - says a word letter by letter, in letter names you can
+    hear, because a word you cannot see cannot be checked any other way.
+  - "convert 10 km to miles" - length, weight, volume, time and temperatures,
+    and it refuses to mix two different kinds rather than guessing.
+  - "how many days until 23 january" - days until a date, or since one.
+  - "what time is it in london" - the time in another city and how far ahead or
+    behind it is.
+  - "flip a coin", "roll a dice", "pick tea or coffee" - a fair answer from your
+    own list.
+  - "what is 15 percent of 2400", "45 out of 60" - the sum people do in their
+    head and get wrong.
+  - "speak slower" and "speak faster" - the voice's speed, without going into
+    the settings, and it stays where you leave it.
+- The settings already carry the multilingual speech options: the hearing
+  language set to automatic (whichever language it hears, with ninety-nine to
+  choose from), the Hindi streaming model for a sentence spoken in Hindi, and
+  multilingual voices among the voice engines. Nothing was missing there.
+
+### What is not solved yet
+
+- The screen reader's voice in the one case that is hardest: when you talk
+  while NVDA is talking, the copy of its voice is subtracted only when the fit
+  is strong enough to be sure of, and a poor fit falls back to the older rule.
+  A real room is still the part only your machine can show.
+- A command no longer needs the name in front of it, so a sentence in the room
+  that happens to be a command will run it. Everything that is not a command
+  still leaves no trace.
+
 ## 7.7.9 - 2026-12-29
 
 ### What you gain

@@ -99,6 +99,46 @@ Generated from the code with `python tools/make_command_list.py`.
 - `word`
   Opens Microsoft Word.
 
+### Everyday
+
+- `convert <number> <from> to <to>`
+  Converts a number between units, or a temperature between scales.
+  Also: `conversion`
+  Example: convert 10 km to miles
+
+- `faster`
+  Makes the voice speak more quickly, a step at a time.
+  Also: `speakfaster`, `speedspeech`
+
+- `percent <n> of <m>  |  percent <n> out of <m>`
+  Works out a percentage of a number, or what percentage one number is of another.
+  Also: `percentage`
+  Example: percent 15 of 2400
+
+- `random [coin | dice | <one> or <another> ...]`
+  Flips a coin, rolls a die, or picks one of the things you list.
+  Also: `dice`, `coin`
+  Example: pick tea or coffee
+
+- `slower`
+  Makes the voice speak more slowly, a step at a time.
+  Also: `speakslower`, `slowspeech`
+
+- `spell <word>`
+  Says a word letter by letter, so a word you cannot see can be checked.
+  Also: `spelling`
+  Example: spell necessary
+
+- `until <date>`
+  Says how many days there are between today and a date, or between two dates.
+  Also: `daysuntil`, `howlong`
+  Example: until 23 january
+
+- `worldtime <city>`
+  Says the time in another city, and how far ahead or behind it is.
+  Also: `clock`, `timein`
+  Example: worldtime london
+
 ### Files
 
 - `delete <path to one file>`
@@ -430,4 +470,4 @@ Generated from the code with `python tools/make_command_list.py`.
   Says the weather now, for your place or one you name.
   Also: `mausam`, `temperature`
 
-Total: 103 commands.
+Total: 111 commands.

@@ -18,6 +18,7 @@ MODULES = (
     "notes_cmd",
     "files_cmd",
     "text_cmd",
+    "everyday_cmd",
     "menu_cmd",
     "doctor_cmd",
     "ai_cmd",
