@@ -162,7 +162,9 @@ ZONE_CLOCKS: Dict[str, Tuple[int, Optional[str]]] = {
     "America/Denver": (-420, DAYLIGHT_UNITED_STATES),
     "America/Phoenix": (-420, None),
     "America/Los_Angeles": (-480, DAYLIGHT_UNITED_STATES),
-    "America/Vancouver": (-480, DAYLIGHT_UNITED_STATES),
+    # British Columbia stopped changing its clocks on 8 March 2026 and keeps
+    # Pacific daylight time all year, so its clock no longer has a winter.
+    "America/Vancouver": (-420, None),
     "America/Mexico_City": (-360, None),
     "America/Sao_Paulo": (-180, None),
     "America/Argentina/Buenos_Aires": (-180, None),
@@ -179,6 +181,14 @@ ZONE_CLOCKS: Dict[str, Tuple[int, Optional[str]]] = {
 #: eleven days earlier every year. A rule that cannot be written down is worse
 #: than an honest sentence, so on a machine with no timezone database this city
 #: is the one that says so.
+#: A place whose clock was changed by law so recently that copies of the world's
+#: time zone list still disagree about it. The table follows the law, because the
+#: law is what the clock on the wall does; the hour-by-hour check lets these, and
+#: only these, differ from an older list by an hour.
+RECENTLY_CHANGED = {
+    "America/Vancouver": "British Columbia kept summer time all year from March 2026",
+}
+
 NO_CLOCK_WITHOUT_DATABASE = ("Africa/Casablanca",)
 
 
