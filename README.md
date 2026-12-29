@@ -81,6 +81,14 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
+- 7.8.1: it acts sooner after you stop speaking. The streaming ear is read from
+  its files once instead of for every phrase, both ears are read in when live
+  listening starts so your first sentence is not the slow one, and a reading
+  that plainly reads as a command is acted on at 0.35 of a second instead of
+  0.55. The Windows builds now carry the world's time zone database inside
+  them, so the time in another city is the real clock everywhere, Casablanca
+  included.
+
 - 7.8.0: it goes by its own name again - "All-in-One Assistant Pro" by default,
   and any name you set in the settings is the name it uses everywhere, because
   the model is now told what it is called instead of inventing one. Eight
