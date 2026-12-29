@@ -81,30 +81,37 @@ def shutdown_children(timeout: float = 3.0) -> int:
     """Stop every child process this program started. Returns how many there were.
 
     Terminate first, so a child can shut itself down; then kill whatever is
-    still there when the time is up. Nothing of ours is left running.
+    still there when the time is up. Nothing of ours is left running, and the
+    list is read again after every pass: a voice that starts one last process
+    while the window is closing is caught by the next pass instead of being
+    left behind.
     """
-    children = live_children()
-    if not children:
-        return 0
-    for child in children:
-        try:
-            child.terminate()
-        except Exception:
-            pass
     deadline = time.monotonic() + max(0.0, timeout)
-    for child in children:
-        left = deadline - time.monotonic()
-        try:
-            child.wait(timeout=max(0.01, left))
-        except Exception:
+    stopped = 0
+    while True:
+        children = live_children()
+        if not children:
+            return stopped
+        for child in children:
             try:
-                child.kill()
-                child.wait(timeout=2.0)
+                child.terminate()
             except Exception:
                 pass
-    with _LIVE_LOCK:
-        _LIVE[:] = [one for one in _LIVE if one.poll() is None]
-    return len(children)
+        for child in children:
+            left = deadline - time.monotonic()
+            try:
+                child.wait(timeout=max(0.01, left))
+            except Exception:
+                try:
+                    child.kill()
+                    child.wait(timeout=2.0)
+                except Exception:
+                    pass
+        stopped += len(children)
+        with _LIVE_LOCK:
+            _LIVE[:] = [one for one in _LIVE if one.poll() is None]
+        if time.monotonic() >= deadline:
+            return stopped
 
 
 def powershell(script: str, timeout: float = 30.0, **kwargs: Any) -> subprocess.CompletedProcess:

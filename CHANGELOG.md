@@ -25,6 +25,12 @@
     head and get wrong.
   - "speak slower" and "speak faster" - the voice's speed, without going into
     the settings, and it stays where you leave it.
+- "What time is it in london" answers on Windows too. Windows comes with no
+  list of the world's time zones, and the command was reading one, so on a
+  Windows machine it could only say it did not know. The app now carries the
+  clocks itself: the same answer as before on every other machine, and the
+  right answer on Windows, summer time included. Every city in its list is
+  checked against the world's time zone list, hour by hour, by a test.
 - The settings already carry the multilingual speech options: the hearing
   language set to automatic (whichever language it hears, with ninety-nine to
   choose from), the Hindi streaming model for a sentence spoken in Hindi, and

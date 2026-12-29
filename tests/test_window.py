@@ -884,7 +884,7 @@ class LiveListeningSwitchTests(unittest.TestCase):
     def test_it_starts_on_and_toggles(self):
         import time as clock
 
-        def quiet_ears(_config, seconds=None):
+        def quiet_ears(_config, seconds=None, **asked):
             clock.sleep(0.05)
             return window.hearing.Hearing()
 
@@ -910,7 +910,7 @@ class LiveListeningSwitchTests(unittest.TestCase):
     def test_live_listening_starts_with_the_window_and_close_stops_it(self):
         import time as clock
 
-        def quiet_ears(_config, seconds=None):
+        def quiet_ears(_config, seconds=None, **asked):
             clock.sleep(0.05)
             return window.hearing.Hearing()
 
@@ -928,7 +928,7 @@ class LiveListeningSwitchTests(unittest.TestCase):
     def test_live_listening_means_the_press_to_talk_loop_never_runs(self):
         import time as clock
 
-        def quiet_ears(_config, seconds=None):
+        def quiet_ears(_config, seconds=None, **asked):
             clock.sleep(0.05)
             return window.hearing.Hearing()
 
@@ -1077,7 +1077,7 @@ class LiveListeningSwitchTests(unittest.TestCase):
     def test_closing_the_window_stops_it(self):
         import time as clock
 
-        def quiet_ears(_config, seconds=None):
+        def quiet_ears(_config, seconds=None, **asked):
             clock.sleep(0.05)
             return window.hearing.Hearing()
 

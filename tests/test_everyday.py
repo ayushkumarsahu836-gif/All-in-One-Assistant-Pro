@@ -202,3 +202,76 @@ class TheNameItGoesByTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             context = make_context(tmp)[0]
             self.assertIn("Never invent", ai.persona(context.config))
+
+
+class WorldTimeWithoutADatabaseTests(unittest.TestCase):
+    """Windows Python ships no timezone database, and that must not silence it."""
+
+    def moment(self, month, day=15, hour=12):
+        import datetime
+        return datetime.datetime(2026, month, day, hour, tzinfo=datetime.timezone.utc)
+
+    def test_every_city_it_offers_has_a_clock_in_the_table(self):
+        from assistant.commands import everyday_cmd
+        allowed = set(everyday_cmd.NO_CLOCK_WITHOUT_DATABASE)
+        missing = sorted({zone for zone in everyday_cmd.CITIES.values()
+                          if zone not in everyday_cmd.ZONE_CLOCKS and zone not in allowed})
+        self.assertEqual(missing, [], "these cities would fail on Windows: " + ", ".join(missing))
+
+    def test_the_table_agrees_with_the_timezone_database_every_hour(self):
+        import datetime
+        from assistant.commands import everyday_cmd
+        try:
+            from zoneinfo import ZoneInfo
+            ZoneInfo("Europe/London")
+        except Exception:
+            self.skipTest("this machine has no timezone database to check against")
+        wrong = []
+        for zone in everyday_cmd.ZONE_CLOCKS:
+            if zone == "UTC":
+                continue
+            tz = ZoneInfo(zone)
+            start = datetime.datetime(2026, 1, 1, tzinfo=datetime.timezone.utc)
+            for hour in range(0, 366 * 24):
+                moment = start + datetime.timedelta(hours=hour)
+                real = int(moment.astimezone(tz).utcoffset().total_seconds() // 60)
+                if everyday_cmd._fallback_offset(zone, moment) != real:
+                    wrong.append(zone + " at " + moment.isoformat())
+                    break
+        self.assertEqual(wrong, [], "the table is wrong here: " + ", ".join(wrong))
+
+    def test_the_summer_and_winter_clocks_are_both_right(self):
+        from assistant.commands import everyday_cmd as clock
+        self.assertEqual(clock._fallback_offset("Europe/London", self.moment(1)), 0)
+        self.assertEqual(clock._fallback_offset("Europe/London", self.moment(7)), 60)
+        self.assertEqual(clock._fallback_offset("America/New_York", self.moment(1)), -300)
+        self.assertEqual(clock._fallback_offset("America/New_York", self.moment(7)), -240)
+        self.assertEqual(clock._fallback_offset("Australia/Sydney", self.moment(1)), 660)
+        self.assertEqual(clock._fallback_offset("Australia/Sydney", self.moment(7)), 600)
+        self.assertEqual(clock._fallback_offset("Asia/Kolkata", self.moment(7)), 330)
+
+    def test_the_answer_comes_from_the_table_when_there_is_no_database(self):
+        import sys
+        import types
+        from unittest import mock
+        from assistant.commands import everyday_cmd as clock
+
+        fake = types.ModuleType("zoneinfo")
+
+        def no_database(name):
+            raise Exception("no timezone database on this machine")
+
+        fake.ZoneInfo = no_database
+        with mock.patch.dict(sys.modules, {"zoneinfo": fake}):
+            self.assertEqual(clock._zone_offset("Europe/London", self.moment(7)), 60)
+            with tempfile.TemporaryDirectory() as tmp:
+                context = make_context(tmp)[0]
+                result = dispatch("worldtime", ["london"], context)
+        self.assertTrue(result.ok, result.text)
+        self.assertIn("It is", result.text)
+        self.assertIn("London", result.text)
+
+    def test_a_city_with_no_clock_in_the_table_says_so_instead_of_guessing(self):
+        from assistant.commands import everyday_cmd as clock
+        self.assertIn("Africa/Casablanca", clock.NO_CLOCK_WITHOUT_DATABASE)
+        self.assertIsNone(clock._fallback_offset("Africa/Casablanca", self.moment(7)))

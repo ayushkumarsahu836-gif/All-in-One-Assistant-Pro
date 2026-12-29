@@ -66,3 +66,50 @@ class NoStraySubprocessTests(unittest.TestCase):
                     offenders.append(str(path.relative_to(ROOT)) + ":" + str(number))
         self.assertEqual(offenders, [], "these start a process outside assistant/proc.py: "
                          + ", ".join(offenders))
+
+
+class ClosingStopsEverythingTests(unittest.TestCase):
+    """Closing means nothing of ours is left running, however late it started."""
+
+    def test_a_child_started_while_closing_is_stopped_too(self):
+        # A voice thread can start one last process while the window is closing.
+        # One look at the list would leave that process behind, so the shutdown
+        # reads the list again after every pass.
+        first = proc.popen([sys.executable, "-c", "import time; time.sleep(30)"])
+        started = []
+        real_wait = first.wait
+
+        def wait_and_start_one(*args, **kwargs):
+            if not started:
+                started.append(proc.popen([sys.executable, "-c", "import time; time.sleep(30)"]))
+            return real_wait(*args, **kwargs)
+
+        first.wait = wait_and_start_one
+        try:
+            proc.shutdown_children(5.0)
+        finally:
+            del first.wait
+        self.assertTrue(started, "the test did not manage to start the second child")
+        self.assertEqual(proc.live_children(), [])
+
+    def test_a_child_that_ignores_the_polite_stop_is_killed(self):
+        import os
+        import tempfile
+        import time
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ready = os.path.join(tmp, "ready")
+            child = proc.popen([
+                sys.executable, "-c",
+                "import signal, time, pathlib\n"
+                "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
+                "pathlib.Path(%r).write_text('ready')\n"
+                "time.sleep(30)\n" % ready,
+            ])
+            deadline = time.monotonic() + 10
+            while not os.path.exists(ready) and time.monotonic() < deadline:
+                time.sleep(0.05)
+            self.assertTrue(os.path.exists(ready), "the child never said it was ready")
+            proc.shutdown_children(1.0)
+            self.assertIsNotNone(child.poll())
+            self.assertEqual(proc.live_children(), [])
