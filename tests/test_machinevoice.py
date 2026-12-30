@@ -114,7 +114,9 @@ class GateTests(unittest.TestCase):
         gate._failure = ""
         gate._level = 40
         clock = Clock()
-        gate._quiet_since = clock()
+        # The watcher measures its own quiet on the real clock, so the moment it
+        # went quiet is a real moment; only the wait's deadline is faked.
+        gate._quiet_since = machinevoice.time.monotonic()
         started = clock()
         self.assertFalse(gate.wait_until_quiet(0.15, clock=clock, sleep=clock.sleep))
         self.assertGreaterEqual(clock() - started, 0.1)
@@ -124,7 +126,7 @@ class GateTests(unittest.TestCase):
         gate._started = True
         gate._level = 90
         clock = Clock()
-        gate._quiet_since = clock()
+        gate._quiet_since = machinevoice.time.monotonic()
         started = clock()
         gate.wait_until_quiet(0.2, clock=clock, sleep=clock.sleep)
         self.assertLess(clock() - started, 1.0)
