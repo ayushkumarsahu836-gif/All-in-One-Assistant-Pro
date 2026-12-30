@@ -87,26 +87,59 @@ class CorrelationTests(unittest.TestCase):
         self.assertFalse(machinevoice.looks_like_the_machine(quiet, quiet))
 
 
+class Clock:
+    """A clock the test moves itself, so a slow machine cannot change the answer.
+
+    The wait is measured in real seconds on a real machine, and a runner that is
+    busy with 1500 other tests can overshoot a tenth of a second by half a
+    second - which once failed this test on macOS while nothing was wrong with
+    the code. The wait already takes its clock and its sleep as arguments, so
+    the test hands it a clock it controls.
+    """
+
+    def __init__(self) -> None:
+        self.now = 1000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.now += max(0.0, seconds)
+
+
 class GateTests(unittest.TestCase):
     def test_the_microphone_waits_while_the_machine_talks(self):
-        watcher = FakeWatcher(level=40)
         gate = machinevoice.OutputWatcher(opener=lambda rate, block: None)
         gate._started = True
         gate._failure = ""
         gate._level = 40
-        gate._quiet_since = machinevoice.time.monotonic()
-        started = machinevoice.time.monotonic()
-        self.assertFalse(gate.wait_until_quiet(0.15))
-        self.assertGreaterEqual(machinevoice.time.monotonic() - started, 0.1)
+        clock = Clock()
+        gate._quiet_since = clock()
+        started = clock()
+        self.assertFalse(gate.wait_until_quiet(0.15, clock=clock, sleep=clock.sleep))
+        self.assertGreaterEqual(clock() - started, 0.1)
 
     def test_the_wait_always_ends_so_the_app_can_never_go_deaf(self):
         gate = machinevoice.OutputWatcher(opener=lambda rate, block: None)
         gate._started = True
         gate._level = 90
-        gate._quiet_since = machinevoice.time.monotonic()
-        started = machinevoice.time.monotonic()
-        gate.wait_until_quiet(0.2)
-        self.assertLess(machinevoice.time.monotonic() - started, 1.0)
+        clock = Clock()
+        gate._quiet_since = clock()
+        started = clock()
+        gate.wait_until_quiet(0.2, clock=clock, sleep=clock.sleep)
+        self.assertLess(clock() - started, 1.0)
+
+    def test_a_quiet_machine_is_not_waited_for(self):
+        gate = machinevoice.OutputWatcher(opener=lambda rate, block: None)
+        gate._started = True
+        gate._level = 0
+        clock = Clock()
+        # quiet_for is measured on the real clock inside the watcher, so the
+        # moment the machine went quiet is set back on that clock, not the fake one.
+        gate._quiet_since = machinevoice.time.monotonic() - 5.0
+        started = clock()
+        self.assertTrue(gate.wait_until_quiet(2.0, clock=clock, sleep=clock.sleep))
+        self.assertEqual(clock() - started, 0.0)
 
     def test_a_machine_that_cannot_measure_the_output_never_blocks(self):
         watcher = machinevoice.OutputWatcher(opener=lambda rate, block: None)
