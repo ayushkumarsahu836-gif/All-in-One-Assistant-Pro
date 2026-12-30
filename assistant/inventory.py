@@ -38,7 +38,7 @@ GROUPS: Tuple[Tuple[str, Sequence[str]], ...] = (
     )),
     ("Speaking, hearing and sound", (
         "speak", "bolo", "stop", "voices", "preview", "volume", "media", "mic",
-        "hearing", "listen",
+        "hearing", "listen", "names",
     )),
     ("The machine", (
         "battery", "disk", "ip", "network", "processes", "sleep", "lock", "restart",

@@ -270,6 +270,19 @@ def _place(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
     return Mapping("place", (), line)
 
 
+def _names(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
+    """The names the microphone is told to expect, and adding one to that list."""
+    action = (match.group(1) or "").strip().lower()
+    rest = trim_polite(match.group(2) or "")
+    if action == "forget":
+        action = "remove"
+    if action:
+        return Mapping("names", tuple([action] + rest.split()), line, explicit=True)
+    if not rest:
+        return Mapping("names", (), line, explicit=True)
+    return None
+
+
 def _close_window(match: re.Match, line: str, original: str = "") -> Optional[Mapping]:
     name = trim_polite(match.group(1) or "")
     name = re.sub(r"\s+(?:window|app|program)$", "", name).strip()
@@ -531,6 +544,10 @@ EVERYDAY_PATTERNS: Tuple[Tuple[re.Pattern, Callable[[re.Match, str], Optional[Ma
 )
 
 PATTERNS: Tuple[Tuple[re.Pattern, Callable[[re.Match, str], Optional[Mapping]]], ...] = (
+    # The list the microphone is given, asked for by its own name, so a
+    # sentence about counting words still reaches count.
+    (re.compile(r"^(?:names|vocabulary)(?: (add|remove|forget|reset|list|show))?(?:[ :]+(.+))?$"),
+     _names),
     # Commands that name themselves, first: "shut down" is not "close", and a
     # sentence that says the word must reach the command it names.
     (re.compile(r"^(?:shut ?down|shutdown|power off)(?: (?:the )?(?:computer|pc|machine|system))?(?: karo)?$"), _explicit("shutdown")),

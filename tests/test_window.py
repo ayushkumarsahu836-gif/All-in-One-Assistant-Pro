@@ -1272,9 +1272,14 @@ class CloseAndDictateTests(unittest.TestCase):
             self.assertEqual(win.command.text(), "")
             self.assertIn("did not hear", win.answers.toPlainText().lower())
 
-    def test_the_language_list_is_every_language_not_two(self):
-        self.assertGreaterEqual(len(window.HEARING_LANGUAGES), 30)
-        self.assertEqual(list(window.HEARING_LANGUAGES.values())[0], "auto")
+    def test_there_is_no_language_to_choose_in_the_settings(self):
+        # The language is no longer his to choose: each phrase is read in the
+        # language it is spoken in, so the settings offer no switch for it.
+        with tempfile.TemporaryDirectory() as tmp:
+            app, context, win = build(tmp)
+            dialog = window.SettingsDialog(win, context)
+            self.assertNotIn("stt_language", dialog.values())
+            self.assertFalse(hasattr(dialog, "hearing_language"))
 
     def test_changing_something_by_voice_needs_a_yes(self):
         self.assertTrue(window.needs_confirmation("delete all notes"))

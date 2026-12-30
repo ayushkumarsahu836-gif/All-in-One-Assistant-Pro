@@ -238,7 +238,9 @@ def cmd_closewindow(ctx, args):
     keys = uia.press("alt f4")
     if keys.lower().startswith("the keys could not"):
         return fail(keys)
-    return ok("Asked " + title + " to close.")
+    from .. import followup
+
+    return ok(followup.after_closing(title, "Asked " + title + " to close."))
 
 
 #: What each window word does. The three that need the real Windows key are

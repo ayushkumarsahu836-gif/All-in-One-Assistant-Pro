@@ -46,6 +46,8 @@ DEFAULTS: Dict[str, Any] = {
     "stt_language": "auto",
     "stt_model": "small",
     "stt_seconds": 6,
+    "stt_words": "",
+    "stt_device": "",
     "stt_api_url": "",
     "stt_api_key": "",
     "stt_api_model": "whisper-1",

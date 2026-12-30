@@ -119,6 +119,19 @@ class EarlyPhrase:
             # Going to sleep is a fixed, short phrase, and the reel he sent shows
             # it recognised the moment it is said. It needs no waiting.
             return True
+        if not names_enough(said):
+            # "open N": a word lost, not a command. Acting on it opens the wrong
+            # program, so this reading is not allowed to end the phrase.
+            return False
+        if not self._named(said):
+            # An opening command whose target is not a name the app knows waits
+            # for the phrase engine. The reading being acted on here comes from
+            # the Hindi ear, which writes the sound of an English name it has
+            # never heard in Hindi letters: "open unigram" is not a name in that
+            # reading, and acting on it opens nothing or the wrong thing. The
+            # words are not lost - the phrase still ends on the quiet, and the
+            # phrase engine's reading of the same sound is used instead.
+            return False
         check = self.reads or dictation.reads_as_a_command
         try:
             return bool(check(said))
@@ -151,6 +164,19 @@ class EarlyPhrase:
         self.text = said
         self.fired = True
         return True
+
+    def _named(self, said: str) -> bool:
+        """Whether an opening command names something the app can act on."""
+        words = said.split()
+        if not words or words[0].strip(",.!?").lower() not in OPENING_WORDS:
+            return True
+        try:
+            from . import vocabulary
+
+            target = " ".join(word.strip(",.!?") for word in words[1:]).strip()
+            return vocabulary.knows(target)
+        except Exception:
+            return True
 
     def _plain(self, said: str) -> bool:
         """Whether this reading is a whole command, and not one still growing."""
@@ -259,6 +285,34 @@ def is_wake_up(text: str) -> bool:
         latin = " ".join(hinglish.to_latin(said).lower().split()).strip(" .,!?")
         return latin in WAKE_UP
     return False
+
+
+#: The words a sentence can start with to mean "open this for me". A phrase
+#: whose target is one letter long is not a command yet, whatever shape it has.
+OPENING_WORDS = ("open", "app", "openapp", "start", "kholo", "khol", "launch", "run")
+
+
+def names_enough(text: str) -> bool:
+    """Whether an opening command has a name long enough to be a name at all.
+
+    A recogniser that loses the first half of a word leaves one letter behind:
+    "open N" for "open Unigram". That reads as a command - open, then something
+    - so the old rule acted on it and opened whatever the letter happened to
+    find. One letter is never a program, so the phrase keeps going and waits for
+    the word to arrive, or for him to say it again.
+    """
+    said = " ".join((text or "").split())
+    if not said:
+        return False
+    words = said.split()
+    opening = words[0].strip(",.!?").lower()
+    if opening not in OPENING_WORDS:
+        return True
+    rest = [word.strip(",.!?") for word in words[1:]]
+    target = "".join(rest)
+    if not target:
+        return False
+    return len(target) >= 2
 
 
 def reads_plainly(text: str) -> bool:

@@ -483,22 +483,34 @@ if AVAILABLE:
             form.addRow("Hearing:", self.hearing_engine)
             form.addRow("Hearing now:", self.hearing_note)
 
-            self.hearing_language = QComboBox()
-            self.hearing_language.setEditable(True)
-            self.hearing_language.addItems(list(HEARING_LANGUAGES))
-            chosen_language = str(self.config.get("stt_language") or "auto")
-            for label, value in HEARING_LANGUAGES.items():
-                if value == chosen_language:
-                    self.hearing_language.setCurrentText(label)
-            self.hearing_language.setAccessibleName("Language spoken to the microphone")
-            form.addRow("Spoken language:", self.hearing_language)
-
             self.hearing_model = QComboBox()
             self.hearing_model.addItems(list(HEARING_MODELS))
             self.hearing_model.setCurrentText(
                 str(self.config.get("stt_model") or "small"))
             self.hearing_model.setAccessibleName("faster-whisper model size")
             form.addRow("Hearing model:", self.hearing_model)
+
+            self.hearing_words = QLineEdit(str(self.config.get("stt_words") or ""))
+            self.hearing_words.setAccessibleName(
+                "Words the microphone should expect, separated by commas")
+            self.hearing_words.setToolTip(
+                "Names it should know before it listens: programs, screen readers, your own "
+                "projects. Separate them with commas. What it hears is put right against this "
+                "list.")
+            form.addRow("Words it should know:", self.hearing_words)
+
+            self.hearing_device = QComboBox()
+            self.hearing_device.setEditable(True)
+            self.hearing_device.addItems(hearing.device_choices())
+            chosen_device = str(self.config.get("stt_device") or "").strip()
+            if chosen_device:
+                self.hearing_device.setCurrentText(chosen_device)
+            self.hearing_device.setAccessibleName(
+                "Which microphone to listen to, or the first real microphone")
+            self.hearing_device.setToolTip(
+                "A pretend microphone - a cable, a stereo mix, a loopback - hears the "
+                "computer, not the room, so the first real one is chosen for you.")
+            form.addRow("Microphone:", self.hearing_device)
 
             self.hearing_seconds = QSpinBox()
             self.hearing_seconds.setRange(1, 30)
@@ -793,10 +805,11 @@ if AVAILABLE:
                                          else self.fallback.currentText().strip()),
                 "ai_fallback_model": self.fallback_model.text().strip(),
                 "stt_engine": HEARING_ENGINES.get(self.hearing_engine.currentText(), "auto"),
-                "stt_language": (HEARING_LANGUAGES.get(self.hearing_language.currentText().strip())
-                                 or self.hearing_language.currentText().strip().lower()
-                                 or "auto"),
                 "stt_model": self.hearing_model.currentText().strip() or "small",
+                "stt_words": self.hearing_words.text().strip(),
+                "stt_device": ("" if self.hearing_device.currentText().strip()
+                               == hearing.FIRST_REAL_MICROPHONE
+                               else self.hearing_device.currentText().strip()),
                 "stt_seconds": int(self.hearing_seconds.value()),
                 "stt_api_url": self.stt_url.text().strip(),
                 "stt_api_key": self.stt_key.text().strip(),

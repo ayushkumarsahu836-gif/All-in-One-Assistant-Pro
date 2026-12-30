@@ -19,6 +19,7 @@ MODULES = (
     "files_cmd",
     "text_cmd",
     "everyday_cmd",
+    "words_cmd",
     "menu_cmd",
     "doctor_cmd",
     "ai_cmd",

@@ -149,7 +149,13 @@ def capture(context, hear: Optional[Callable] = None, mic=None,
     holder = mic if mic is not None else getattr(context, "microphone", None)
     try:
         _close_microphone(holder)
-        result = (hear or hearing.hear)(context.config)
+        if hear is not None:
+            result = hear(context.config)
+        else:
+            # Dictation is his own sentence, not a command: the names the
+            # recogniser is given are still a help, but nothing that comes back
+            # is rewritten, because that would be the app editing his words.
+            result = hearing.hear(context.config, names=False)
     finally:
         # Closed again on the way out, whether or not anything was heard.
         _close_microphone(holder)

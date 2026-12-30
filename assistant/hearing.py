@@ -34,6 +34,7 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
 from . import listening
+from . import vocabulary
 
 #: The engine names, as they are said out loud.
 ENGINE_LOCAL = "faster-whisper, on this computer"
@@ -169,6 +170,150 @@ LOW_CONFIDENCE = 0.55
 #: 16 kHz mono is what every speech model here expects.
 SAMPLE_RATE = 16000
 
+#: How loud a phrase is lifted before it is transcribed. A quiet microphone is
+#: the most common reason a clear sentence comes back as a guess: the model is
+#: asked to read a whisper. The lift is a plain multiplication, it is capped so
+#: it can never clip, and it is only ever applied when the sound is quiet.
+TARGET_RMS = 0.06
+MAX_GAIN = 8.0
+
+#: Devices that are not a microphone in the room. A virtual cable is what he
+#: used to test the interruption, and if Windows picks one as the default input
+#: the app listens to itself or to nothing at all.
+VIRTUAL_HINTS = ("cable", "virtual", "voicemeeter", "vb-audio", "stereo mix",
+                 "loopback", "what u hear", "sound mapper", "monitor", "mix")
+
+
+def _is_virtual(name: str) -> bool:
+    """Whether a device name is one of the pretend microphones."""
+    low = (name or "").lower()
+    return any(hint in low for hint in VIRTUAL_HINTS)
+
+
+def input_device(config=None):
+    """The microphone to open: the one he named, or the first real one there is.
+
+    A virtual cable, a stereo mix or a loopback is skipped when a real
+    microphone is present, because those hear the computer rather than the
+    room. Nothing is forced: when the only input on the machine is one of them,
+    it is used, since a quiet recording is better than none.
+    """
+    try:
+        import sounddevice
+    except Exception:
+        return None
+    wanted = ""
+    if config is not None:
+        try:
+            wanted = str(config.get("stt_device") or "").strip().lower()
+        except Exception:
+            wanted = ""
+    try:
+        devices = list(sounddevice.query_devices())
+    except Exception:
+        return None
+    inputs = []
+    for index, device in enumerate(devices):
+        try:
+            if int(device.get("max_input_channels") or 0) < 1:
+                continue
+        except Exception:
+            continue
+        inputs.append((index, str(device.get("name") or "")))
+    if not inputs:
+        return None
+    if wanted:
+        for index, name in inputs:
+            if wanted == str(index) or wanted in name.lower():
+                return index
+    try:
+        default_index = int(sounddevice.default.device[0])
+    except Exception:
+        default_index = -1
+    for index, name in inputs:
+        if index == default_index and not _is_virtual(name):
+            return index
+    for index, name in inputs:
+        if not _is_virtual(name):
+            return index
+    return default_index if default_index >= 0 else inputs[0][0]
+
+
+#: What the settings offer when nothing has been chosen: the microphone the app
+#: picks for itself, which is the first real one it can find.
+FIRST_REAL_MICROPHONE = "the first real microphone"
+
+
+def device_choices() -> List[str]:
+    """Every microphone here, as names a person can choose between.
+
+    The pretend ones are kept in the list rather than hidden: a person who has
+    deliberately set one up must be able to pick it, and a list that leaves out
+    what is on the machine is a list that cannot be trusted.
+    """
+    found = [FIRST_REAL_MICROPHONE]
+    try:
+        import sounddevice
+
+        for device in sounddevice.query_devices():
+            try:
+                if int(device.get("max_input_channels") or 0) < 1:
+                    continue
+            except Exception:
+                continue
+            name = str(device.get("name") or "").strip()
+            if name and name not in found:
+                found.append(name)
+    except Exception:
+        return found
+    return found
+
+
+def resample(frames, source_rate: int, target_rate: int):
+    """The same sound at another rate, so a 48 kHz microphone still works.
+
+    Plenty of USB microphones will not open at 16 kHz, which is what every
+    speech model here wants. The device is opened at the rate it does support
+    and the sound is read across at the rate the model needs, so the phrase is
+    heard instead of failing with "invalid sample rate".
+    """
+    import numpy
+
+    array = numpy.asarray(frames).reshape(-1)
+    if source_rate == target_rate or array.size == 0:
+        return array.astype("int16")
+    count = max(1, int(round(array.size * float(target_rate) / float(source_rate))))
+    positions = numpy.linspace(0.0, float(array.size - 1), count)
+    read = numpy.interp(positions, numpy.arange(array.size), array.astype("float32"))
+    return numpy.clip(numpy.round(read), -32768, 32767).astype("int16")
+
+
+def normalise(samples, target: float = TARGET_RMS, most: float = MAX_GAIN):
+    """The phrase, lifted to a level the model can read, and how far it was lifted.
+
+    Only a quiet phrase is changed, the lift is capped, and the peak is kept
+    below full scale so nothing clips: a loud phrase comes back untouched, and
+    a silent one comes back untouched rather than amplified into noise.
+    """
+    try:
+        import numpy
+    except Exception:
+        return samples, 0.0
+    array = numpy.asarray(samples, dtype="float32")
+    if array.size == 0:
+        return array, 0.0
+    loudness = float(numpy.sqrt(float(numpy.mean(array * array))))
+    peak = float(numpy.max(numpy.abs(array))) if array.size else 0.0
+    if loudness <= 1e-5 or peak <= 1e-5:
+        return array, 0.0
+    gain = target / loudness
+    gain = min(gain, 0.9 / peak)
+    gain = min(gain, most)
+    if gain <= 1.05:
+        return array, 0.0
+    return array * gain, 20.0 * math.log10(gain)
+
+
 #: Models already loaded, by name, so the second phrase does not pay for the
 #: first one again.
 _LOADED: Dict[Tuple[str, str, str], object] = {}
@@ -218,22 +363,20 @@ class Hearing:
 
 # --------------------------------------------------------------------- settings
 
-def language_of(config) -> Optional[str]:
-    """The language code to hand the engine, or None to let it decide.
+def language_of(config=None) -> Optional[str]:
+    """The language to hand the engine: always None, so it works it out itself.
 
-    A name in the list becomes its code, a code typed by hand is passed through
-    as it is, and anything unreadable means "let the engine work it out".
+    He asked for this in his own words: listen in the language he is speaking,
+    whatever comes in, with nothing for him to set. So there is no switch to get
+    wrong and no stored answer to be stale - each phrase is handed over with no
+    language at all, and the engine decides from the sound of that phrase. A
+    Hindi sentence and an English one in the same minute are each read in their
+    own language.
+
+    The setting is kept in the file, and ignored: a copy that has "english"
+    stored from before this change would otherwise keep forcing English on a
+    Hindi sentence. ``LANGUAGES`` stays as the list of what the engine can hear.
     """
-    choice = ""
-    if config is not None:
-        try:
-            choice = str(config.get("stt_language") or "auto").strip().lower()
-        except Exception:
-            choice = "auto"
-    if choice in LANGUAGES:
-        return LANGUAGES[choice]
-    if choice and len(choice) <= 5 and choice.replace("-", "").replace("_", "").isalpha():
-        return choice
     return None
 
 
@@ -333,14 +476,41 @@ INTERRUPT_LEVEL = 14
 INTERRUPT_BLOCKS = 2
 
 
-def _microphone_blocks(rate: int, block: int):
-    """Read the microphone in small blocks, for as long as the caller asks."""
+def _microphone_blocks(rate: int, block: int, device=None):
+    """Read the microphone in small blocks, for as long as the caller asks.
+
+    The rate asked for is 16 kHz, and a device that will not open at it is
+    opened at 48 kHz and then at 44.1 kHz, with the sound read across to 16 kHz
+    as it arrives. Nothing above cares which of those happened: every block that
+    comes out of here is one tenth of a second at 16 kHz.
+    """
     import sounddevice
 
-    with sounddevice.InputStream(samplerate=rate, channels=1, dtype="int16") as stream:
-        while True:
-            frames, _overflow = stream.read(block)
-            yield frames
+    device = input_device() if device is None else device
+    rates = [rate] + [candidate for candidate in (48000, 44100) if candidate != rate]
+    for candidate in rates:
+        frames_wanted = max(1, int(round(block * float(candidate) / float(rate))))
+        try:
+            stream = sounddevice.InputStream(samplerate=candidate, channels=1,
+                                             dtype="int16", device=device)
+            stream.start()
+        except Exception:
+            continue
+        try:
+            while True:
+                frames, _overflow = stream.read(frames_wanted)
+                if candidate != rate:
+                    frames = resample(frames, candidate, rate)
+                yield frames
+        finally:
+            for closer in (getattr(stream, "stop", None), getattr(stream, "close", None)):
+                if callable(closer):
+                    try:
+                        closer()
+                    except Exception:
+                        pass
+        return
+    raise RuntimeError("no input device would open at any sample rate")
 
 
 def record_phrase(max_seconds: float = MAX_PHRASE, rate: int = SAMPLE_RATE,
@@ -642,9 +812,54 @@ def samples_from_wav(wav: bytes):
     return array
 
 
+def _stream_wins(streamed: str, written: str) -> bool:
+    """Whether the streaming model's reading is the one to use, not the other one.
+
+    Two things make it the better reading. Either the phrase engine wrote Hindi
+    as well, in which case both engines heard Hindi and the streaming model is
+    the better Hindi ear. Or the phrase engine wrote nothing usable at all, in
+    which case anything is better than nothing.
+
+    What is no longer enough is that the streaming model wrote Devanagari on its
+    own. It is a Hindi model: it writes Devanagari for an English sentence too,
+    spelling the sound of the words in Hindi letters, and its reading of "open
+    unigram" is not English and not Hindi. Taking that reading over a correct
+    English one is what turned a program name into a word nobody could open.
+    """
+    if not (streamed or "").strip():
+        return False
+    if not (written or "").strip():
+        return True
+    try:
+        from . import hinglish
+
+        if hinglish.has_devanagari(written):
+            return True
+        # The phrase engine wrote English letters. If they read as something the
+        # app can do, they are the better reading and they are kept - that is the
+        # Unigram case. If they read as nothing, the streaming reading is tried:
+        # it may be the Hindi model writing the same sentence in Hindi letters,
+        # which hinglish turns back into a command, and that is how a Hindi
+        # sentence spoken to an English setting still works.
+        from . import live
+
+        if live.reads_plainly(written):
+            return False
+        return live.reads_plainly(streamed)
+    except Exception:
+        return False
+
+
 def transcribe_local(wav: bytes, language: Optional[str] = None, size: str = "small",
-                     device: str = "cpu", compute: str = "int8") -> Hearing:
-    """Words from WAV bytes, through faster-whisper on this computer."""
+                     device: str = "cpu", compute: str = "int8",
+                     hint: Optional[str] = None) -> Hearing:
+    """Words from WAV bytes, through faster-whisper on this computer.
+
+    ``hint`` is the line of names put in front of the model before it listens:
+    the programs and screen readers he says, which no recogniser has ever seen
+    written down. It is context for one phrase only - it is never carried to
+    the next one - so a name hinted here cannot leak into a later sentence.
+    """
     if not wav:
         return Hearing(engine=ENGINE_LOCAL, error="there was no sound to transcribe")
     try:
@@ -659,8 +874,24 @@ def transcribe_local(wav: bytes, language: Optional[str] = None, size: str = "sm
     except Exception as exc:
         return Hearing(engine=ENGINE_LOCAL,
                        error="the sound could not be read: " + str(exc))
+    sound, lifted = normalise(sound)
+    options = {
+        "language": language,
+        "vad_filter": True,
+        # The quiet at the edges is trimmed and a short pause inside a sentence
+        # is kept, so a breath is not a full stop.
+        "vad_parameters": {"min_silence_duration_ms": 300, "speech_pad_ms": 150},
+        # Each phrase stands alone: the sentence before this one is not context
+        # for it. Left on, a phrase said into a quiet room is read as a
+        # continuation of whatever came before it, which is one way a name turns
+        # into a different word with no sound behind it.
+        "condition_on_previous_text": False,
+        "beam_size": 5,
+    }
+    if hint:
+        options["initial_prompt"] = hint
     try:
-        segments, info = model.transcribe(sound, language=language, vad_filter=True)
+        segments, info = model.transcribe(sound, **options)
         words = []
         sureness = []
         for segment in segments:
@@ -676,6 +907,9 @@ def transcribe_local(wav: bytes, language: Optional[str] = None, size: str = "sm
     text = " ".join(words).strip()
     confidence = sum(sureness) / len(sureness) if sureness else 0.0
     heard = Hearing(text=text, engine=ENGINE_LOCAL, confidence=round(confidence, 3))
+    if lifted >= 3.0:
+        heard.notes.append("the microphone was quiet, so the sound was lifted by "
+                           + str(int(round(lifted))) + " decibels")
     spoken = str(getattr(info, "language", "") or "")
     if spoken:
         heard.notes.append("the engine heard the language as " + spoken)
@@ -695,7 +929,8 @@ def api_ready(config) -> Tuple[bool, str]:
     return True, ""
 
 
-def transcribe_api(wav: bytes, config, language: Optional[str] = None) -> Hearing:
+def transcribe_api(wav: bytes, config, language: Optional[str] = None,
+                   hint: Optional[str] = None) -> Hearing:
     """Words from WAV bytes, through an OpenAI-compatible transcription address."""
     ready, why = api_ready(config)
     if not ready:
@@ -714,6 +949,12 @@ def transcribe_api(wav: bytes, config, language: Optional[str] = None) -> Hearin
     if language:
         parts.append(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"language\""
                       "\r\n\r\n" + language + "\r\n").encode("utf-8"))
+    if hint:
+        # The same names the local engine is given, where the address supports
+        # it: a hint is the transcription request's own field, and an address
+        # that does not know it ignores it.
+        parts.append(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"prompt\""
+                      "\r\n\r\n" + hint + "\r\n").encode("utf-8"))
     parts.append(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; "
                   "filename=\"phrase.wav\"\r\nContent-Type: audio/wav\r\n\r\n").encode("utf-8"))
     parts.append(wav)
@@ -763,7 +1004,8 @@ def hear(config, seconds: Optional[float] = None,
          interrupt: Optional[Callable[[], None]] = None,
          should_stop: Optional[Callable[[], bool]] = None,
          quick: bool = False,
-         on_level: Optional[Callable[[int], None]] = None) -> Hearing:
+         on_level: Optional[Callable[[int], None]] = None,
+         names: bool = True) -> Hearing:
     """One phrase, from the best engine this machine can offer.
 
     When this machine has the streaming recogniser, it hears the phrase as it is
@@ -778,8 +1020,29 @@ def hear(config, seconds: Optional[float] = None,
     press-to-talk leave it off and behave exactly as they did.
 
     ``on_level`` is the loudness of the room as it is heard, for the meter.
+
+    ``names`` is the list of words he says, given to the engine before it
+    listens and used to put right what comes back. Dictation keeps the hint and
+    turns the repair off: what he is typing is his own sentence, and a name put
+    right in the middle of it would be the app editing his words.
     """
     from . import hinglish, live, streaming
+
+    hint = vocabulary.prompt(config)
+    known = vocabulary.words(config) if names else []
+
+    def repaired(heard: Hearing) -> Hearing:
+        """The words with the names put right, and what was changed, kept as a note."""
+        if not names or not heard.ok:
+            return heard
+        try:
+            heard.text, fixes = vocabulary.repair(heard.text, known)
+        except Exception:
+            return heard
+        if fixes:
+            heard.notes.append("names put right: " + ", ".join(
+                was + " as " + now for was, now in fixes[:4]))
+        return heard
 
     def record(**options):
         """Record one phrase, telling the caller when the microphone is really open.
@@ -791,7 +1054,11 @@ def hear(config, seconds: Optional[float] = None,
         """
         return record_phrase(**options)
 
-    #: The reading that has stopped changing, when this is live listening.
+    #: The reading that has stopped changing. It is kept for the display and for
+    #: the log, and it is not acted on: he asked for one clean reading of the
+    #: whole phrase rather than a guess at the middle of it, and a two to three
+    #: second wait is a fair price for that. The words that are acted on are the
+    #: phrase engine's, read after he has finished speaking.
     early = live.EarlyPhrase(reads=live.reads_plainly) if quick else None
 
     def partial(text: str) -> None:
@@ -807,10 +1074,15 @@ def hear(config, seconds: Optional[float] = None,
     def capture(**options):
         """One phrase, with the streaming ear and the early end wired in."""
         global LAST_PHRASE_ENDED
-        options.setdefault("silence", PAUSE_SHORT if quick else PAUSE)
+        # Live listening now waits for the same full second of quiet that
+        # dictation does: the phrase is over when he has stopped, not when a
+        # half-heard reading looks like a command.
+        options.setdefault("silence", PAUSE)
         options.setdefault("on_level", on_level)
         options.setdefault("on_partial", partial)
-        options.setdefault("end_early", early.ready if early is not None else None)
+        # Nothing ends the phrase early any more: it ends on the quiet, and the
+        # phrase engine reads all of it.
+        options.setdefault("end_early", None)
         recorded = record(**options)
         # The microphone has closed: everything after this is the wait he hears,
         # and it is stamped here so that wait can be measured rather than argued.
@@ -818,12 +1090,12 @@ def hear(config, seconds: Optional[float] = None,
         return recorded
 
     def settled(level: int) -> Optional[Hearing]:
-        """The words, when the reading had already settled into a command."""
-        if early is None or not early.fired or not early.text:
-            return None
-        heard = Hearing(text=early.text, engine=ENGINE_STREAM)
-        heard.level = level
-        return heard
+        """Always nothing: a settled reading is shown, never acted on.
+
+        It is kept as a function so the call sites do not change shape, and it
+        is the one place to look to see that the early answer is gone.
+        """
+        return None
 
     choice = wanted_engine(config)
     length = seconds if seconds is not None else seconds_of(config)
@@ -844,18 +1116,26 @@ def hear(config, seconds: Optional[float] = None,
             if error:
                 heard = Hearing(engine=ENGINE_LOCAL, error=error, level=level)
             else:
-                heard = transcribe_local(wav, language=language, size=size)
+                heard = transcribe_local(wav, language=language, size=size, hint=hint)
                 heard.level = level
                 streamed = streamer.text() if streamer is not None else ""
-                if streamed and (hinglish.has_devanagari(streamed) or not heard.ok):
-                    # Devanagari means the Hindi model heard him, and on Hindi it
-                    # is the better of the two by a wide margin: 16% word error
-                    # against the phrase engine's 63% with the small model. A
-                    # Latin sentence is his English, and the phrase engine reads
-                    # that better, so it keeps it.
+                if streamed and _stream_wins(streamed, heard.text):
+                    # On Hindi the streaming model is the better of the two by a
+                    # wide margin: 16% word error against the phrase engine's 63%
+                    # with the small model. On English it is the worse one, and
+                    # not by a little: it is a Hindi model, so it writes the
+                    # sounds of an English name as Hindi letters - "open unigram"
+                    # comes back as something that is not a word in any language.
+                    # That reading used to be taken whenever it was written in
+                    # Devanagari, which is every time, so a correct English
+                    # reading was thrown away and the app acted on the Hindi
+                    # model's guess at it. Which one is used is decided in one
+                    # place, _stream_wins, by whether the phrase engine wrote
+                    # Hindi too.
                     heard = Hearing(text=streamed, engine=ENGINE_STREAM,
                                     fallback=not heard.ok)
                     heard.level = level
+                heard = repaired(heard)
             if heard.ok or choice == "faster-whisper":
                 return heard
             first_error = heard.error
@@ -882,8 +1162,9 @@ def hear(config, seconds: Optional[float] = None,
             if error:
                 heard = Hearing(engine=ENGINE_API, error=error, level=level)
             else:
-                heard = transcribe_api(wav, config, language=language)
+                heard = transcribe_api(wav, config, language=language, hint=hint)
                 heard.level = level
+                heard = repaired(heard)
             if heard.ok or choice == "api":
                 return heard
             if not first_error:
@@ -914,10 +1195,9 @@ def describe(config) -> str:
     if ready:
         installed = installed_models(config)
         return ("Hearing uses faster-whisper on this computer, the "
-                + model_size_of(config) + " model, language "
-                + str(config.get("stt_language") or "auto") + ", with "
+                + model_size_of(config) + " model, in the language of each phrase, with "
                 + (", ".join(installed) if installed else "no model downloaded yet")
-                + "." + stream_line)
+                + ". " + vocabulary.describe(config) + stream_line)
     api, api_why = api_ready(config)
     if api:
         return ("Hearing uses the speech-to-text API at " + str(config.get("stt_api_url"))

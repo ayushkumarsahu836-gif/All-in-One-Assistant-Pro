@@ -25,31 +25,32 @@ def make_config(tmp, **values):
 
 
 class LanguageTests(unittest.TestCase):
-    def test_the_names_become_codes(self):
+    """No language is ever handed to the engine: it works each phrase out itself."""
+
+    def test_every_phrase_is_read_in_its_own_language(self):
         with tempfile.TemporaryDirectory() as tmp:
             config = make_config(tmp, stt_language="hindi")
-            self.assertEqual(hearing.language_of(config), "hi")
+            self.assertIsNone(hearing.language_of(config))
             config.set("stt_language", "english")
-            self.assertEqual(hearing.language_of(config), "en")
-
-    def test_automatic_hands_the_choice_to_the_engine(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            config = make_config(tmp, stt_language="auto")
+            self.assertIsNone(hearing.language_of(config))
+            config.set("stt_language", "auto")
             self.assertIsNone(hearing.language_of(config))
 
-    def test_any_language_the_engine_knows_is_offered(self):
+    def test_a_code_left_in_the_file_by_an_older_copy_is_ignored(self):
+        # Otherwise a copy that once said "english" would keep forcing English
+        # on a Hindi sentence, which is the thing he asked to stop.
+        with tempfile.TemporaryDirectory() as tmp:
+            config = make_config(tmp, stt_language="kn")
+            self.assertIsNone(hearing.language_of(config))
+            config.set("stt_language", "not a language")
+            self.assertIsNone(hearing.language_of(config))
+
+    def test_the_engine_still_knows_every_language_it_can_hear(self):
         self.assertGreaterEqual(len(hearing.LANGUAGES), 30)
         for name in ("bengali", "tamil", "telugu", "urdu", "arabic", "spanish",
                      "french", "japanese", "chinese", "russian", "swahili"):
             self.assertIn(name, hearing.LANGUAGES)
             self.assertTrue(hearing.LANGUAGES[name])
-
-    def test_a_language_code_typed_by_hand_is_passed_through(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            config = make_config(tmp, stt_language="kn")
-            self.assertEqual(hearing.language_of(config), "kn")
-            config.set("stt_language", "not a language")
-            self.assertIsNone(hearing.language_of(config))
 
 
 class HearingResultTests(unittest.TestCase):
@@ -414,7 +415,14 @@ class TheMeterAndTheEarlyEndTests(unittest.TestCase):
         self.assertTrue(wav)
         self.assertLess(read["n"], 20, "the words are known, so the phrase is over")
 
-    def test_a_settled_command_is_the_phrase_without_a_second_engine(self):
+    def test_the_whole_phrase_is_read_by_the_phrase_engine(self):
+        """One clean reading of the whole phrase, not an answer from its middle.
+
+        He asked for this in his own words: the reading that arrives while he is
+        still speaking is shown, and the words that are acted on are read from
+        the finished phrase. A streaming reading that looks like a command is
+        not acted on any more.
+        """
         from unittest import mock
 
         from assistant import streaming
@@ -449,17 +457,26 @@ class TheMeterAndTheEarlyEndTests(unittest.TestCase):
             def reset(self):
                 pass
 
-        called = []
+        asked = []
+
+        def phrase_engine(*args, **options):
+            asked.append(options)
+            return hearing.Hearing(text="open notepad", engine=hearing.ENGINE_LOCAL,
+                                   confidence=0.9)
+
         with mock.patch.object(hearing, "local_ready", return_value=(True, "")), \
                 mock.patch.object(streaming, "open_streamer", return_value=Settling()), \
-                mock.patch.object(hearing, "transcribe_local",
-                                  side_effect=lambda *a, **k: called.append(True)), \
+                mock.patch.object(hearing, "transcribe_local", side_effect=phrase_engine), \
                 mock.patch.object(hearing, "_microphone_blocks",
                                   side_effect=lambda rate, block: slow_blocks()):
             heard = hearing.hear(None, quick=True)
         self.assertTrue(heard.ok, heard.error)
-        self.assertEqual(heard.text, "open notepad")
-        self.assertEqual(called, [], "nothing is asked of the slow engine")
+        self.assertEqual(heard.engine, hearing.ENGINE_LOCAL,
+                         "the finished phrase is read, not the streaming guess")
+        # The name comes back spelled the way the program spells it.
+        self.assertEqual(heard.text, "open Notepad")
+        self.assertEqual(len(asked), 1, "the phrase engine read the whole phrase once")
+        self.assertTrue(asked[0].get("hint"), "the names are given to the engine")
 
 
 class TheModelHeChoseTests(unittest.TestCase):

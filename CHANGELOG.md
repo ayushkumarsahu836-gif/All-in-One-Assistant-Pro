@@ -1,5 +1,89 @@
 # Changelog
 
+## 7.9.0 - 2026-12-30
+
+### What you gain
+
+- It hears the names you say. You said "Unigram" and it heard "N", then opened
+  whatever that letter found. Three things were wrong, and all three are fixed.
+  - **The names are given to the recogniser before it listens.** Unigram,
+    Telegram, NVDA, JAWS, Notepad, Chrome, File Explorer and the rest, plus the
+    folders you open and any name you add yourself, are put in front of it as the
+    context for the sentence it is about to read. A word it has been shown is a
+    word it is far more likely to write down.
+  - **What it hears is put right against the same list.** "uni gram" becomes
+    Unigram, "note pad" becomes Notepad, "nvdia" becomes NVDA, "file exploer"
+    becomes File Explorer, and each name comes back spelled the way the program
+    spells it. Only one name can fit, or nothing is changed: "open code" stays as
+    it is, because "code" is one letter from "node" and from "codes" and a
+    spelling cannot settle which you said.
+  - **The Hindi ear no longer overrules a correct English reading.** This is what
+    actually happened to "Unigram". The streaming model is a Hindi model: it
+    writes an English sentence in Hindi letters, and its reading of "open
+    unigram" is "ओपन यूनिक गोय", which is not a word in any language. That
+    reading used to be taken whenever it was written in Devanagari - which is
+    always - so the correct English reading was thrown away and the app acted on
+    the Hindi model's guess at it. Now the streaming reading is used when the
+    phrase engine wrote Hindi too, when it wrote nothing at all, or when what it
+    wrote reads as no command while the Hindi ear's reading does - and not
+    otherwise. Hindi commands keep their route: with an English setting the
+    phrase engine writes नोटपैड खोलो as "notapaid kholo", which reads as a
+    command, and the name is put right to Notepad afterwards.
+- A program name cut down to one letter is not acted on. "Open N" is a word
+  lost, not a command: live listening keeps the phrase open instead of opening
+  whatever that letter found, and if it does reach the program command it says
+  the name was too short rather than searching for it.
+- An opening command heard early in live listening only acts when its target is
+  a name the app knows or a path. A reading that is not a name - the Hindi ear's
+  spelling of a word it has never heard - waits for the phrase engine's reading
+  of the same sound instead of opening nothing.
+- The microphone is chosen and read properly.
+  - A virtual cable, a stereo mix or a loopback is skipped when a real
+    microphone is there. One of those hears the computer rather than the room,
+    and if Windows has one as its default input, the app was listening to it.
+  - A microphone that will not open at 16 kHz - which plenty of USB ones will
+    not - is opened at 48 kHz and then at 44.1 kHz, and the sound is read across
+    to 16 kHz as it arrives. Before this, those microphones failed with
+    "invalid sample rate" and nothing was heard at all.
+  - A quiet phrase is lifted before it is read: to a level the model can work
+    with, capped at +18 decibels, and never past full scale, so a quiet
+    microphone stops coming back as a guess. A loud phrase is not touched.
+  - Each phrase is read on its own. The sentence before it is no longer context
+    for it, which is one way a word turns into a different word with no sound
+    behind it.
+- `names` is a new command: it lists the words the microphone expects, adds one
+  ("names add Kumbhakar"), removes one, or puts the list back. The same list is
+  in the settings as "Words it should know", and "Microphone" there chooses which
+  device to listen to. Both are ordinary labelled controls, reachable by Tab,
+  with a spoken name and a tooltip that a screen reader reads.
+
+### How this was checked, and what it does not prove
+
+- **Measured.** Twelve spoken phrases were synthesised, each naming a program,
+  and read back through the same engine and settings the app uses, on a
+  computer with no microphone:
+  - every one of the twelve names came back correct with and without the hint,
+    so on clean speech the hint is not what makes it work - the speech was too
+    easy to show a difference. What the hint changes on clean speech is the
+    spelling: JAWS instead of Jaws, WhatsApp instead of whatsapp, File Explorer
+    instead of file explorer.
+  - the cost of the hint is 0.2 of a second per phrase on that machine (3.97 to
+    4.17 seconds a phrase with the small model, int8, one CPU).
+- **Measured, and this is the defect itself.** The streaming Hindi model was run
+  over the same audio. It heard "open unigram" as "ओपन यूनिक गोय" and "open
+  nvda" as "वो पेन एन पी". The old rule took those readings over the phrase
+  engine's correct ones. That is the "N" he reported, and it is why the app
+  opened the wrong thing.
+- **Measured, and it is the reason the guard exists.** With heavy noise under a
+  quiet voice, every setting failed, and the hint made the failures look like
+  names: "open nvda" came back as "Open Notepad". A plausible wrong name is
+  worse than no name, which is why the confidence gate that reads a doubtful
+  phrase back is unchanged, and why a one-letter target is refused outright.
+- **Not proved:** how much this helps in his room, with his microphone and his
+  accent. That is the one thing only his machine can show. The repair and the
+  device rules are proved by tests, the model's behaviour is proved on
+  synthesised speech, and the difference it makes to him is his to hear.
+
 ## 7.8.1 - 2026-12-29
 
 ### What you gain

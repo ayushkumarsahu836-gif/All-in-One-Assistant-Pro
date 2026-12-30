@@ -405,6 +405,11 @@ Generated from the code with `python tools/make_command_list.py`.
   Says whether spoken commands can work here, and how to start them.
   Also: `voiceinput`
 
+- `names [add <name> | remove <name> | reset]`
+  Lists the names the microphone is told to expect, or adds one to that list.
+  Also: `vocabulary`
+  Example: names add Unigram
+
 - `numbers [hide]`
   Numbers everything on screen, so anything can be chosen by saying its number.
   Also: `shownumbers`, `shownumbershere`
@@ -470,4 +475,4 @@ Generated from the code with `python tools/make_command_list.py`.
   Says the weather now, for your place or one you name.
   Also: `mausam`, `temperature`
 
-Total: 111 commands.
+Total: 112 commands.

@@ -163,7 +163,7 @@ def hears_in_turn(phrases):
 
     said = iter(phrases)
 
-    def answer(_config, seconds=None):
+    def answer(_config, seconds=None, **options):
         try:
             words = next(said)
         except StopIteration:
@@ -180,7 +180,7 @@ def hears_doubtfully(phrases):
 
     said = iter(phrases)
 
-    def answer(_config, seconds=None):
+    def answer(_config, seconds=None, **options):
         try:
             words = next(said)
         except StopIteration:

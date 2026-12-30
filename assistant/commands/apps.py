@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import os
 
-from .. import winutil
+from .. import followup, winutil
 from ..registry import registry
 from ..result import fail, ok
 
@@ -64,6 +64,12 @@ def open_app(name: str):
     key = PROGRAM_ALIASES.get(key, key)
     if not key:
         return False, "Which program?"
+    if len(key.replace(" ", "")) < 2:
+        # One letter is a word the recogniser lost, not a program. Searching for
+        # it is how the wrong thing opened, so it is refused in words he can act
+        # on instead.
+        return False, ("I heard only \"" + name.strip() + "\", which is too short to be a "
+                       "program name. Say the whole name again, or type it.")
     if not winutil.is_windows():
         return False, "Opening programs by name needs Windows. This machine is " + os.name + "."
     known = KNOWN_APPS.get(key)
@@ -124,8 +130,9 @@ def open_app(name: str):
 def cmd_app(ctx, args):
     if not args:
         return fail("Which program? Type apps to see the list, or app notepad.")
-    worked, message = open_app(" ".join(args))
-    return ok(message) if worked else fail(message)
+    asked = " ".join(args)
+    worked, message = open_app(asked)
+    return ok(followup.after_opening(asked, message)) if worked else fail(message)
 
 
 @registry.command(
@@ -186,7 +193,10 @@ def cmd_open(ctx, args):
     program = _program_in(asked)
     if program:
         worked, message = open_app(program)
-        return ok(message) if worked else fail(message)
+        # The program's own question, not a general one: "open excel" is
+        # answered about Excel's work, and the browser's question stays the
+        # browser's.
+        return ok(followup.after_opening(program, message)) if worked else fail(message)
     worked, message = winutil.open_target(asked)
     return ok(message) if worked else fail(message)
 
@@ -197,7 +207,8 @@ def _register_app_shortcuts() -> None:
 
         def handler(ctx, args, _name=name):
             worked, message = open_app(_name)
-            return ok(message) if worked else fail(message)
+            return (ok(followup.after_opening(_name, message)) if worked
+                    else fail(message))
 
         registry.command(
             name,

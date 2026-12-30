@@ -81,6 +81,24 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
+- 7.9.0: it hears the names you say. The programs and screen readers you open by
+  name are given to the recogniser before it listens, so a name it has never seen
+  written down is a name it expects. What comes back is put right against the
+  same list: "uni gram" is Unigram, "nvdia" is NVDA, "file exploer" is File
+  Explorer. The Hindi ear is no longer allowed to overrule a correct English
+  reading just because it wrote in Hindi letters - that is what turned "open
+  Unigram" into "open" and a letter. A phrase whose program name was cut to one
+  letter is not acted on at all, and the app says so instead of opening whatever
+  that letter found. The microphone is chosen properly too: a virtual cable or a
+  stereo mix is skipped when a real microphone is there, a microphone that will
+  not open at 16 kHz is opened at 48 kHz and read across, and a quiet phrase is
+  lifted before it is read. A new `names` command adds your own words by voice.
+  It also listens in the language you are speaking with nothing to set - the
+  language switch is gone, and each phrase is read in the language it was spoken
+  in - takes one clean reading of the whole sentence instead of acting on the
+  middle of it, and asks what you want to do in the program it just opened, in
+  that program's own words, with closing said in the same terms.
+
 - 7.8.1: it acts sooner after you stop speaking. The streaming ear is read from
   its files once instead of for every phrase, both ears are read in when live
   listening starts so your first sentence is not the slow one, and a reading
@@ -1626,6 +1644,11 @@ always printed.
   Says whether spoken commands can work here, and how to start them.
   Also: `voiceinput`
 
+- `names [add <name> | remove <name> | reset]`
+  Lists the names the microphone is told to expect, or adds one to that list.
+  Also: `vocabulary`
+  Example: names add Unigram
+
 - `numbers [hide]`
   Numbers everything on screen, so anything can be chosen by saying its number.
   Also: `shownumbers`, `shownumbershere`
@@ -1691,7 +1714,7 @@ always printed.
   Says the weather now, for your place or one you name.
   Also: `mausam`, `temperature`
 
-Total: 111 commands.
+Total: 112 commands.
 
 That list is every command, flat. For the same thing grouped the way a person
 thinks about it, with the build each command arrived in, say `everything`: it
