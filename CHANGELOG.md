@@ -71,9 +71,12 @@
   in the settings as "Words it should know", and "Microphone" there chooses which
   device to listen to. Both are ordinary labelled controls, reachable by Tab,
   with a spoken name and a tooltip that a screen reader reads.
-- The release carries all three systems. The Linux job now attaches its program
-  and its .deb package to the same tag as the Windows setup and the macOS
-  program, so one release page has a file for every machine the app builds for.
+- The release carries all three systems. The Linux program for both
+  architectures and both .deb packages sit on the same tag as the Windows setup
+  and the three macOS builds, so one release page has a file for every machine
+  the app builds for. The Linux files were attached from that build's own
+  output; the workflow step that does it by itself is written and waiting for a
+  token allowed to change workflow files, which the one used here is not.
   Nothing in this version is Windows-only: the microphone is chosen and read with
   the same code everywhere, the quiet-phrase lift and the resampling are plain
   arithmetic, the names list and the program questions are text, and every
