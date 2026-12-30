@@ -161,6 +161,17 @@ class WhichEarWinsTests(unittest.TestCase):
         self.assertTrue(hearing._stream_wins("ओपन यूनिक", ""))
         self.assertFalse(hearing._stream_wins("", "open unigram"))
 
+    def test_no_other_language_is_read_as_invented_hindi(self):
+        # The streaming model is Hindi only. A sentence in German, Tamil or
+        # Spanish keeps the phrase engine's reading, whatever the Hindi model
+        # thought it heard.
+        for written, spoken in (("Öffne Notizblock", "de"), ("குறிப்பேடு", "ta"),
+                                ("abre el navegador", "es"), ("открой блокнот", "ru")):
+            self.assertFalse(hearing._stream_wins("ओपन यूनिक", written, spoken), spoken)
+
+    def test_hindi_is_decided_by_the_language_the_engine_heard(self):
+        self.assertTrue(hearing._stream_wins("नोटपैड खोलो", "notapaid kholo", "hi"))
+
     def test_hindi_still_works_when_the_phrase_engine_wrote_english_letters(self):
         # An English setting makes the phrase engine write Hindi speech in
         # English letters: "notapaid kholo" is what it makes of नोटपैड खोलो. That

@@ -11,7 +11,7 @@ same list as `docs/EVERYTHING.md`.
 """
 from __future__ import annotations
 
-from typing import Dict, List, Sequence, Tuple
+from typing import List, Sequence, Tuple
 
 from . import __version__
 from .builds import BUILDS

@@ -81,7 +81,7 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
-- 7.9.0: it hears the names you say. The programs and screen readers you open by
+- **7.9.0**: it hears the names you say. The programs and screen readers you open by
   name are given to the recogniser before it listens, so a name it has never seen
   written down is a name it expects. What comes back is put right against the
   same list: "uni gram" is Unigram, "nvdia" is NVDA, "file exploer" is File
@@ -95,9 +95,12 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
   lifted before it is read. A new `names` command adds your own words by voice.
   It also listens in the language you are speaking with nothing to set - the
   language switch is gone, and each phrase is read in the language it was spoken
-  in - takes one clean reading of the whole sentence instead of acting on the
-  middle of it, and asks what you want to do in the program it just opened, in
-  that program's own words, with closing said in the same terms.
+  in - every language it can hear, with the Hindi-only ear never overruling a
+  correct reading in another language - takes one clean reading of the whole
+  sentence instead of acting on the middle of it, and asks what you want to do
+  in the program it just opened, in that program's own words, with closing said
+  in the same terms. The release now carries Linux and macOS builds alongside
+  the Windows setup, all three attached to the same tag.
 
 - 7.8.1: it acts sooner after you stop speaking. The streaming ear is read from
   its files once instead of for every phrase, both ears are read in when live

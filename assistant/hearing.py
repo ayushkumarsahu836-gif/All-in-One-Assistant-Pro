@@ -333,6 +333,10 @@ class Hearing:
     detail: str = ""
     notes: list = field(default_factory=list)
     fallback: bool = False
+    #: The language the engine heard, as its own code ("hi", "de", "ta"). Empty
+    #: when it did not say. It is what decides whether the Hindi streaming model
+    #: may be preferred over this reading.
+    language: str = ""
 
     @property
     def ok(self) -> bool:
@@ -812,7 +816,7 @@ def samples_from_wav(wav: bytes):
     return array
 
 
-def _stream_wins(streamed: str, written: str) -> bool:
+def _stream_wins(streamed: str, written: str, spoken: str = "") -> bool:
     """Whether the streaming model's reading is the one to use, not the other one.
 
     Two things make it the better reading. Either the phrase engine wrote Hindi
@@ -830,22 +834,18 @@ def _stream_wins(streamed: str, written: str) -> bool:
         return False
     if not (written or "").strip():
         return True
+    # The streaming model is a Hindi model. It is only allowed to overrule the
+    # phrase engine when the phrase engine heard Hindi as well, or when the
+    # phrase engine wrote Hindi letters. Every other language - German, Tamil,
+    # Spanish, anything - keeps the phrase engine's reading, which is the one
+    # that can actually write that language. This is the rule that stops a
+    # sentence in another language being read as invented Hindi.
+    if (spoken or "").strip().lower() == "hi":
+        return True
     try:
         from . import hinglish
 
-        if hinglish.has_devanagari(written):
-            return True
-        # The phrase engine wrote English letters. If they read as something the
-        # app can do, they are the better reading and they are kept - that is the
-        # Unigram case. If they read as nothing, the streaming reading is tried:
-        # it may be the Hindi model writing the same sentence in Hindi letters,
-        # which hinglish turns back into a command, and that is how a Hindi
-        # sentence spoken to an English setting still works.
-        from . import live
-
-        if live.reads_plainly(written):
-            return False
-        return live.reads_plainly(streamed)
+        return bool(hinglish.has_devanagari(written))
     except Exception:
         return False
 
@@ -912,6 +912,7 @@ def transcribe_local(wav: bytes, language: Optional[str] = None, size: str = "sm
                            + str(int(round(lifted))) + " decibels")
     spoken = str(getattr(info, "language", "") or "")
     if spoken:
+        heard.language = spoken
         heard.notes.append("the engine heard the language as " + spoken)
     return heard
 
@@ -1119,7 +1120,7 @@ def hear(config, seconds: Optional[float] = None,
                 heard = transcribe_local(wav, language=language, size=size, hint=hint)
                 heard.level = level
                 streamed = streamer.text() if streamer is not None else ""
-                if streamed and _stream_wins(streamed, heard.text):
+                if streamed and _stream_wins(streamed, heard.text, heard.language):
                     # On Hindi the streaming model is the better of the two by a
                     # wide margin: 16% word error against the phrase engine's 63%
                     # with the small model. On English it is the worse one, and

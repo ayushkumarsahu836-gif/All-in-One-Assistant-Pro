@@ -15,7 +15,7 @@ better silence than a question about the wrong program.
 """
 from __future__ import annotations
 
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Tuple
 
 #: program key -> (the question, what can be done in it)
 #: The key is the name the app knows the program by, in commands.apps.KNOWN_APPS.

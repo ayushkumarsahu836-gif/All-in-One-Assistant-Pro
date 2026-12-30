@@ -22,7 +22,7 @@ line handed to the engine, and the tidy-up of what comes back.
 from __future__ import annotations
 
 import re
-from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 #: The names this program is built around: the programs he opens, the screen
 #: readers he uses, and the places his own work lives. They are written the way

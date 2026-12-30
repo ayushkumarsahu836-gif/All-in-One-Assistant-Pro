@@ -12,7 +12,6 @@ from pathlib import Path
 from typing import List
 
 from .. import __version__, updates
-from ..commands.core import CONTACT_EMAIL
 from ..commands.doctor_cmd import checks
 from ..registry import registry
 from ..result import fail, ok

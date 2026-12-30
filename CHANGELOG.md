@@ -17,30 +17,45 @@
     spells it. Only one name can fit, or nothing is changed: "open code" stays as
     it is, because "code" is one letter from "node" and from "codes" and a
     spelling cannot settle which you said.
-  - **The Hindi ear no longer overrules a correct English reading.** This is what
+  - **The Hindi ear no longer overrules a correct reading.** This is what
     actually happened to "Unigram". The streaming model is a Hindi model: it
     writes an English sentence in Hindi letters, and its reading of "open
     unigram" is "ओपन यूनिक गोय", which is not a word in any language. That
     reading used to be taken whenever it was written in Devanagari - which is
-    always - so the correct English reading was thrown away and the app acted on
-    the Hindi model's guess at it. Now the streaming reading is used when the
-    phrase engine wrote Hindi too, when it wrote nothing at all, or when what it
-    wrote reads as no command while the Hindi ear's reading does - and not
-    otherwise. Hindi commands keep their route: with an English setting the
-    phrase engine writes नोटपैड खोलो as "notapaid kholo", which reads as a
-    command, and the name is put right to Notepad afterwards.
+    always - so the correct reading was thrown away and the app acted on the
+    Hindi model's guess at it. Now it is used only when the phrase engine heard
+    Hindi too, or wrote Hindi letters itself, or heard nothing at all.
+- It listens in the language you are speaking, with nothing to set, in every
+  language it can hear. The language switch is gone from the settings, and no
+  language is handed to the engine any more: each phrase goes over as it was
+  recorded, and the language is worked out from that phrase alone. A Hindi
+  sentence and an English one in the same minute are each read in their own
+  language, and so is a sentence in German, Tamil, Spanish or Russian; a value
+  left in an older copy of the settings cannot force one on you. A language the
+  streaming model cannot handle is read by the phrase engine, which is the ear
+  that can write that language at all - never guessed at by a Hindi model.
+- Live listening takes one clean reading of the whole sentence instead of
+  answering the middle of it. The reading that arrives while you are still
+  speaking is still shown, and it is no longer acted on: the phrase ends when you
+  have stopped and a full second of quiet has passed, and the finished phrase is
+  read. That gives back about half a second and buys a correct sentence.
 - A program name cut down to one letter is not acted on. "Open N" is a word
   lost, not a command: live listening keeps the phrase open instead of opening
   whatever that letter found, and if it does reach the program command it says
   the name was too short rather than searching for it.
-- An opening command heard early in live listening only acts when its target is
-  a name the app knows or a path. A reading that is not a name - the Hindi ear's
-  spelling of a word it has never heard - waits for the phrase engine's reading
-  of the same sound instead of opening nothing.
-- The microphone is chosen and read properly.
+- It asks what you want to do in the program it just opened, in that program's
+  own words. Open Excel and it asks what you want to do in Excel, with a few
+  things that are done in Excel; Word asks about documents, File Explorer about
+  files and folders, the calculator offers to do the sum itself. The browser is
+  asked the browser's question - an address, a search, or a saved page - and no
+  other program is ever asked it.
+- Closing a program is said in the same terms: closing Excel says what happens to
+  unsaved work, closing the browser says the tabs go with it, and a program it
+  does not know is closed with no invented remark.
+- The microphone is chosen and read properly, on every system.
   - A virtual cable, a stereo mix or a loopback is skipped when a real
     microphone is there. One of those hears the computer rather than the room,
-    and if Windows has one as its default input, the app was listening to it.
+    and if the system has one as its default input, the app was listening to it.
   - A microphone that will not open at 16 kHz - which plenty of USB ones will
     not - is opened at 48 kHz and then at 44.1 kHz, and the sound is read across
     to 16 kHz as it arrives. Before this, those microphones failed with
@@ -56,33 +71,45 @@
   in the settings as "Words it should know", and "Microphone" there chooses which
   device to listen to. Both are ordinary labelled controls, reachable by Tab,
   with a spoken name and a tooltip that a screen reader reads.
+- The release carries all three systems. The Linux job now attaches its program
+  and its .deb package to the same tag as the Windows setup and the macOS
+  program, so one release page has a file for every machine the app builds for.
+  Nothing in this version is Windows-only: the microphone is chosen and read with
+  the same code everywhere, the quiet-phrase lift and the resampling are plain
+  arithmetic, the names list and the program questions are text, and every
+  Windows-only command already says so in words on another system.
 
 ### How this was checked, and what it does not prove
 
 - **Measured.** Twelve spoken phrases were synthesised, each naming a program,
-  and read back through the same engine and settings the app uses, on a
-  computer with no microphone:
-  - every one of the twelve names came back correct with and without the hint,
-    so on clean speech the hint is not what makes it work - the speech was too
-    easy to show a difference. What the hint changes on clean speech is the
-    spelling: JAWS instead of Jaws, WhatsApp instead of whatsapp, File Explorer
-    instead of file explorer.
-  - the cost of the hint is 0.2 of a second per phrase on that machine (3.97 to
-    4.17 seconds a phrase with the small model, int8, one CPU).
+  and read back through the same engine and settings the app uses, on a computer
+  with no microphone: every one of the twelve names came back correct with and
+  without the name list, so on clean speech the list is not what makes it work.
+  What it changes there is the spelling: JAWS instead of Jaws, WhatsApp instead
+  of whatsapp. Its cost is 0.2 of a second a phrase (3.97 to 4.17 seconds).
 - **Measured, and this is the defect itself.** The streaming Hindi model was run
   over the same audio. It heard "open unigram" as "ओपन यूनिक गोय" and "open
   nvda" as "वो पेन एन पी". The old rule took those readings over the phrase
-  engine's correct ones. That is the "N" he reported, and it is why the app
-  opened the wrong thing.
-- **Measured, and it is the reason the guard exists.** With heavy noise under a
-  quiet voice, every setting failed, and the hint made the failures look like
+  engine's correct ones. That is the "N" he reported.
+- **Measured, and it is why the guard exists.** With heavy noise under a quiet
+  voice every setting failed, and the name list made the failures look like
   names: "open nvda" came back as "Open Notepad". A plausible wrong name is
-  worse than no name, which is why the confidence gate that reads a doubtful
-  phrase back is unchanged, and why a one-letter target is refused outright.
+  worse than none, which is why the confidence gate that reads a doubtful phrase
+  back is unchanged, and why a one-letter target is refused outright.
 - **Not proved:** how much this helps in his room, with his microphone and his
-  accent. That is the one thing only his machine can show. The repair and the
-  device rules are proved by tests, the model's behaviour is proved on
-  synthesised speech, and the difference it makes to him is his to hear.
+  accent. That is the one thing only his machine can show.
+
+### What is not in this version, and why
+
+- Driving a program from inside it - filling a sheet, moving between slides,
+  using a program's own menus - is not here. Opening, asking what he wants to do,
+  and closing are done properly; the rest needs each program's own accessibility
+  tree and a command for each thing, and a half-working version is worse for him
+  than none, because he cannot see that it went wrong. Every command is one
+  function with one decorator, so the next version adds them without touching
+  anything else.
+- The macOS build is Apple silicon only: GitHub has retired its Intel macOS
+  runners, so there is no x64 Mac build to attach. The README says so.
 
 ## 7.8.1 - 2026-12-29
 

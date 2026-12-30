@@ -12,7 +12,7 @@ import subprocess
 import sys
 import tempfile
 import webbrowser
-from typing import List, Optional, Sequence, Tuple
+from typing import Optional, Sequence, Tuple
 
 from . import proc
 
