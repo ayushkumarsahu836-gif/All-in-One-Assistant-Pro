@@ -81,6 +81,16 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
+- **7.11.0**: a model sits behind the correction, for what the rules cannot
+  settle - a word that could be two things, or "open" followed by a name the app
+  does not know. It is asked one closed question with the list of names the app
+  already has, and may answer only with one of those or "none", so it cannot
+  invent a command. It uses the model already set up for `ask` and `chat`
+  (Ollama on this computer, or the provider whose key you entered), so there is
+  nothing new to configure, and a machine with no model, no key or no network
+  behaves exactly as before. When it answers, you hear what it took the word to
+  be before the answer.
+
 - **7.10.0**: it puts the words right before it acts on them. Every phrase is
   compared with what the app knows - its commands, the programs it can open, the
   folders, the screen readers, the names you added - and a word one letter out,

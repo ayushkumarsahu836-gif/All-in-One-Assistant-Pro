@@ -30,6 +30,7 @@ command from the one he meant.
 """
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -82,6 +83,24 @@ class Correction:
                 + str(len(self.changes) - 1) + " more word"
                 + ("" if len(self.changes) == 2 else "s") + " with it.")
 
+    def spoken_announcement(self) -> str:
+        """The line to say out loud: the same one is not said twice in a row.
+
+        When he says the same thing again the words are already right in his head,
+        and repeating the line would only be noise on top of the answer.
+        """
+        global _LAST_SAID
+        words = self.announcement()
+        if not words:
+            return ""
+        heard, taken = self.changes[0]
+        now = time.monotonic()
+        repeat = (_LAST_SAID[0].lower() == heard.lower()
+                  and _LAST_SAID[1].lower() == taken.lower()
+                  and now - _LAST_SAID[2] < REPEAT_SECONDS)
+        _LAST_SAID = (heard, taken, now)
+        return "" if repeat else words
+
 
 #: Read once per number of commands. A phrase is not the place to walk the whole
 #: registry, and the registry only changes when a command is added.
@@ -132,8 +151,123 @@ def _starts_a_name(word: str, names: Sequence[str]) -> bool:
     return any(name.lower().startswith(low + " ") for name in names)
 
 
+#: How long the model may take before the phrase is treated as doubtful. Short
+#: on purpose: a phrase is already a few seconds, and a correction that makes
+#: every command slower is worse than the mis-hearing it fixes.
+MODEL_TIMEOUT = 1.5
+
+#: After the model fails once - no network, no key, a provider that is down - it
+#: is left alone for this long, so the offline machine costs one slow phrase and
+#: then behaves exactly as it did before the model existed.
+MODEL_REST = 600.0
+_MODEL_OFF_UNTIL = 0.0
+
+#: The last correction announced, and when, so the same line is not said again
+#: and again when he repeats himself.
+_LAST_SAID: Tuple[str, str, float] = ("", "", 0.0)
+REPEAT_SECONDS = 20.0
+
+
+def model_available(config) -> bool:
+    """Whether a model is set up at all. Nothing is attempted when it is not."""
+    if config is None:
+        return False
+    try:
+        from . import ai
+
+        if not str(config.get("ai_model") or "").strip():
+            return False
+        provider = ai.provider_of(config)
+        if provider == "ollama":
+            return True
+        return bool(str(config.get("ai_key") or "").strip())
+    except Exception:
+        return False
+
+
+#: Set once a call has actually worked. Until then the machine may be offline,
+#: and a quick look at the route costs far less than waiting for a request to
+#: time out. After one good answer the model is trusted and asked directly.
+_MODEL_TRUSTED = False
+PROBE_SECONDS = 0.25
+
+
+def _route_is_open(config) -> bool:
+    """Whether there is any point sending a request at all. Costs a quarter second.
+
+    Only asked while the model has never answered. A machine with no network
+    fails this immediately instead of paying the full timeout on a phrase.
+    """
+    try:
+        import socket
+        from urllib.parse import urlsplit
+
+        from . import ai
+
+        parts = urlsplit(ai.base_url_of(config) or "")
+        if not parts.hostname:
+            return False
+        port = parts.port or (443 if parts.scheme == "https" else 80)
+        with socket.create_connection((parts.hostname, port), timeout=PROBE_SECONDS):
+            return True
+    except Exception:
+        return False
+
+
+def _model_is_resting(now: Optional[float] = None) -> bool:
+    moment = time.monotonic() if now is None else now
+    return moment < _MODEL_OFF_UNTIL
+
+
+def _rest_the_model(seconds: float = MODEL_REST) -> None:
+    global _MODEL_OFF_UNTIL
+    _MODEL_OFF_UNTIL = time.monotonic() + max(0.0, seconds)
+
+
+def ask_the_model(text: str, options: Sequence[str], config) -> str:
+    """Which of these did he mean? One word back, or nothing.
+
+    The question is closed on purpose: the model is never asked to write the
+    command, only to choose one of the words the app already knows. An answer
+    outside that list is thrown away, so a model cannot invent a command.
+    """
+    if not options or not model_available(config):
+        return ""
+    global _MODEL_TRUSTED
+    if _model_is_resting():
+        return ""
+    if not _MODEL_TRUSTED and not _route_is_open(config):
+        # Offline, or the provider cannot be reached at all: leave the model
+        # alone for a while rather than make every phrase wait for a timeout.
+        _rest_the_model()
+        return ""
+    try:
+        from . import ai
+
+        listing = "\n".join("- " + option for option in options)
+        question = ("The speaker said: " + text + "\n"
+                    "Which of these did they mean? Answer with exactly one line, one of "
+                    "the words below, or the single word none.\n" + listing)
+        answer = ai.ask(question, config, timeout=MODEL_TIMEOUT)
+        _MODEL_TRUSTED = True
+    except Exception:
+        # No network, no key, a provider that is down, or too slow: the model is
+        # left alone for a while and the app carries on with the rules. Nothing
+        # is said about it, because a network problem is not a hearing problem.
+        _rest_the_model()
+        return ""
+    chosen = " ".join((answer or "").strip().strip('".').split()).lower()
+    if not chosen or chosen in ("none", "no", "nothing"):
+        return ""
+    for option in options:
+        if option.lower() == chosen:
+            return option
+    return ""
+
+
 def correct(text: str, config=None, names: Optional[Sequence[str]] = None,
-            commands: Optional[Sequence[str]] = None) -> Correction:
+            commands: Optional[Sequence[str]] = None,
+            use_model: bool = False) -> Correction:
     """The words as heard, with the words the app knows put right.
 
     Names first, because a program name is the thing most often written wrong
@@ -203,5 +337,80 @@ def correct(text: str, config=None, names: Optional[Sequence[str]] = None,
         if len(found) > 1 and not any(bare == heard for heard, _ in result.uncertain):
             result.uncertain.append((bare, found))
 
+    # The model, and only for what the rules could not settle: a word that could
+    # be two known things, or a command whose target the app does not know at
+    # all - the case a Hindi or heavily mangled name lands in. It is never asked
+    # to write the command, only to choose one of the words the app already has,
+    # and an answer outside that list is thrown away.
+    if use_model and not result.uncertain:
+        target = unknown_target(result.text, known_names, known_commands)
+        if target:
+            chosen = ask_the_model(result.text, list(known_names), config)
+            if chosen:
+                result.text = _replace_target(result.text, target, chosen)
+                result.changes.append((target, chosen))
+    if use_model and result.uncertain:
+        heard, options = result.uncertain[0]
+        chosen = ask_the_model(result.text, options, config)
+        if chosen:
+            result.text = _replace_word(result.text, heard, chosen)
+            result.changes.append((heard, chosen))
+            result.uncertain = [item for item in result.uncertain if item[0] != heard]
     result.clean = not result.changes and not result.uncertain
     return result
+
+
+#: Words that mean "open this thing". Only these phrases are offered to the
+#: model as a name question, so an ordinary sentence is never sent anywhere.
+TARGETING = ("open", "launch", "start", "run", "khol", "kholo", "kholo.", "chalu")
+
+
+def unknown_target(text: str, names: Sequence[str],
+                   commands: Sequence[str]) -> str:
+    """The words after "open" when the app knows no program by that name.
+
+    That is the shape of the complaint he reported: the command is heard, the
+    program's name is not, and the app has nothing to open. Returns "" when the
+    phrase is not that shape, so a sentence is never sent to a model.
+    """
+    words_in = text.split()
+    if not 2 <= len(words_in) <= 5:
+        return ""
+    first = words_in[0].strip(vocabulary.PUNCTUATION).lower()
+    if first not in TARGETING:
+        return ""
+    rest = " ".join(words_in[1:])
+    bare = [word.strip(vocabulary.PUNCTUATION).lower() for word in words_in[1:]]
+    for name in names:
+        words_of_name = name.lower().split()
+        for index in range(0, max(1, len(bare) - len(words_of_name) + 1)):
+            if bare[index:index + len(words_of_name)] == words_of_name:
+                return ""
+    if not rest or rest.lower() in {name.lower() for name in names}:
+        return ""
+    # "open the door", "open my notes": a sentence with a thing in it, not a
+    # program name heard wrong. Nothing is sent anywhere for those.
+    if bare[0] in ("the", "a", "an", "my", "your", "his", "her", "this", "that",
+                   "it", "them", "me", "us", "and", "or"):
+        return ""
+    if all(word in {word_.lower() for word_ in commands} for word in bare):
+        return ""
+    return rest
+
+
+def _replace_target(text: str, target: str, chosen: str) -> str:
+    """The unknown words swapped for the name they were taken to be."""
+    head = text.split()[0]
+    return head + " " + chosen
+
+
+def _replace_word(text: str, heard: str, chosen: str) -> str:
+    """One word swapped for the one it was taken to be, and nothing else moved."""
+    out: List[str] = []
+    for word in text.split():
+        if word.strip(vocabulary.PUNCTUATION).lower() == heard.lower():
+            tail = word[len(word.rstrip(vocabulary.PUNCTUATION)):]
+            out.append(chosen + tail)
+        else:
+            out.append(word)
+    return " ".join(out)

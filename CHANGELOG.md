@@ -1,5 +1,43 @@
 # Changelog
 
+## 7.11.0 - 2026-12-31
+
+### What you gain
+
+- A model now sits behind the correction, for the words the rules cannot settle.
+  He asked for it so that the correction works across languages, not only for the
+  misspellings written in English letters.
+  - It is only asked when the rules have run out: a word that could be two known
+    things, or "open" followed by a name the app does not know at all - which is
+    where a Hindi or heavily mangled name lands. Everything the rules settle is
+    settled without it, which is nearly every phrase.
+  - The question is closed. The model is given what he said and the list of names
+    the app already has, and it may answer with one of those or "none". An answer
+    outside that list is thrown away, so it cannot invent a command, and it is
+    never asked to write one.
+  - It runs on the model he has already set up for `ask` and `chat`: Ollama on
+    this computer if he runs one, otherwise the provider whose key he entered.
+    No new setting, no new key, no new download. Clearing the model turns this off
+    with it.
+  - When it answers, he hears it: "I heard yoonik goy and took it as Unigram",
+    then the answer. When it answers "none", or is wrong, or is too slow, the
+    phrase is read back and asked about, as before, and nothing runs.
+- A machine with no model, no key or no network behaves exactly as it did before.
+  Nothing is said about a network problem, and the phrase is not made slower by
+  it: the app looks at the route once, and if it is not there the model is left
+  alone for ten minutes. Measured on this machine with the network blackholed: one
+  phrase at 0.25 s, then 1.5 ms per phrase.
+- The correction line is said once. When he says the same thing again within
+  twenty seconds the words are still put right, but the line is not repeated on
+  top of the answer.
+
+### What it costs
+
+- Nothing when the rules settle the phrase: the correction adds about 1 ms to a
+  phrase. When the model is asked it adds one short round trip, capped at 1.5 s.
+- Privacy: what leaves the machine is the text of that phrase, never audio, and
+  only for a phrase the rules could not settle.
+
 ## 7.10.0 - 2026-12-31
 
 ### What you gain

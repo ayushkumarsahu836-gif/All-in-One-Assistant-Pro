@@ -1054,14 +1054,15 @@ def hear(config, seconds: Optional[float] = None,
         try:
             from . import correction
 
-            fixed = correction.correct(heard.text, config, names=known)
+            fixed = correction.correct(heard.text, config, names=known,
+                                       use_model=True)
         except Exception:
             return heard
         if not fixed.ok:
             return heard
         heard.text = fixed.text
         if fixed.changes:
-            heard.announcement = fixed.announcement()
+            heard.announcement = fixed.spoken_announcement()
             heard.notes.append("put right: " + ", ".join(
                 was + " as " + now for was, now in fixed.changes[:4]))
         if fixed.uncertain:
