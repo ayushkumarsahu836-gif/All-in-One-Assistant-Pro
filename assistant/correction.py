@@ -58,6 +58,9 @@ class Correction:
     uncertain: List[Tuple[str, List[str]]] = field(default_factory=list)
     #: True when the words already read as a command, so nothing needed doing.
     clean: bool = False
+    #: True when the only reading was to supply the command word itself, as with
+    #: a bare program name. The caller says so before acting on it.
+    supplied_verb: bool = False
 
     @property
     def ok(self) -> bool:
@@ -277,18 +280,26 @@ def correct(text: str, config=None, names: Optional[Sequence[str]] = None,
     line = " ".join((text or "").split())
     if not line:
         return Correction(text="", clean=False)
-    try:
-        from . import hinglish
-
-        if hinglish.has_devanagari(line):
-            # Hindi letters are read by hinglish, which knows how Hindi is
-            # written. Rewriting them here would only make a mess of them.
-            return Correction(text=line, clean=True)
-    except Exception:
-        pass
 
     known_names = list(names) if names is not None else _known_names(config)
     known_commands = list(commands) if commands is not None else command_words()
+
+    try:
+        from . import hinglish, phonetics
+
+        if hinglish.has_devanagari(line):
+            # Hindi letters are read by phonetics, which knows a command word in
+            # his own script (क्लोज़, खोलो, वेदर) and compares the rest by sound.
+            # A word it cannot place is left exactly as it was, so the sentence
+            # still reaches the ordinary parser rather than being rewritten.
+            reading = phonetics.resolve(line, known_commands, known_names)
+            return Correction(text=reading.text or line,
+                              changes=list(reading.changes),
+                              uncertain=list(reading.uncertain),
+                              supplied_verb=reading.supplied_verb,
+                              clean=not reading.changes and not reading.uncertain)
+    except Exception:
+        pass
 
     repaired, changes = vocabulary.repair(line, known_names)
     result = Correction(text=repaired, changes=list(changes))
@@ -302,6 +313,15 @@ def correct(text: str, config=None, names: Optional[Sequence[str]] = None,
     commandish = (first in {word.lower() for word in known_commands}
                   or (first not in SENTENCE_WORDS and first not in vocabulary.KEEP
                       and len(_candidates(first, known_commands)) >= 1))
+    if not commandish and first:
+        # A command word in his own language, or one written by sound (kloj),
+        # is a command too, even though no spelling rule can see it.
+        try:
+            from . import phonetics
+
+            commandish = bool(phonetics.verb_of(first, known_commands))
+        except Exception:
+            commandish = False
     out: List[str] = []
     if not commandish:
         words_in = []
@@ -325,6 +345,25 @@ def correct(text: str, config=None, names: Optional[Sequence[str]] = None,
             result.uncertain.append((bare, found))
         out.append(word)
     result.text = " ".join(out) if out else repaired
+
+    # The words the spelling rules could not reach, read by sound and by word
+    # order instead: kloj is close, vedar is weather, and a verb at the end of
+    # the sentence belongs at the front. Only run when the phrase has no command
+    # word in it yet, so a phrase that already works is never touched.
+    try:
+        from . import phonetics
+
+        if commandish and len(result.text.split()) <= 8:
+            reading = phonetics.resolve(result.text, known_commands, known_names)
+            if reading.text and reading.text != result.text:
+                result.text = reading.text
+                result.changes.extend(reading.changes)
+                result.supplied_verb = result.supplied_verb or reading.supplied_verb
+                for heard, options in reading.uncertain:
+                    if not any(heard == item for item, _ in result.uncertain):
+                        result.uncertain.append((heard, options))
+    except Exception:
+        pass
 
     # A name that could be two names is the same problem: reported, not guessed.
     for word in result.text.split():
