@@ -115,8 +115,27 @@ def open_app(name: str):
         return False, "I could not find " + label + " on this machine. " + winutil.not_found_message(
             known[0])
     return False, ("I could not find a program called " + name.strip() + " on this machine. "
-                   + winutil.not_found_message(name.strip())
+                   + _nearly(name) + winutil.not_found_message(name.strip())
                    + " Type apps to see the programs this assistant knows by name.")
+
+
+def _nearly(name: str) -> str:
+    """One short question when the name is one letter from a program it knows.
+
+    This is the end he actually hit: a name heard wrong enough that nothing
+    opened, and no way to tell whether the app misheard him or the program is not
+    installed. Naming the near miss costs one sentence and turns a dead end into
+    the next thing to say.
+    """
+    try:
+        from .. import vocabulary
+
+        near = vocabulary.candidates(name, vocabulary.words())
+    except Exception:
+        return ""
+    if len(near) != 1:
+        return ""
+    return "Did you mean " + near[0] + "? Say open " + near[0] + " to open it."
 
 
 @registry.command(

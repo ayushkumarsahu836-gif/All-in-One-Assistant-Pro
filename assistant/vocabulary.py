@@ -190,22 +190,27 @@ def canonical(word: str, vocabulary: Sequence[str]) -> str:
 def _distance(left: str, right: str, most: int) -> int:
     """How many letters apart two words are, or more than ``most``.
 
-    Bounded: as soon as every row of the table is worse than ``most`` the
-    answer cannot improve, so it stops instead of finishing a table nobody
-    needs.
+    Two letters the wrong way round are one mistake, not two: "timres" for
+    "timers" is exactly how a recogniser writes a word it nearly knew. The table
+    is small - these are words, not sentences - so it is worked out in full; the
+    only shortcut is the one that cannot be wrong, a length difference already
+    larger than the allowance.
     """
     if left == right:
         return 0
     if abs(len(left) - len(right)) > most:
         return most + 1
+    before_previous: List[int] = []
     previous = list(range(len(right) + 1))
     for i, char in enumerate(left, start=1):
         current = [i]
         for j, other in enumerate(right, start=1):
-            current.append(min(previous[j] + 1, current[j - 1] + 1,
-                               previous[j - 1] + (char != other)))
-        if min(current) > most:
-            return most + 1
+            cost = 0 if char == other else 1
+            best = min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost)
+            if (i > 1 and j > 1 and char == right[j - 2] and left[i - 2] == other):
+                best = min(best, before_previous[j - 2] + 1)
+            current.append(best)
+        before_previous = previous
         previous = current
     return previous[-1]
 
@@ -222,7 +227,7 @@ def _sounds(word: str) -> Tuple[str, str]:
 
 def _by_sound(word: str, vocabulary: Sequence[str]) -> str:
     """The one name this word sounds like, or nothing when it is none or many."""
-    if len(word) < SHORTEST:
+    if len(word) < SOUND_SHORTEST:
         return ""
     exact, loose = _sounds(word)
     if not exact:
@@ -268,6 +273,55 @@ def _nearest(word: str, vocabulary: Sequence[str]) -> str:
         elif distance == best_distance:
             best.append(name)
     return best[0] if len(best) == 1 else ""
+
+
+#: A sound is only evidence for a word long enough to have one. Four letters
+#: that share a consonant skeleton are often two different words - "door" and
+#: "dir" sound nothing alike - so sound is used from five letters up.
+SOUND_SHORTEST = 5
+
+
+def _by_sound_all(word: str, choices: Sequence[str]) -> List[str]:
+    """Every name this word sounds like, not just the one it must be."""
+    if len(word) < SOUND_SHORTEST:
+        return []
+    exact, loose = _sounds(word)
+    if not exact:
+        return []
+    found: List[str] = []
+    for name in choices:
+        if len(name.split()) != 1:
+            continue
+        name_exact, name_loose = _sounds(name)
+        if (name_exact and name_exact == exact) or (name_loose and name_loose == loose):
+            found.append(name)
+    return found
+
+
+def candidates(word: str, choices: Sequence[str]) -> List[str]:
+    """Every name this word could be, by spelling or by sound.
+
+    One name is a correction. Two names is a question for him, and the caller
+    asks it rather than choosing - which is the whole reason this is a list.
+    """
+    bare = _bare(word)
+    low = bare.lower()
+    if not low or len(low) < SHORTEST:
+        return []
+    spelled = canonical(bare, choices)
+    if spelled:
+        return [spelled]
+    allowance = _allowance(len(low))
+    found: List[str] = []
+    if allowance:
+        for name in choices:
+            if len(name.split()) != 1:
+                continue
+            if _distance(low, name.lower(), allowance) <= allowance:
+                found.append(name)
+    if not found:
+        found = _by_sound_all(low, choices)
+    return sorted(set(found))
 
 
 def one_word(word: str, vocabulary: Sequence[str]) -> str:
@@ -345,7 +399,10 @@ def _join_pass(line: str, names: Sequence[str], fixes: List[Tuple[str, str]]) ->
     joined: List[str] = []
     index = 0
     while index < len(words_in):
-        if index + 1 < len(words_in):
+        if index + 1 < len(words_in) and _bare(words_in[index]).lower() not in KEEP:
+            # "a telegram" is two words and stays two words: joining them because
+            # the letters are close would eat a word of his sentence. A pair that
+            # starts with a word like "a", "the" or "my" is never one name.
             pair = _bare(words_in[index]) + " " + _bare(words_in[index + 1])
             name = _joined(pair, names)
             if name:

@@ -120,6 +120,9 @@ def cmd_listen(ctx, args):
         empty = 0
         ctx.emit(listening.describe_step("heard", heard))
         ctx.speaker.say(listening.describe_step("heard", heard))
+        if getattr(attempt, "announcement", ""):
+            ctx.emit(attempt.announcement)
+            ctx.speaker.say(attempt.announcement)
         if listening.is_stop(heard):
             break
         if attempt.unsure:

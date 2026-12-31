@@ -81,6 +81,17 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
+- **7.10.0**: it puts the words right before it acts on them. Every phrase is
+  compared with what the app knows - its commands, the programs it can open, the
+  folders, the screen readers, the names you added - and a word one letter out,
+  two letters swapped, or a name split in two is put right before anything runs:
+  "exel" is Excel, "timres" is timers, "uni gram" is Unigram. It says which
+  command it took when it does that. A word that could be two things is left as
+  heard and the phrase is read back and asked about, so it never quietly runs a
+  different command from the one you meant. Dictation and ordinary sentences are
+  never rewritten. A program it cannot find now asks one question - "did you mean
+  Excel?" - instead of only refusing.
+
 - **7.9.0**: it hears the names you say. The programs and screen readers you open by
   name are given to the recogniser before it listens, so a name it has never seen
   written down is a name it expects. What comes back is put right against the

@@ -71,7 +71,7 @@ The same list is inside the app: say `everything` for the groups, and
 - `mic` since 1.2.0. Says whether spoken commands can work here, and how to start them.
 - `hearing [install | status]` since 6.5.0. Says whether the hearing engine is installed, or installs its model.
 - `listen` since 4.0.2. Listens for spoken commands until you stop it. Nothing listens unless you type this.
-- `names [add <name> | remove <name> | reset]` since 7.4. Lists the names the microphone is told to expect, or adds one to that list.
+- `names [add <name> | remove <name> | reset]` since 7.9.0. Lists the names the microphone is told to expect, or adds one to that list.
 
 ## The machine
 

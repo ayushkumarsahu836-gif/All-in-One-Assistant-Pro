@@ -1,5 +1,63 @@
 # Changelog
 
+## 7.10.0 - 2026-12-31
+
+### What you gain
+
+- It puts the words right before it acts on them. This is the thing he reported:
+  the microphone hears him and the recogniser writes down something close to what
+  he said, and then the app took those words literally - so a name written
+  slightly wrong became a command nobody has, and he got no answer at all.
+  - Every phrase now passes through one correction step before anything runs.
+    The words are compared with what the app actually knows: its commands and the
+    other names for them, the programs it can open, the folders it uses, the
+    screen readers, and any name he has added with `names add`.
+  - A word one letter out, or two letters the wrong way round, or a name split in
+    two, is put right: "exel" is Excel, "timres" is timers, "uni gram" is
+    Unigram, "google crome" is Google Chrome, "file exploer" is File Explorer.
+    A pair that starts with "a", "the" or "my" is never joined, so his own
+    sentence keeps its words.
+  - It says which command it took. When a word was put right, one short sentence
+    comes before the answer - "I heard exel and took it as Excel" - so a
+    correction is never silent.
+- It does not guess. A word that could be two known things - "timr", which is
+  both "time" and "timer" - is left exactly as heard, and the phrase is read back
+  and asked about: nothing runs until he says yes. It never quietly runs a
+  different command from the one he meant.
+- It never edits his own words. Dictation is his text, mis-hearings included, and
+  the correction is off for it. Ordinary sentences are left alone too: "the door
+  is open" stays as it is, even though "door" is one letter from the command
+  "dir".
+- A program it cannot find now asks one question instead of only refusing: "I
+  could not find a program called xcel. Did you mean Excel? Say open Excel to
+  open it." That is the dead end he kept hitting, turned into the next thing to
+  say.
+
+### How this was checked, and what it does not prove
+
+- Six phrases were synthesised and read through the same engine and settings the
+  app uses: "open excel", "open unigram", "open notepad", "open chrome", "timers"
+  and "weather". Every one came back correct and the correction changed nothing -
+  which is the honest result, and the reason this work is aimed at the near miss
+  rather than at clean speech.
+- The repairs themselves are proved by tests: 1584 of them, including that a
+  name is never broken into a command ("file" is one letter from "files"), that a
+  short word is never touched, that an ambiguous word is reported rather than
+  chosen, and that dictation keeps every mis-hearing.
+- What it does not prove: that a particular mis-hearing in his room is one letter
+  from the right name. A transcript that names a different real thing - the
+  recogniser writing "Notepad" when he said "NVDA" - is not a spelling mistake,
+  and no spelling rule should turn it into one. That one is answered by the
+  program's own name list and by asking, not by this layer.
+
+### What is not in this version, and why
+
+- Driving a program from inside it - filling a sheet, moving between slides,
+  using a program's own menus - is still the next version, by his own
+  instruction: opening, asking what he wants to do and closing are done properly,
+  and the rest needs each program's own accessibility tree and one command per
+  thing.
+
 ## 7.9.0 - 2026-12-30
 
 ### What you gain

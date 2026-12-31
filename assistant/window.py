@@ -1684,6 +1684,12 @@ if AVAILABLE:
                 self.show_words("Those were the same words again, so nothing was run twice.")
                 return
             self.show_words("I heard: " + words)
+            announcement = getattr(result, "announcement", "") or ""
+            if isinstance(announcement, str) and announcement:
+                # A word was put right before acting. He hears which command it
+                # took, so a correction is never silent.
+                self.show_words(announcement)
+                self.say(announcement)
             self.hold_the_microphone()
             self.start_command(words)
             # The words have run, so the field is emptied: pressing Send would

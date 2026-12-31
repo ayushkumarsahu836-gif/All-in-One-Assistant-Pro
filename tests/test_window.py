@@ -274,12 +274,14 @@ class WindowTests(unittest.TestCase):
         events = []
         spoken = []
 
-        def hear(config):
+        def hear(config, **options):
+            # The real one takes the live-listening options too, and the window's
+            # live thread may reach this fake while the test is running.
             events.append("hear starts")
             self.assertTrue(win._mic_open)
             events.append("hear ends")
             return mock.Mock(ok=True, level=40, text="time", unsure=False, error="",
-                             describe=lambda: "I heard: time")
+                             announcement="", describe=lambda: "I heard: time")
 
         with tempfile.TemporaryDirectory() as tmp:
             app, context, win = build(tmp)

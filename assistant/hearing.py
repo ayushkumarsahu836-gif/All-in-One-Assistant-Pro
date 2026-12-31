@@ -337,6 +337,12 @@ class Hearing:
     #: when it did not say. It is what decides whether the Hindi streaming model
     #: may be preferred over this reading.
     language: str = ""
+    #: True when a word in the phrase could have been two known things, so the
+    #: app will not decide it alone: the phrase is read back and asked about.
+    uncertain: bool = False
+    #: One short sentence naming what a mis-heard word was taken to be, said
+    #: before the answer so he knows which command ran.
+    announcement: str = ""
 
     @property
     def ok(self) -> bool:
@@ -345,8 +351,12 @@ class Hearing:
 
     @property
     def unsure(self) -> bool:
-        """Whether the engine was not sure enough to act on it."""
-        return self.ok and self.confidence < LOW_CONFIDENCE
+        """Whether the words are not sure enough to act on without asking.
+
+        Two things make a phrase doubtful: the engine's own sureness, and a word
+        the correction layer could not decide between two known ones.
+        """
+        return self.ok and (self.confidence < LOW_CONFIDENCE or self.uncertain)
 
     def describe(self) -> str:
         """What to say about this attempt, in one sentence."""
@@ -1033,16 +1043,32 @@ def hear(config, seconds: Optional[float] = None,
     known = vocabulary.words(config) if names else []
 
     def repaired(heard: Hearing) -> Hearing:
-        """The words with the names put right, and what was changed, kept as a note."""
+        """The words with what the app knows put right, before anything acts on them.
+
+        The correction layer is the one place this happens (see
+        ``assistant.correction``): names, then command words, only where exactly
+        one known word fits, and never in dictation - his own text is his.
+        """
         if not names or not heard.ok:
             return heard
         try:
-            heard.text, fixes = vocabulary.repair(heard.text, known)
+            from . import correction
+
+            fixed = correction.correct(heard.text, config, names=known)
         except Exception:
             return heard
-        if fixes:
-            heard.notes.append("names put right: " + ", ".join(
-                was + " as " + now for was, now in fixes[:4]))
+        if not fixed.ok:
+            return heard
+        heard.text = fixed.text
+        if fixed.changes:
+            heard.announcement = fixed.announcement()
+            heard.notes.append("put right: " + ", ".join(
+                was + " as " + now for was, now in fixed.changes[:4]))
+        if fixed.uncertain:
+            heard.uncertain = True
+            heard.notes.append("could not decide: " + ", ".join(
+                was + " could be " + " or ".join(options[:2])
+                for was, options in fixed.uncertain[:3]))
         return heard
 
     def record(**options):
