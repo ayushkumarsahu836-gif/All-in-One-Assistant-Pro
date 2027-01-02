@@ -146,13 +146,14 @@ Regenerate this list with `python tools/make_manifest.py`.
 - docs/ANDROID.md (112 lines, 5505 bytes)
 - docs/API-SETUP.md (168 lines, 8546 bytes)
 - docs/COMMANDS.md (482 lines, 13161 bytes): Every command with its usage line, generated from the code.
+- docs/DESIGN-8.0.md (173 lines, 8241 bytes)
 - docs/EVERYTHING.md (150 lines, 11542 bytes)
 - docs/FEATURE-PARITY.md (356 lines, 17739 bytes)
 - docs/INSTALLER.md (119 lines, 5328 bytes): How the Windows installer is built, and the one manual step.
 - docs/PUSH-TO-GITHUB.md (96 lines, 3553 bytes): How to publish the project on GitHub, with the keyboard.
 - docs/README.md (35 lines, 1590 bytes)
 - docs/TESTING.md (266 lines, 16709 bytes): What has been tested, what has not, and how to check the Windows parts.
-- docs/WHERE-THINGS-STAND.md (73 lines, 3650 bytes)
+- docs/WHERE-THINGS-STAND.md (82 lines, 4111 bytes)
 - docs/google78d04e375c9e4507.html (1 lines, 54 bytes)
 - docs/index.html (61 lines, 4360 bytes)
 - docs/social-preview.png (149 lines, 42596 bytes)
@@ -254,4 +255,4 @@ Regenerate this list with `python tools/make_manifest.py`.
 - tools/make_manifest.py (145 lines, 8847 bytes): Rebuilds this file.
 - tools/make_parity.py (94 lines, 3959 bytes)
 
-Total: 224 files, 57211 lines.
+Total: 225 files, 57393 lines.
