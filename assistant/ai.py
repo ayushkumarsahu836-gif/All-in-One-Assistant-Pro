@@ -7,8 +7,10 @@ gigabytes of memory, where a downloaded model would not fit at all.
 Three providers can be used, and the same OpenAI-compatible request is sent to
 all of them:
 
-* ``github``  GitHub Models, at https://models.github.ai/inference, signed in
-  with a GitHub token. This is the default.
+* ``github``  GitHub Models, at https://models.github.ai/inference. RETIRED:
+  GitHub closed this service on 30 July 2026. It is kept in the list only so a
+  copy that still has it chosen can be told, in one plain sentence, instead of
+  failing quietly.
 * ``openai``  any other OpenAI-compatible address, such as a company gateway.
 * ``openrouter``  OpenRouter, at https://openrouter.ai/api/v1, which carries
   many makers' models, including Meta's Llama and Google's Gemma.
@@ -37,12 +39,30 @@ ANTHROPIC_BASE = "https://api.anthropic.com/v1"
 COHERE_BASE = "https://api.cohere.ai/compatibility/v1"
 NVIDIA_BASE = "https://integrate.api.nvidia.com/v1"
 OLLAMA_BASE = "http://localhost:11434"
+#: There is no default provider any more. A model is used when he has chosen one
+#: and given it a key; without that the assistant runs on what is on this
+#: machine, which is a complete program, and says so once. Pointing his words at
+#: a company he did not pick is not a default worth having.
+#: The name used when a settings file says nothing at all. It is GitHub Models,
+#: which is closed, so ``usable`` refuses it and nothing is ever sent there: the
+#: effect of this value is that an old settings file is answered with one plain
+#: sentence instead of being sent somewhere he did not choose. A new settings
+#: file has no provider in it at all (see config.DEFAULTS).
 DEFAULT_PROVIDER = "github"
+
+#: Services that no longer answer. A copy that still names one is told plainly,
+#: once, rather than resting on a breaker for months.
+RETIRED = {
+    "github": ("GitHub Models was closed on 30 July 2026, so the model it was "
+               "using has not been answering. Nothing was sent anywhere. Choose "
+               "another provider with the model command, or carry on without one: "
+               "everything on this computer still works."),
+}
 DEFAULT_TIMEOUT = 30
 MODELS_TIMEOUT = 4
 
 PROVIDERS = {
-    "github": "GitHub Models, at " + GITHUB_BASE,
+    "github": "GitHub Models, at " + GITHUB_BASE + ", which GitHub closed on 30 July 2026",
     "openrouter": "OpenRouter, at " + OPENROUTER_BASE + ", which carries Llama, Gemma and many others",
     "gemini": "Google Gemini, at " + GEMINI_BASE + ", Google's OpenAI-compatible address",
     "openai": "another address that speaks the OpenAI way, such as a company gateway",
@@ -127,9 +147,8 @@ SETUP = {
         "made at https://build.nvidia.com, and the model runs at NVIDIA."
     ),
     "github": (
-        "Set a GitHub token with: settings set ai_key YOUR_TOKEN, then choose a "
-        "model with: settings set ai_model openai/gpt-4o-mini. The token needs "
-        "the models permission."
+        "GitHub Models was closed on 30 July 2026, so this route no longer answers. "
+        "Nothing is sent to it. Choose another provider with the model command."
     ),
     "openrouter": (
         "Make a key at https://openrouter.ai/keys, then: settings set ai_key YOUR_KEY, "
@@ -175,8 +194,40 @@ def mask(value: Optional[str]) -> str:
 
 
 def provider_of(config) -> str:
+    """The provider he chose, or nothing when he has chosen none.
+
+    This answers "who did he pick", not "who will answer": a provider that has
+    been closed still has its name here, so the app can tell him which one it
+    was. Whether anything may be sent to it is a separate question, asked by
+    ``usable``.
+    """
     name = str(config.get("ai_provider") or DEFAULT_PROVIDER).strip().lower()
     return name if name in PROVIDERS else DEFAULT_PROVIDER
+
+
+def retired_of(config) -> str:
+    """The plain sentence to say about a retired provider, or nothing."""
+    name = str(config.get("ai_provider") or "").strip().lower()
+    return RETIRED.get(name, "")
+
+
+def usable(config) -> bool:
+    """Whether a model can be reached at all: a provider, a model and a key.
+
+    Ollama is the exception: it needs no key, because it answers on this
+    machine.
+    """
+    try:
+        provider = provider_of(config)
+        if not provider or provider in RETIRED:
+            return False
+        if not str(config.get("ai_model") or "").strip():
+            return False
+        if provider in ("ollama", "openclaw", "openclaw-hosted"):
+            return True
+        return bool(str(config.get("ai_key") or "").strip())
+    except Exception:
+        return False
 
 
 def base_url_of(config) -> str:
@@ -264,6 +315,12 @@ def _answer_from(data: Any) -> str:
 
 def _anthropic_answer(messages: List[Dict[str, Any]], config, wait: float) -> str:
     """Anthropic speaks its own dialect, so it gets its own call."""
+    provider = provider_of(config)
+    if not provider or provider in RETIRED:
+        said = retired_of(config) or ("no model provider is chosen, so nothing was "
+                                      "sent anywhere. Everything on this computer "
+                                      "still works.")
+        raise AIError(said)
     model = str(config.get("ai_model") or "").strip()
     key = str(config.get("ai_key") or "").strip()
     if not model:
@@ -356,6 +413,11 @@ def ask(question: str, config, timeout: Optional[float] = None) -> str:
             return openclo.hosted_ask(question, config, wait)
         except openclo.OpenClawError as exc:
             raise AIError(str(exc)) from None
+    if not provider or provider in RETIRED:
+        said = retired_of(config) or ("no model provider is chosen, so nothing was "
+                                      "sent anywhere. Everything on this computer "
+                                      "still works.")
+        raise AIError(said)
     model = str(config.get("ai_model") or "").strip()
     key = str(config.get("ai_key") or "").strip()
     if not model:
@@ -400,6 +462,12 @@ def _message_of(data: Any) -> Dict[str, Any]:
 
 def _chat_request(messages: List[Dict[str, Any]], config, wait: float,
                   tools: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
+    provider = provider_of(config)
+    if not provider or provider in RETIRED:
+        said = retired_of(config) or ("no model provider is chosen, so nothing was "
+                                      "sent anywhere. Everything on this computer "
+                                      "still works.")
+        raise AIError(said)
     model = str(config.get("ai_model") or "").strip()
     key = str(config.get("ai_key") or "").strip()
     if not model:

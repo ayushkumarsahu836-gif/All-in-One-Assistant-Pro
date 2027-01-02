@@ -1,5 +1,42 @@
 # Changelog
 
+## 8.0.0 - 2027-01-02
+
+### What you gain
+
+- A command word said wrong now reaches the right command. kloj, klos, क्लोज़
+  and क्लोज all mean close; vedar and वेदर mean weather; poj and पॉज़ mean pause;
+  ple and प्ले mean play. The words are compared by the consonants that carry
+  them rather than by spelling, so a recogniser writing Hindi sounds in English
+  letters, or English sounds in Hindi letters, no longer loses the command.
+- Hindi word order is read properly. "तिमर सेट करो" and "timar set" are both
+  "set timer", because the verb that carries the sentence is moved to the front,
+  and the करो after it is dropped. "read note open" is "open notepad".
+- A program name said without a verb opens the program: "file eksaplorar" and
+  "फाइल एक्सप्लोरर" both open File Explorer. It is announced before it happens,
+  never done quietly, and only when exactly one program matches.
+- The sound is conditioned before the recogniser sees it: the rumble and the
+  steady noise of the room are taken out and a quiet phrase is brought up, so a
+  microphone with Windows enhancement switched off has less to lose.
+- The names and commands he says are now given to the recogniser as words it is
+  likely to hear, which is what keeps Excel from coming back as something else.
+- A phrase that came back with no command in it is heard again with the language
+  forced the other way. It is the same sound, read twice, and the second reading
+  is used only if it is a command. Auto by default: on for a command said at the
+  microphone, off while live listening, and it can be set with stt_second_ear.
+- A phrase is never reported as unheard because the voice gate passed over it:
+  the gate is tried again, looser, and then not at all, before anything is said.
+
+### What was wrong
+
+- The model provider the app came with, GitHub Models, was closed by GitHub on
+  30 July 2026. Nothing was being sent anywhere and nothing said so. There is no
+  substitute default: if a provider and key are set they are used, otherwise the
+  assistant works with what is on this computer and says so once, in one
+  sentence, the first time a model is asked for. Audio never leaves the machine.
+- The clock tests wrote the year down as 2026 and would have gone red on the
+  first of January. They ask the clock now.
+
 ## 7.11.0 - 2026-12-31
 
 ### What you gain

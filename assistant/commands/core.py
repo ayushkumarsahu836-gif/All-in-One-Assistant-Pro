@@ -299,6 +299,7 @@ SETTING_HELP = {
     "stt_language": "No longer a choice: the language is worked out from each phrase as it is heard, so a Hindi sentence and an English one are each read in their own language. The value is kept only for older copies and is ignored.",
     "stt_model": "How large the speech model on this computer is: tiny, base, small, medium or large. small by default.",
     "stt_seconds": "How many seconds it waits for you to start speaking before it gives up, 1 to 30. 6 by default. Once you start, it keeps listening until you stop and a whole second of quiet passes.",
+    "stt_second_ear": "Whether a phrase that came back without a command in it is heard again with the language forced the other way: auto, on or off. auto leaves it on for a command said at the microphone and off while live listening, because a mis-hearing is rarer than the wait. The same sound is read twice; nothing is guessed.",
     "stt_words": "Names the microphone should expect, separated by commas: programs, screen readers, your own projects, such as Unigram, NVDA, Notepad. They are given to the recogniser before it listens, and what it hears is put right against the same list. Empty means only the names the program came with.",
     "stt_device": "Which microphone to listen to, by name or by its number in the device list. Empty means the first real microphone, so a virtual cable or a stereo mix is skipped when a real one is there.",
     "stt_api_url": "The address of a speech-to-text service, if you use one instead of the engine here. Empty means this computer only.",

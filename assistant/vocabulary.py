@@ -178,6 +178,25 @@ def prompt(config=None, limit: int = PROMPT_LIMIT) -> str:
     return head + ", ".join(chosen) + "."
 
 
+def hotwords(config=None, commands: Sequence[str] = (), limit: int = 220) -> str:
+    """The words put in front of the decoder: his names first, then the commands.
+
+    A recogniser is more likely to write a word it has been told about. This is
+    a different setting from the sentence in ``prompt``: that one is context the
+    model reads, this one is the list it is nudged towards, and it is what stops
+    a name he says every day coming back as something else.
+    """
+    chosen: List[str] = []
+    length = 0
+    for name in list(words(config)) + list(commands):
+        piece = (", " if chosen else "") + name
+        if length + len(piece) > limit:
+            break
+        chosen.append(name)
+        length += len(piece)
+    return ", ".join(chosen)
+
+
 def canonical(word: str, vocabulary: Sequence[str]) -> str:
     """The spelling this name has in the list, if it is in the list at all."""
     low = (word or "").strip().lower()

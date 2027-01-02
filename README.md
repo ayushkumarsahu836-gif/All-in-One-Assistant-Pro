@@ -81,6 +81,13 @@ and what was not is written down in `THIRD-PARTY-NOTICES.md`.
 
 ## What changed recently
 
+- **8.0.0**: the words are put right by sound, not by spelling, so kloj, क्लोज़
+  and klos all reach close and vedar reaches weather; Hindi word order is read
+  properly, a program name said without a verb opens it, the sound is
+  conditioned before the recogniser hears it, his names are given to the
+  recogniser as words to expect, and a phrase with no command in it is heard
+  again in the other language. GitHub Models was closed on 30 July 2026 and is
+  no longer used; with no provider and key set, nothing leaves the machine.
 - **7.11.0**: a model sits behind the correction, for what the rules cannot
   settle - a word that could be two things, or "open" followed by a name the app
   does not know. It is asked one closed question with the list of names the app

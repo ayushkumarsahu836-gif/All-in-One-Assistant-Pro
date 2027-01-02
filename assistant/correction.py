@@ -61,6 +61,10 @@ class Correction:
     #: True when the only reading was to supply the command word itself, as with
     #: a bare program name. The caller says so before acting on it.
     supplied_verb: bool = False
+    #: One plain sentence about the model, said once, when the provider he chose
+    #: has been closed or has never been reachable. Empty on every ordinary
+    #: phrase, so nothing new is said when nothing is wrong.
+    notice: str = ""
 
     @property
     def ok(self) -> bool:
@@ -171,6 +175,30 @@ _LAST_SAID: Tuple[str, str, float] = ("", "", 0.0)
 REPEAT_SECONDS = 20.0
 
 
+#: What went wrong with the model, said once and then never again. A provider
+#: that was closed is not a hearing problem, so it must not be reported as one -
+#: but it must be reported, once, in words he can act on, or he finds out months
+#: later that the model he thinks he has has never answered.
+_PROBLEM = ""
+_PROBLEM_SAID = False
+
+
+def _remember_problem(exc: BaseException) -> None:
+    global _PROBLEM
+    text = str(exc or "").strip()
+    if text:
+        _PROBLEM = text
+
+
+def take_problem() -> str:
+    """The model's problem, once: the first phrase after it happened says it."""
+    global _PROBLEM, _PROBLEM_SAID
+    if _PROBLEM and not _PROBLEM_SAID:
+        _PROBLEM_SAID = True
+        return _PROBLEM
+    return ""
+
+
 def model_available(config) -> bool:
     """Whether a model is set up at all. Nothing is attempted when it is not."""
     if config is None:
@@ -178,12 +206,7 @@ def model_available(config) -> bool:
     try:
         from . import ai
 
-        if not str(config.get("ai_model") or "").strip():
-            return False
-        provider = ai.provider_of(config)
-        if provider == "ollama":
-            return True
-        return bool(str(config.get("ai_key") or "").strip())
+        return ai.usable(config)
     except Exception:
         return False
 
@@ -253,10 +276,13 @@ def ask_the_model(text: str, options: Sequence[str], config) -> str:
                     "the words below, or the single word none.\n" + listing)
         answer = ai.ask(question, config, timeout=MODEL_TIMEOUT)
         _MODEL_TRUSTED = True
-    except Exception:
+    except Exception as exc:
         # No network, no key, a provider that is down, or too slow: the model is
-        # left alone for a while and the app carries on with the rules. Nothing
-        # is said about it, because a network problem is not a hearing problem.
+        # left alone for a while and the app carries on with the rules. A
+        # network problem is not a hearing problem, so nothing is said about
+        # most of them. A provider that has been closed is different: it is said
+        # once, plainly, because it will never come back on its own.
+        _remember_problem(exc)
         _rest_the_model()
         return ""
     chosen = " ".join((answer or "").strip().strip('".').split()).lower()
@@ -407,6 +433,7 @@ def correct(text: str, config=None, names: Optional[Sequence[str]] = None,
             result.changes.append((heard, chosen))
             result.uncertain = [item for item in result.uncertain if item[0] != heard]
     result.clean = not result.changes and not result.uncertain
+    result.notice = take_problem()
     return result
 
 

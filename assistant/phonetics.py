@@ -32,7 +32,7 @@ the model, instead of being quietly turned into a different command.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, List, Sequence, Tuple
 
 from . import hinglish
 

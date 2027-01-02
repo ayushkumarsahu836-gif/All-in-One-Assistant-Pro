@@ -14,37 +14,37 @@ The same list is inside the app: say `everything` for the groups, and
 - `worldtime <city>` since 7.8.0. Says the time in another city, and how far ahead or behind it is.
 - `random [coin | dice | <one> or <another> ...]` since 7.8.0. Flips a coin, rolls a die, or picks one of the things you list.
 - `percent <n> of <m>  |  percent <n> out of <m>` since 7.8.0. Works out a percentage of a number, or what percentage one number is of another.
-- `slower` since 1.2.0. Makes the voice speak more slowly, a step at a time.
-- `faster` since 1.2.0. Makes the voice speak more quickly, a step at a time.
+- `slower` since 7.3. Makes the voice speak more slowly, a step at a time.
+- `faster` since 7.3. Makes the voice speak more quickly, a step at a time.
 
 ## Programs and windows
 
-- `open <path, web address or program>` since 1.2.0. Opens a folder, a file, a web address or a program by name.
-- `app <name>` since 1.2.0. Opens a program by name, for example app notepad.
-- `apps` since 1.2.0. Lists the programs this assistant can open.
-- `browser` since 1.2.0. Opens the web browser.
-- `calculator` since 1.2.0. Opens Calculator.
-- `notepad` since 1.2.0. Opens Notepad.
-- `word` since 1.2.0. Opens Microsoft Word.
-- `excel` since 1.2.0. Opens Microsoft Excel.
-- `powerpoint` since 1.2.0. Opens Microsoft PowerPoint.
-- `taskmanager` since 1.2.0. Opens Task Manager.
-- `install <path to the installer>` since 1.5.0. Runs an installer file you name, after showing exactly what it will run and asking each time.
-- `appnote add <app> <text> | appnote list | appnote remove <app> [n] | appnote clear` since 7.2. Keeps instructions for one app only, followed while that app is in front.
-- `switchto <window name>` since 6.3.0. Brings the window with that name to the front.
-- `closewindow <window name>` since 6.3.0. Closes the window with that name, after a yes.
+- `open <path, web address or program>` since 7.3. Opens a folder, a file, a web address or a program by name.
+- `app <name>` since 7.3. Opens a program by name, for example app notepad.
+- `apps` since 7.3. Lists the programs this assistant can open.
+- `browser` since 7.3. Opens the web browser.
+- `calculator` since 7.3. Opens Calculator.
+- `notepad` since 7.3. Opens Notepad.
+- `word` since 7.3. Opens Microsoft Word.
+- `excel` since 7.3. Opens Microsoft Excel.
+- `powerpoint` since 7.3. Opens Microsoft PowerPoint.
+- `taskmanager` since 7.3. Opens Task Manager.
+- `install <path to the installer>` since 7.3. Runs an installer file you name, after showing exactly what it will run and asking each time.
+- `appnote add <app> <text> | appnote list | appnote remove <app> [n] | appnote clear` since 7.3. Keeps instructions for one app only, followed while that app is in front.
+- `switchto <window name>` since 7.3. Brings the window with that name to the front.
+- `closewindow <window name>` since 7.3. Closes the window with that name, after a yes.
 - `window <minimise | maximise | restore | snap left | snap right | task view | show desktop | switch>` since 7.4. Minimises, maximises, restores, snaps, switches or shows the desktop.
 
 ## The screen and the pointer
 
-- `numbers [hide]` since 6.3.0. Numbers everything on screen, so anything can be chosen by saying its number.
-- `click <number or name>` since 6.3.0. Clicks a control by its number from numbers, or by its name.
+- `numbers [hide]` since 7.3. Numbers everything on screen, so anything can be chosen by saying its number.
+- `click <number or name>` since 7.3. Clicks a control by its number from numbers, or by its name.
 - `doubleclick <number or name>` since 7.3. Double clicks a control by its number or name, which is how an item in a list is opened.
 - `tripleclick <number or name>` since 7.4. Triple clicks a control by its number or name, which selects a whole line or paragraph.
 - `rightclick <number or name>` since 7.3. Right clicks a control by its number or name, which opens its menu.
-- `scroll <up | down> [times]` since 6.3.0. Scrolls the window that has focus, up or down.
-- `brightness <up | down> [steps]` since 6.3.0. Turns the screen brightness up or down.
-- `clear` since 1.2.0. Clears the screen and says so, so the next answer starts at the top.
+- `scroll <up | down> [times]` since 7.3. Scrolls the window that has focus, up or down.
+- `brightness <up | down> [steps]` since 7.3. Turns the screen brightness up or down.
+- `clear` since 7.3. Clears the screen and says so, so the next answer starts at the top.
 - `front` since 7.5. Says which window has focus, so you know where the next command acts.
 - `readwindow` since 7.5. Reads out the window that has focus: its title, then what is on it.
 - `screenshot [window]` since 7.5. Takes a picture of the screen, or of the window in front, and says where it is.
@@ -52,98 +52,98 @@ The same list is inside the app: say `everything` for the groups, and
 
 ## Typing and editing
 
-- `type <text>` since 1.2.0. Types text into the window that has focus. Off by default.
+- `type <text>` since 7.3. Types text into the window that has focus. Off by default.
 - `typein <text>` since 7.5. Types text and presses Enter, in one step, for a search box or a chat.
-- `press <keys> [times]` since 6.3.0. Presses keys in the window that has focus, for example press control s.
+- `press <keys> [times]` since 7.3. Presses keys in the window that has focus, for example press control s.
 - `keyboard <show | hide>` since 7.4. Shows or hides the on-screen keyboard, for typing with the pointer.
-- `count <text>` since 1.3.0. Counts the words, characters and lines in what you type.
-- `calc <expression>` since 1.3.0. Works out a sum: calc 12 * 8 + 3
+- `count <text>` since 7.3. Counts the words, characters and lines in what you type.
+- `calc <expression>` since 7.3. Works out a sum: calc 12 * 8 + 3
 
 ## Speaking, hearing and sound
 
-- `speak [on | off]` since 1.2.0. Turns the voice on or off, or shows whether it is on.
-- `bolo <text>` since 1.2.0. Speaks the words you type, so you can test the voice.
-- `stop` since 2.9.0. Stops the voice at once, and leaves the words on the screen.
-- `voices` since 1.2.0. Lists the voices this machine offers, and which voice engines are ready.
-- `preview [language or voice]` since 5.5.0. Speaks a short sample in a voice, so it can be heard before it is chosen.
-- `volume [up | down | mute]` since 1.2.0. Turns the sound up, down or off, a few steps at a time.
+- `speak [on | off]` since 7.3. Turns the voice on or off, or shows whether it is on.
+- `bolo <text>` since 7.3. Speaks the words you type, so you can test the voice.
+- `stop` since 7.3. Stops the voice at once, and leaves the words on the screen.
+- `voices` since 7.3. Lists the voices this machine offers, and which voice engines are ready.
+- `preview [language or voice]` since 7.3. Speaks a short sample in a voice, so it can be heard before it is chosen.
+- `volume [up | down | mute]` since 7.3. Turns the sound up, down or off, a few steps at a time.
 - `media <play | pause | next | previous | stop>` since 7.4. Plays, pauses or skips what is playing, with the media keys.
-- `mic` since 1.2.0. Says whether spoken commands can work here, and how to start them.
-- `hearing [install | status]` since 6.5.0. Says whether the hearing engine is installed, or installs its model.
-- `listen` since 4.0.2. Listens for spoken commands until you stop it. Nothing listens unless you type this.
+- `mic` since 7.3. Says whether spoken commands can work here, and how to start them.
+- `hearing [install | status]` since 7.3. Says whether the hearing engine is installed, or installs its model.
+- `listen` since 7.3. Listens for spoken commands until you stop it. Nothing listens unless you type this.
 - `names [add <name> | remove <name> | reset]` since 7.9.0. Lists the names the microphone is told to expect, or adds one to that list.
 
 ## The machine
 
-- `battery` since 1.2.0. Reads out the battery level.
-- `disk` since 1.2.0. Shows how much space is free on the drive that holds your files.
-- `ip` since 1.2.0. Shows this computer's address on the local network.
-- `network` since 1.2.0. Says whether this computer is on a network, its address, and the Wi-Fi name.
-- `processes` since 1.3.0. Lists the programs using the most memory right now.
-- `sleep` since 6.3.0. Puts the computer to sleep.
-- `lock` since 1.2.0. Locks the screen. Off by default.
-- `restart` since 1.2.0. Restarts the computer, after a typed confirmation. Off by default.
-- `shutdown` since 1.2.0. Shuts the computer down, after a typed confirmation. Off by default.
-- `wifi <on | off>` since 1.3.0. Turns the wireless adapter on or off.
-- `time` since 1.2.0. Reads out the date and the time.
-- `today` since 1.3.0. Reads out today's date and day of the week.
+- `battery` since 7.3. Reads out the battery level.
+- `disk` since 7.3. Shows how much space is free on the drive that holds your files.
+- `ip` since 7.3. Shows this computer's address on the local network.
+- `network` since 7.3. Says whether this computer is on a network, its address, and the Wi-Fi name.
+- `processes` since 7.3. Lists the programs using the most memory right now.
+- `sleep` since 7.3. Puts the computer to sleep.
+- `lock` since 7.3. Locks the screen. Off by default.
+- `restart` since 7.3. Restarts the computer, after a typed confirmation. Off by default.
+- `shutdown` since 7.3. Shuts the computer down, after a typed confirmation. Off by default.
+- `wifi <on | off>` since 7.3. Turns the wireless adapter on or off.
+- `time` since 7.3. Reads out the date and the time.
+- `today` since 7.3. Reads out today's date and day of the week.
 
 ## Files, notes and timers
 
-- `files [folder]` since 1.2.0. Lists what is in a folder, or in your home folder.
-- `find <part of the name> [folder]` since 1.2.0. Finds files by part of their name.
-- `folder <name>` since 1.3.0. Opens a folder you name, or says which folders are there.
-- `delete <path to one file>` since 1.2.0. Moves one file to the Recycle Bin. Off by default.
-- `note add <text> | note list | note show <n> | note delete <n> | note clear` since 1.2.0. Adds a note, lists notes, shows or deletes one: note add milk
-- `todo add <task> | todo list | todo done <n> | todo clear` since 1.3.0. Adds to your to-do list, lists it, or marks one done: todo add call the trainer
-- `timer <minutes | 90s | 1h30m> [label]` since 1.2.0. Starts a countdown that speaks when it ends. Minutes by default.
-- `timers` since 1.2.0. Lists the timers that are still running.
-- `canceltimer <number>` since 1.2.0. Cancels one timer by its number.
+- `files [folder]` since 7.3. Lists what is in a folder, or in your home folder.
+- `find <part of the name> [folder]` since 7.3. Finds files by part of their name.
+- `folder <name>` since 7.3. Opens a folder you name, or says which folders are there.
+- `delete <path to one file>` since 7.3. Moves one file to the Recycle Bin. Off by default.
+- `note add <text> | note list | note show <n> | note delete <n> | note clear` since 7.3. Adds a note, lists notes, shows or deletes one: note add milk
+- `todo add <task> | todo list | todo done <n> | todo clear` since 7.3. Adds to your to-do list, lists it, or marks one done: todo add call the trainer
+- `timer <minutes | 90s | 1h30m> [label]` since 7.3. Starts a countdown that speaks when it ends. Minutes by default.
+- `timers` since 7.3. Lists the timers that are still running.
+- `canceltimer <number>` since 7.3. Cancels one timer by its number.
 
 ## The web and the weather
 
-- `search <words>` since 1.2.0. Searches the web in your browser.
-- `news` since 6.6.9. Reads a few headlines, when you have turned news on.
-- `weather [city]` since 6.6.8. Says the weather now, for your place or one you name.
+- `search <words>` since 7.3. Searches the web in your browser.
+- `news` since 7.3. Reads a few headlines, when you have turned news on.
+- `weather [city]` since 7.3. Says the weather now, for your place or one you name.
 - `place [place name]` since 7.4. Says the place the weather uses for you, or sets it.
 
 ## Asking a model
 
-- `ask <question>` since 1.3.0. Asks the model you chose, and speaks the answer.
-- `chat <message> | chat clear` since 1.4.0. Talks with the model, remembering the conversation: chat how do I ...
-- `code <what the code should do>` since 2.8.0. Asks the model for code, shows it, and offers to save it to a file. It is never run.
-- `model` since 2.2.0. Says which provider and model would answer, and whether that name was confirmed live or only read in the docs.
-- `models` since 1.3.0. Lists what each model is for: the generation models from the provider, and the speech models on this machine.
-- `aimodel` since 1.4.0. Shows which provider and model the assistant would use, and whether the key is set.
-- `use [light | heavy | download | api] [model name]` since 6.0.0. Chooses a light model or a heavy one, and sends it where it can actually run.
-- `download [model name]` since 4.0.2. Downloads a model, sets it up by itself, and says whether it answers.
-- `pull <model name>` since 1.4.0. Downloads a model onto this computer. Only for the local provider, and it asks first.
-- `setup [again | ollama]` since 1.2.0. Chooses where the model runs and sets it up: a small one here, or a provider with a key.
-- `keys` since 2.2.0. Lists, for each provider, the page a key comes from, what it costs, and whether the model runs remotely or here.
-- `apikey` since 5.2.0. Opens the page where the chosen provider makes API keys, and says how to set one.
-- `openclo [connect | ask <task> | channels | send <channel> <who> <text>]` since 2.1.0. Checks OpenClaw, connects it, hands it a task, lists its channels, or sends a message.
-- `plan <what you want done>` since 6.6.17. Turns one instruction into a short list of steps, shows the plan, and runs it on a yes.
-- `propose <what you want it to do>` since 1.5.0. Asks the model to write a new skill, and shows it without running it.
-- `skills [install <name> | remove <name> | fetch <address> | show <name> | run <name> | forget <name>]` since 1.5.0. Lists the skills on this computer, and any waiting to be installed.
+- `ask <question>` since 7.3. Asks the model you chose, and speaks the answer.
+- `chat <message> | chat clear` since 7.3. Talks with the model, remembering the conversation: chat how do I ...
+- `code <what the code should do>` since 7.3. Asks the model for code, shows it, and offers to save it to a file. It is never run.
+- `model` since 7.3. Says which provider and model would answer, and whether that name was confirmed live or only read in the docs.
+- `models` since 7.3. Lists what each model is for: the generation models from the provider, and the speech models on this machine.
+- `aimodel` since 7.3. Shows which provider and model the assistant would use, and whether the key is set.
+- `use [light | heavy | download | api] [model name]` since 7.3. Chooses a light model or a heavy one, and sends it where it can actually run.
+- `download [model name]` since 7.3. Downloads a model, sets it up by itself, and says whether it answers.
+- `pull <model name>` since 7.3. Downloads a model onto this computer. Only for the local provider, and it asks first.
+- `setup [again | ollama]` since 7.3. Chooses where the model runs and sets it up: a small one here, or a provider with a key.
+- `keys` since 7.3. Lists, for each provider, the page a key comes from, what it costs, and whether the model runs remotely or here.
+- `apikey` since 7.3. Opens the page where the chosen provider makes API keys, and says how to set one.
+- `openclo [connect | ask <task> | channels | send <channel> <who> <text>]` since 7.3. Checks OpenClaw, connects it, hands it a task, lists its channels, or sends a message.
+- `plan <what you want done>` since 7.3. Turns one instruction into a short list of steps, shows the plan, and runs it on a yes.
+- `propose <what you want it to do>` since 7.3. Asks the model to write a new skill, and shows it without running it.
+- `skills [install <name> | remove <name> | fetch <address> | show <name> | run <name> | forget <name>]` since 7.3. Lists the skills on this computer, and any waiting to be installed.
 
 ## The app itself
 
-- `help [command | all]` since 1.2.0. Lists every command, or explains one command.
+- `help [command | all]` since 7.3. Lists every command, or explains one command.
 - `everything [group]` since 7.4. Lists everything it can do, in groups, with the build each command arrived in.
-- `phrases` since 1.2.0. Lists the sentences you can say instead of commands.
-- `voiceaccess` since 6.3.0. Lists the Voice Access words this assistant understands.
-- `doctor` since 1.2.0. Checks what works on this machine, and what to install.
-- `version` since 1.2.0. Shows the version, the voice in use and where the settings live.
-- `update [notes]` since 1.2.0. Checks for a newer version, shows what changed, and installs nothing.
-- `settings [set <name> <value>]` since 1.2.0. Shows the settings, or changes one: settings set allow_file_delete yes
-- `menu` since 1.2.0. Opens the settings screen: numbered choices, spoken prompts, keyboard only.
-- `role [student | developer | writer | researcher | general]` since 1.4.0. Shows or changes what the assistant assumes you do, which changes how answers are written.
-- `intro` since 6.6.9. Says who it is and what it does, in two sentences.
-- `feedback` since 5.4.0. How to report a problem or ask for something, with the address and the link.
-- `report` since 1.4.0. Builds a short report about a problem, ready to paste into a GitHub issue.
-- `sendlog` since 6.6.21. Puts the log in one file on the Desktop, says the full path, and opens the folder with it selected. Nothing is sent anywhere, ever.
-- `shortcuts` since 2.2.0. Lists the keyboard shortcuts that work in the prompt, and reads them aloud.
-- `licence` since 5.4.0. Shows the licence this program is released under. licence third shows the notices for the one module taken from another project.
-- `privacy` since 5.4.0. Shows the privacy policy: what stays on this computer and what is sent away.
-- `repeat` since 1.2.0. Says the last answer again.
-- `exit` since 1.2.0. Closes the assistant.
+- `phrases` since 7.3. Lists the sentences you can say instead of commands.
+- `voiceaccess` since 7.3. Lists the Voice Access words this assistant understands.
+- `doctor` since 7.3. Checks what works on this machine, and what to install.
+- `version` since 7.3. Shows the version, the voice in use and where the settings live.
+- `update [notes]` since 7.3. Checks for a newer version, shows what changed, and installs nothing.
+- `settings [set <name> <value>]` since 7.3. Shows the settings, or changes one: settings set allow_file_delete yes
+- `menu` since 7.3. Opens the settings screen: numbered choices, spoken prompts, keyboard only.
+- `role [student | developer | writer | researcher | general]` since 7.3. Shows or changes what the assistant assumes you do, which changes how answers are written.
+- `intro` since 7.3. Says who it is and what it does, in two sentences.
+- `feedback` since 7.3. How to report a problem or ask for something, with the address and the link.
+- `report` since 7.3. Builds a short report about a problem, ready to paste into a GitHub issue.
+- `sendlog` since 7.3. Puts the log in one file on the Desktop, says the full path, and opens the folder with it selected. Nothing is sent anywhere, ever.
+- `shortcuts` since 7.3. Lists the keyboard shortcuts that work in the prompt, and reads them aloud.
+- `licence` since 7.3. Shows the licence this program is released under. licence third shows the notices for the one module taken from another project.
+- `privacy` since 7.3. Shows the privacy policy: what stays on this computer and what is sent away.
+- `repeat` since 7.3. Says the last answer again.
+- `exit` since 7.3. Closes the assistant.

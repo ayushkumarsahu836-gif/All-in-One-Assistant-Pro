@@ -33,6 +33,7 @@ import zipfile
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
+from . import ear
 from . import listening
 from . import vocabulary
 
@@ -862,7 +863,8 @@ def _stream_wins(streamed: str, written: str, spoken: str = "") -> bool:
 
 def transcribe_local(wav: bytes, language: Optional[str] = None, size: str = "small",
                      device: str = "cpu", compute: str = "int8",
-                     hint: Optional[str] = None) -> Hearing:
+                     hint: Optional[str] = None,
+                     hotwords: Optional[str] = None) -> Hearing:
     """Words from WAV bytes, through faster-whisper on this computer.
 
     ``hint`` is the line of names put in front of the model before it listens:
@@ -884,7 +886,11 @@ def transcribe_local(wav: bytes, language: Optional[str] = None, size: str = "sm
     except Exception as exc:
         return Hearing(engine=ENGINE_LOCAL,
                        error="the sound could not be read: " + str(exc))
-    sound, lifted = normalise(sound)
+    # The sound is conditioned before the model sees it: the rumble and the
+    # room taken out, the level brought up. It is not the fix for a raw
+    # microphone - the correction layer is - but it is the best sound to start
+    # from, and it costs about a tenth of a second.
+    sound, notes = ear.improve(sound)
     options = {
         "language": language,
         "vad_filter": True,
@@ -900,26 +906,59 @@ def transcribe_local(wav: bytes, language: Optional[str] = None, size: str = "sm
     }
     if hint:
         options["initial_prompt"] = hint
-    try:
-        segments, info = model.transcribe(sound, **options)
-        words = []
-        sureness = []
-        for segment in segments:
+    if hotwords:
+        # The names and the command words, put in front of the decoder as the
+        # words it is most likely to hear. This is the setting that stops
+        # "Excel" coming back as something else: the model is told, before it
+        # listens, that these are words this speaker says.
+        options["hotwords"] = hotwords
+    def read_once(settings):
+        """One pass over the sound, with whatever settings are asked for."""
+        found, said = [], []
+        streamed, told = model.transcribe(sound, **settings)
+        for segment in streamed:
             text = str(getattr(segment, "text", "") or "").strip()
             if text:
-                words.append(text)
+                found.append(text)
             try:
-                sureness.append(math.exp(float(getattr(segment, "avg_logprob", 0.0))))
+                said.append(math.exp(float(getattr(segment, "avg_logprob", 0.0))))
             except Exception:
                 continue
+        return " ".join(found).strip(), said, told
+
+    try:
+        try:
+            text, sureness, info = read_once(options)
+        except TypeError:
+            # An older engine that has never heard of hotwords. It listens
+            # without them rather than failing the phrase.
+            options.pop("hotwords", None)
+            text, sureness, info = read_once(options)
+        if not text and options.get("vad_filter"):
+            # A gate that heard nothing is not the same as silence. On a quiet,
+            # noisy microphone the voice gate can decide a whole phrase is not
+            # speech, and the person is told his words could not be made out
+            # when in fact nothing was ever read. So it is tried again, looser,
+            # and then not at all, before that is said to him.
+            loose = dict(options)
+            loose["vad_parameters"] = {"threshold": 0.35, "min_speech_duration_ms": 100,
+                                       "min_silence_duration_ms": 300,
+                                       "speech_pad_ms": 200}
+            text, sureness, info = read_once(loose)
+            if text:
+                notes.append("the voice gate was passed over, so nothing was lost to it")
+        if not text and options.get("vad_filter"):
+            plain = dict(options)
+            plain["vad_filter"] = False
+            text, sureness, info = read_once(plain)
+            if text:
+                notes.append("the voice gate was passed over, so nothing was lost to it")
     except Exception as exc:
         return Hearing(engine=ENGINE_LOCAL, error=HEARING_FAILED, detail=str(exc))
-    text = " ".join(words).strip()
     confidence = sum(sureness) / len(sureness) if sureness else 0.0
     heard = Hearing(text=text, engine=ENGINE_LOCAL, confidence=round(confidence, 3))
-    if lifted >= 3.0:
-        heard.notes.append("the microphone was quiet, so the sound was lifted by "
-                           + str(int(round(lifted))) + " decibels")
+    for note in notes:
+        heard.notes.append(note)
     spoken = str(getattr(info, "language", "") or "")
     if spoken:
         heard.language = spoken
@@ -1041,6 +1080,42 @@ def hear(config, seconds: Optional[float] = None,
 
     hint = vocabulary.prompt(config)
     known = vocabulary.words(config) if names else []
+    try:
+        from . import correction
+
+        hot = vocabulary.hotwords(config, correction.command_words() if names else ())
+    except Exception:
+        hot = ""
+
+    def reads_as_a_command(text: str) -> bool:
+        """Whether the first word of this is a command the app has."""
+        first = (text or "").split()[:1]
+        if not first:
+            return False
+        try:
+            from . import correction
+
+            return first[0].strip(vocabulary.PUNCTUATION).lower() in {
+                word.lower() for word in correction.command_words()}
+        except Exception:
+            return False
+
+    def second_ear_allowed() -> bool:
+        """Whether the same sound may be heard again in the other language.
+
+        Off in live listening unless it is turned on: he notices the wait every
+        time and a mis-hearing only now and then. On for a command said at the
+        microphone, where a second and a half buys the right command.
+        """
+        try:
+            value = str(config.get("stt_second_ear") or "auto").strip().lower()
+        except Exception:
+            value = "auto"
+        if value in ("off", "no", "false", "0"):
+            return False
+        if value in ("on", "yes", "true", "1"):
+            return True
+        return not quick
 
     def repaired(heard: Hearing) -> Hearing:
         """The words with what the app knows put right, before anything acts on them.
@@ -1063,6 +1138,9 @@ def hear(config, seconds: Optional[float] = None,
         heard.text = fixed.text
         if fixed.changes:
             heard.announcement = fixed.spoken_announcement()
+        if getattr(fixed, "notice", ""):
+            heard.announcement = ((heard.announcement + " ") if heard.announcement else "") \
+                + fixed.notice
             heard.notes.append("put right: " + ", ".join(
                 was + " as " + now for was, now in fixed.changes[:4]))
         if fixed.uncertain:
@@ -1144,7 +1222,8 @@ def hear(config, seconds: Optional[float] = None,
             if error:
                 heard = Hearing(engine=ENGINE_LOCAL, error=error, level=level)
             else:
-                heard = transcribe_local(wav, language=language, size=size, hint=hint)
+                heard = transcribe_local(wav, language=language, size=size, hint=hint,
+                                         hotwords=hot)
                 heard.level = level
                 streamed = streamer.text() if streamer is not None else ""
                 if streamed and _stream_wins(streamed, heard.text, heard.language):
@@ -1164,6 +1243,26 @@ def hear(config, seconds: Optional[float] = None,
                                     fallback=not heard.ok)
                     heard.level = level
                 heard = repaired(heard)
+                if second_ear_allowed() and heard.ok and not reads_as_a_command(heard.text):
+                    # The phrase was heard, but nothing in it is a command. The
+                    # usual reason is that the engine guessed the language
+                    # wrong and wrote an English command in Hindi letters, or a
+                    # Hindi sentence in Latin ones. So the same sound is heard
+                    # again with the language forced the other way, and the
+                    # second reading is used only if it is a command. Nothing is
+                    # invented: it is the same audio, read twice.
+                    hindi = (str(heard.language or "").startswith("hi")
+                             or hinglish.has_devanagari(heard.text))
+                    other = "en" if hindi else "hi"
+                    again = transcribe_local(wav, language=other, size=size,
+                                             hint=hint, hotwords=hot)
+                    again.level = level
+                    again = repaired(again)
+                    if again.ok and reads_as_a_command(again.text):
+                        again.notes.append(
+                            "heard again as " + ("English" if other == "en" else "Hindi")
+                            + ", because the first reading was not a command")
+                        heard = again
             if heard.ok or choice == "faster-whisper":
                 return heard
             first_error = heard.error
