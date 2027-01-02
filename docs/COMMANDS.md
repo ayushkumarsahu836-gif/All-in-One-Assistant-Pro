@@ -167,6 +167,10 @@ Generated from the code with `python tools/make_command_list.py`.
   Lists everything it can do, in groups, with the build each command arrived in.
   Also: `inventory`, `allcommands`
 
+- `offline`
+  Says what still works with no internet, and what needs it.
+  Also: `offline?`, `no internet`
+
 - `exit`
   Closes the assistant.
   Also: `quit`, `bye`, `band`
@@ -475,4 +479,4 @@ Generated from the code with `python tools/make_command_list.py`.
   Says the weather now, for your place or one you name.
   Also: `mausam`, `temperature`
 
-Total: 112 commands.
+Total: 113 commands.

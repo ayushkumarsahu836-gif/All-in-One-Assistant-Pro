@@ -128,6 +128,7 @@ class TheSweepTests(unittest.TestCase):
         "weather": "what is the weather", "wifi": "turn the wifi off",
         "window": "snap window left",
         "word": "open word",
+        "offline": "what works without internet",
     }
 
     #: These are the same thing at this level: one is how the other is said.

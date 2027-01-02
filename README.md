@@ -563,6 +563,8 @@ to see the screen.
 - `repeat` says the last answer again, for when the voice was missed.
 - `doctor` checks what works on this machine and what to install, so a bug
   report can start with one command.
+- `offline` says what still works with the network unplugged and what needs it,
+  phrase by phrase, from what is actually installed here.
 - `phrases` reads out the sentences that work, so the plain-language layer can
   be found without reading this file.
 - Skills: `propose` asks the model to write a new command into a staging folder,
@@ -1745,7 +1747,7 @@ always printed.
   Says the weather now, for your place or one you name.
   Also: `mausam`, `temperature`
 
-Total: 112 commands.
+Total: 113 commands.
 
 That list is every command, flat. For the same thing grouped the way a person
 thinks about it, with the build each command arrived in, say `everything`: it

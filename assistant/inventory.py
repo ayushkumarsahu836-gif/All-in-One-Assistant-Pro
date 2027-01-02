@@ -56,7 +56,7 @@ GROUPS: Tuple[Tuple[str, Sequence[str]], ...] = (
         "setup", "keys", "apikey", "openclo", "plan", "propose", "skills",
     )),
     ("The app itself", (
-        "help", "everything", "phrases", "voiceaccess", "doctor", "version", "update",
+        "help", "everything", "phrases", "voiceaccess", "doctor", "offline", "version", "update",
         "settings",
         "menu", "role", "intro", "feedback", "report", "sendlog", "shortcuts",
         "licence", "privacy", "repeat", "exit",
@@ -64,7 +64,7 @@ GROUPS: Tuple[Tuple[str, Sequence[str]], ...] = (
 )
 
 #: The build a command that is not in the tagged list arrived in: this one.
-THIS_BUILD = "7.4"
+THIS_BUILD = "8.0"
 
 
 def build_of(name: str) -> str:

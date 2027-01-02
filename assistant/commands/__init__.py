@@ -22,6 +22,7 @@ MODULES = (
     "words_cmd",
     "menu_cmd",
     "doctor_cmd",
+    "offline_cmd",
     "ai_cmd",
     "todo_cmd",
     "tools_cmd",

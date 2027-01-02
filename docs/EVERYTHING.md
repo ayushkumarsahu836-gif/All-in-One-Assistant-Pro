@@ -133,6 +133,7 @@ The same list is inside the app: say `everything` for the groups, and
 - `phrases` since 7.3. Lists the sentences you can say instead of commands.
 - `voiceaccess` since 7.3. Lists the Voice Access words this assistant understands.
 - `doctor` since 7.3. Checks what works on this machine, and what to install.
+- `offline` since 8.0. Says what still works with no internet, and what needs it.
 - `version` since 7.3. Shows the version, the voice in use and where the settings live.
 - `update [notes]` since 7.3. Checks for a newer version, shows what changed, and installs nothing.
 - `settings [set <name> <value>]` since 7.3. Shows the settings, or changes one: settings set allow_file_delete yes

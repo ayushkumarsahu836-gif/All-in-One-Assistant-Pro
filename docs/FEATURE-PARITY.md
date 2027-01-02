@@ -11,7 +11,7 @@ A platform app is at parity when every command below exists there with
 the same meaning, and every capability below behaves the same way. The
 words may be adapted to the platform; the outcomes may not.
 
-## Commands (112)
+## Commands (113)
 
 ### ai
 
@@ -130,6 +130,9 @@ words may be adapted to the platform; the outcomes may not.
   Example: `help battery`.
 - `licence` - Shows the licence this program is released under. licence third shows the notices for the one module taken from another project.
   Aliases: license.
+- `offline` - Says what still works with no internet, and what needs it.
+  Aliases: offline?, no internet.
+  Example: `offline`.
 - `phrases` - Lists the sentences you can say instead of commands.
   Aliases: sentences, whatcanisay.
 - `privacy` - Shows the privacy policy: what stays on this computer and what is sent away.
