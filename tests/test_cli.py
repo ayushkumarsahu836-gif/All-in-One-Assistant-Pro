@@ -2,6 +2,7 @@
 import contextlib
 import io
 import tempfile
+import datetime
 import unittest
 from pathlib import Path
 
@@ -79,7 +80,7 @@ class LoopTests(unittest.TestCase):
             code = cli.run_loop(context)
         self.assertEqual(code, 0)
         self.assertEqual(output[0], cli.GREETING)
-        self.assertTrue(any("2026" in line or "2027" in line for line in output))
+        self.assertTrue(any(str(datetime.date.today().year) in line or "2027" in line for line in output))
 
     def test_loop_stops_at_end_of_input(self):
         with tempfile.TemporaryDirectory() as tmp:

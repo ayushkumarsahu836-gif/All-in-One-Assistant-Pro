@@ -3,6 +3,7 @@ import os
 import pathlib
 import tempfile
 import threading
+import datetime
 import unittest
 from unittest import mock
 
@@ -59,7 +60,7 @@ class WindowTests(unittest.TestCase):
             win.command.setText("time")
             win.run_typed_command()
             self.assertEqual(win.command.text(), "")
-            self.assertIn("2026", win.answers.toPlainText())
+            self.assertIn(str(datetime.date.today().year), win.answers.toPlainText())
 
     def test_the_update_check_is_in_the_menu_with_a_key_and_on_a_button(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -322,7 +323,7 @@ class ListeningInTheWindowTests(unittest.TestCase):
             win.handle_heard("time")
         text = win.answers.toPlainText()
         self.assertIn("I heard: time", text)
-        self.assertIn("2026", text)
+        self.assertIn(str(datetime.date.today().year), text)
 
     def test_stop_listening_closes_it_and_says_so(self):
         with tempfile.TemporaryDirectory() as tmp:

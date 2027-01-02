@@ -8,6 +8,7 @@ running.
 import os
 import tempfile
 import time
+import datetime
 import unittest
 from unittest import mock
 
@@ -109,7 +110,7 @@ class SlowCommandTests(unittest.TestCase):
         app, context, win = self.build()
         win.command.setText("time")
         win.run_typed_command()
-        self.assertIn("2026", win.answers.toPlainText())
+        self.assertIn(str(datetime.date.today().year), win.answers.toPlainText())
 
     def test_the_window_says_what_it_is_working_on(self):
         app, context, win = self.build()
