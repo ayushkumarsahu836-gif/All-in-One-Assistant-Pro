@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 import sys
 import tempfile
+import datetime
 import unittest
 
 from assistant import ai, shortcuts
@@ -53,7 +54,7 @@ class LoopTests(unittest.TestCase):
             context, output, _scripted = make_context(tmp, answers=["time", "<F2>", "exit"])
             run_loop(context)
         said = "\n".join(output)
-        self.assertIn("2026", said)
+        self.assertIn(str(datetime.date.today().year), said)
 
     def test_f2_with_no_answer_yet_says_so(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -319,7 +319,8 @@ def correct(text: str, config=None, names: Optional[Sequence[str]] = None,
         try:
             from . import phonetics
 
-            commandish = bool(phonetics.verb_of(first, known_commands))
+            commandish = (bool(phonetics.is_verb(first, known_commands))
+                          or first in phonetics.STRONG_VERBS)
         except Exception:
             commandish = False
     out: List[str] = []
@@ -353,7 +354,17 @@ def correct(text: str, config=None, names: Optional[Sequence[str]] = None,
     try:
         from . import phonetics
 
-        if commandish and len(result.text.split()) <= 8:
+        words_low = [word.strip(vocabulary.PUNCTUATION).lower()
+                     for word in result.text.split()]
+        known_low = {command.lower() for command in known_commands}
+        # Two shapes only. Either no word of it is a command yet (kloj, vedar,
+        # file eksaplorar), or a verb is sitting behind the words it acts on,
+        # which is where Hindi puts it (timar set, read note open). Anything
+        # else already reads as a command and is left to the rules above.
+        verb_behind = any(phonetics.is_verb(word, known_commands)
+                          for word in words_low[1:])
+        if commandish and len(result.text.split()) <= 8 and (
+                not any(word in known_low for word in words_low) or verb_behind):
             reading = phonetics.resolve(result.text, known_commands, known_names)
             if reading.text and reading.text != result.text:
                 result.text = reading.text

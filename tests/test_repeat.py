@@ -1,4 +1,5 @@
 """Tests for repeating the last answer, and for the sentence list."""
+import datetime
 import tempfile
 import unittest
 
@@ -6,6 +7,12 @@ from assistant import cli
 from assistant.cli import dispatch
 from assistant.nlu import examples
 from tests.helpers import make_context
+
+
+#: The clock command answers with today's date, so the year in its answer is
+#: whatever year it is. Written down as a number, this suite would go red on the
+#: first of January and stay red, which is how a real failure gets missed.
+THIS_YEAR = str(datetime.date.today().year)
 
 
 class RepeatTests(unittest.TestCase):
@@ -20,14 +27,14 @@ class RepeatTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             context, output, _scripted = make_context(tmp, answers=["time", "repeat", "exit"])
             cli.run_loop(context)
-        answers = [line for line in output if ":" in line and "2026" in line]
+        answers = [line for line in output if ":" in line and THIS_YEAR in line]
         self.assertGreaterEqual(len(answers), 2, output)
 
     def test_repeating_does_not_replace_the_answer(self):
         with tempfile.TemporaryDirectory() as tmp:
             context, output, _scripted = make_context(tmp, answers=["time", "repeat", "repeat", "exit"])
             cli.run_loop(context)
-        answers = [line for line in output if "2026" in line]
+        answers = [line for line in output if THIS_YEAR in line]
         self.assertEqual(len(answers), 3, output)
 
     def test_repeat_after_an_error_repeats_the_error(self):
@@ -43,7 +50,7 @@ class RepeatTests(unittest.TestCase):
             cli.run_line("time", context)
             result = cli.run_line("say that again", context)
         self.assertTrue(result.ok, result.text)
-        self.assertIn("2026", result.text)
+        self.assertIn(THIS_YEAR, result.text)
 
 
 class PhrasesTests(unittest.TestCase):

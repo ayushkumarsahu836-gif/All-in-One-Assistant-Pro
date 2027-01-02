@@ -302,7 +302,11 @@ def _verb_of(word: str, commands: Sequence[str]) -> str:
     for command in commands:
         if command.lower() == low:
             return command
-    found = [command for command in commands if len(command.split()) == 1
+    # By sound, only against the words that are verbs. "tomorrow" reduces to the
+    # same marks as "timer", and a sentence must never be turned into a command
+    # because a noun happened to sound like one.
+    found = [command for command in commands
+             if len(command.split()) == 1 and command in STRONG_VERBS
              and _sound_same(bare, command)]
     return found[0] if len(found) == 1 else ""
 
@@ -329,6 +333,18 @@ def _replace_phrases(words: List[str], known: Sequence[str]) -> Tuple[List[str],
                 break
         index += 1
     return words, changes
+
+
+def is_verb(word: str, commands: Sequence[str]) -> bool:
+    """Whether this word is a verb that carries a sentence, not a command name.
+
+    "timer" is a command, but it is a thing; "set" is what is done to it. Only a
+    verb can move to the front of a sentence, and only a verb can make a phrase
+    count as verb-final. Without that distinction "remind me to call the bank
+    tomorrow" was read as a command, because tomorrow reduces to the same marks
+    as timer.
+    """
+    return verb_of(word, commands) in STRONG_VERBS
 
 
 def verb_of(word: str, commands: Sequence[str]) -> str:
@@ -367,8 +383,13 @@ def resolve(text: str, commands: Sequence[str], names: Sequence[str]) -> Reading
     # sentence does. A command whose name is a thing - timer, weather - is not.
     verbs: List[Tuple[int, str, bool]] = []
     out: List[str] = []
+    known_low = {name.lower() for name in names}
     for position, word in enumerate(words):
         bare = _bare(word)
+        if bare.lower() in known_low:
+            # Already the name, in the right letters: nothing to do to it.
+            out.append(word)
+            continue
         spelled = _spelling(bare)
         if spelled and spelled in names:
             out.append(spelled + _tail(word))
